@@ -315,13 +315,14 @@ test("a portal cancel that sets only cancel_at is a pending cancel; reactivating
   sub.cancel_at = null; sub.canceled_at = null;
   try {
     assert.equal((await h.sendEvent(event("checkout.session.completed", { id: "cs_cancel_at", mode: "subscription", subscription: "sub_test", customer: "cus_test" }))).status, 200);
-    // Stripe: "Cancels Dec 1, 2026" — cancel_at set, cancel_at_period_end left false.
-    sub.cancel_at = 1_796_083_200; sub.canceled_at = 1_793_000_000;
+    // Stripe: "Cancels Dec 1, 2027" — cancel_at set, cancel_at_period_end left false.
+    // The date stays in the future so a read does not treat the cancel as already ended.
+    sub.cancel_at = 1_827_619_200; sub.canceled_at = 1_793_000_000;
     assert.equal((await h.sendEvent(event("customer.subscription.updated", sub))).status, 200);
     let body = await h.entitlement();
     assert.equal(body.plan, "plus");
     assert.equal(body.cancelAtPeriodEnd, true);
-    assert.equal(body.accessUntil, "2026-12-01T00:00:00.000Z");
+    assert.equal(body.accessUntil, "2027-12-01T00:00:00.000Z");
     assert.equal(body.canceledAt, new Date(1_793_000_000 * 1000).toISOString());
 
     sub.cancel_at = null; sub.canceled_at = null;
@@ -342,12 +343,12 @@ test("GET /api/billing/entitlement resyncs a stale row written before cancel_at 
     // details say nothing is ending and carry no stripeSyncedAt.
     await storage.setUserPlan(h.user.id, "plus");
     await storage.updateStripeEntitlement(h.ownerId, { status: "active", stripeCustomerId: "cus_test", stripeSubscriptionId: "sub_test",
-      renewsAt: "2026-12-01T00:00:00.000Z",
-      billingDetails: { plan: "plus", status: "active", renewsAt: "2026-12-01T00:00:00.000Z", cancelAtPeriodEnd: false, accessUntil: null, canceledAt: null, amount: 9.99 } });
-    sub.cancel_at = 1_796_083_200; sub.canceled_at = 1_793_000_000;
+      renewsAt: "2027-12-01T00:00:00.000Z",
+      billingDetails: { plan: "plus", status: "active", renewsAt: "2027-12-01T00:00:00.000Z", cancelAtPeriodEnd: false, accessUntil: null, canceledAt: null, amount: 9.99 } });
+    sub.cancel_at = 1_827_619_200; sub.canceled_at = 1_793_000_000;
     const body = await h.entitlement();
     assert.equal(body.cancelAtPeriodEnd, true);
-    assert.equal(body.accessUntil, "2026-12-01T00:00:00.000Z");
+    assert.equal(body.accessUntil, "2027-12-01T00:00:00.000Z");
     const stored = await storage.getEntitlement(h.ownerId);
     assert.ok(stored?.billingDetails?.stripeSyncedAt, "resync stamps the row so it is not re-read on every request");
     assert.equal(stored?.billingDetails?.amount, 9.99, "resync keeps purchase details");

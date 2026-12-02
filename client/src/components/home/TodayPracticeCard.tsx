@@ -172,7 +172,7 @@ export function TodayPracticeCard({
                 rounded="rounded-lg"
                 aspect="aspect-square"
                 fit="contain"
-                className="h-12 w-12 shrink-0 bg-background"
+                className="h-12 w-12 shrink-0 bg-transparent"
                 sizes="48px"
                 testId={`today-practice-thumb-${p.slug}`}
               />

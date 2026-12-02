@@ -12,7 +12,7 @@
  *   - API: never cached. Practice data must not be served stale.
  *   - Push: show gentle practice reminders when the tab is closed.
  */
-const VERSION = "v8";
+const VERSION = "v9";
 const SHELL_CACHE = `sadhana-shell-${VERSION}`;
 const ASSET_CACHE = `sadhana-assets-${VERSION}`;
 const OFFLINE_CACHE = "sadhana-offline-v1";
@@ -38,7 +38,6 @@ function isMediaStream(url) {
 
 const PRECACHE = [
   SHELL_URL,
-  "/",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icon-192.png",
@@ -117,8 +116,25 @@ function isAsset(url) {
   );
 }
 
+function isAppNavigation(request) {
+  const path = new URL(request.url).pathname.replace(/\/+$/, "") || "/";
+  return path !== "/" && path !== "/welcome";
+}
+
+/** Marketing HTML must never be stored or served as the app shell. */
+function isWelcomeShell(response) {
+  return response?.headers?.get("X-Sadhana-Shell") === "welcome";
+}
+
+async function cachedAppShell(cache, fallbackUrl) {
+  const cached = await cache.match(fallbackUrl);
+  if (!cached || isWelcomeShell(cached)) return null;
+  return cached;
+}
+
 async function networkFirst(request, cacheName, fallbackUrl) {
   const cache = await caches.open(cacheName);
+  const appNav = isAppNavigation(request);
   try {
     const response = await Promise.race([
       fetch(request),
@@ -126,19 +142,26 @@ async function networkFirst(request, cacheName, fallbackUrl) {
         setTimeout(() => reject(new Error("timeout")), NETWORK_TIMEOUT_MS),
       ),
     ]);
-    if (response && response.ok) {
+    if (response && response.ok && !isWelcomeShell(response)) {
       cache.put(fallbackUrl ?? request, response.clone());
+      return response;
+    }
+    if (response && response.ok && isWelcomeShell(response) && !appNav) {
       return response;
     }
     // Deploy blips and misrouted navigations can return 404/502/503. Passing
     // those through made a refresh look like "page not found" even though the
     // origin later served 200 to curl. Prefer the cached SPA shell instead.
-    const cached = await cache.match(fallbackUrl ?? request);
+    // A welcome document cached from `/` must not answer `/start` — the
+    // welcome bundle then reloads the same URL and the tab never paints.
+    const cached = await cachedAppShell(cache, fallbackUrl ?? request);
     if (cached) return cached;
+    if (appNav) return fetch(request);
     return response;
   } catch {
-    const cached = await cache.match(fallbackUrl ?? request);
+    const cached = await cachedAppShell(cache, fallbackUrl ?? request);
     if (cached) return cached;
+    if (appNav) return fetch(request);
     throw new Error("offline and uncached");
   }
 }

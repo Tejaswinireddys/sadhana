@@ -19,7 +19,7 @@ describe("pose library card thumbnails", () => {
     // exists — an empty poster used to cover Downward-Facing Dog in gray.
     assert.doesNotMatch(card, /poster=\{/);
     assert.match(card, /onLoadedData=\{\(\) => setVideoReady\(true\)\}/);
-    assert.match(card, /videoReady \? "opacity-100" : "opacity-0"/);
+    assert.match(card, /videoReady \? "visible opacity-100" : "invisible opacity-0"/);
   });
 
   it("passes thumb so cards resolve via resolvePoseImageSources", () => {

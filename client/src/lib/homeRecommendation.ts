@@ -140,12 +140,13 @@ export function generatePractice(opts: {
   experience: ExperienceLevel;
   reason: string | ((achievedMinutes: number) => string);
   title?: string;
-  /** An ENERGY_OPTIONS value. "Low" keeps Advanced shapes out. */
+  /** An ENERGY_OPTIONS value. "Low" builds a gentle practice. */
   energy?: string;
   bodyFilters?: readonly BodyFilterId[];
   hiddenSlugs?: readonly string[];
   likedSlugs?: readonly string[];
 }): PracticeRecommendation {
+  const lowEnergy = /low|exhausted|tired/i.test(opts.energy ?? "");
   const session = composeTrainerSession(
     {
       body: ["Great"],
@@ -156,12 +157,14 @@ export function generatePractice(opts: {
     },
     {
       experience: opts.experience,
+      keepGentle: lowEnergy,
       bodyFilters: opts.bodyFilters,
       hiddenSlugs: opts.hiddenSlugs,
       preferSlugs: opts.likedSlugs ? [...opts.likedSlugs] : undefined,
     },
   );
-  const label = opts.title ?? `${NEED_LABEL[opts.need] ?? "Your"} practice`;
+  const vigorous = opts.need === "movement" || opts.need === "energy" || opts.need === "strength";
+  const label = opts.title ?? (lowEnergy && vigorous ? "Gentle practice" : `${NEED_LABEL[opts.need] ?? "Your"} practice`);
   return {
     id: `generated:${opts.need}:${opts.minutes}${opts.energy && opts.energy !== "Balanced" ? `:${opts.energy}` : ""}`,
     source: "generated",

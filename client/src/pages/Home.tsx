@@ -67,6 +67,7 @@ import {
 } from "@/lib/homeRecommendation";
 import { buildSessionPreflight } from "@/lib/sessionPreflight";
 import { HomeWelcomeHeader } from "@/components/home/HomeWelcomeHeader";
+import { MoodCheckIn } from "@/components/MoodCheckIn";
 import {
   TodayPracticeCard,
   TodayPracticeCardSkeleton,
@@ -125,10 +126,21 @@ function HomeCancelSubscriptionCta() {
   );
 }
 
+/**
+ * Pigeon's only drawing is 900×450, so its card was a wide photo beside
+ * portrait figures. Low lunge is this challenge's own first pose and uses
+ * the same portrait frame as the rest of the row.
+ */
+function programCardSlug(slug: string): string {
+  if (slug === "eka-pada-rajakapotasana") return "anjaneyasana";
+  return slug;
+}
+
 export default function Home() {
   useDocumentTitle("Today · Sadhana");
   const [, navigate] = useLocation();
-  const { todays, loadSession, progress } = usePractice();
+  const { todays, loadSession, progress, meta, setMeta } = usePractice();
+  const [moodOpen, setMoodOpen] = useState(false);
   const { user, isSignedIn, isLoading: authLoading } = useAuth();
 
   const {
@@ -614,6 +626,30 @@ export default function Home() {
           </Card>
         )}
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 cursor-pointer"
+            onClick={() => setMoodOpen(true)}
+            data-testid="home-mood-checkin"
+          >
+            {meta.preMood ? `Feeling ${meta.preMood}` : "Mood check-in"}
+          </Button>
+        </div>
+        <MoodCheckIn
+          open={moodOpen}
+          title="How are you feeling?"
+          description="Optional. Saved with today's practice, and the guided player won't ask again."
+          confirmLabel="Not now"
+          testIdPrefix="home-mood"
+          onPick={(mood) => {
+            setMeta({ preMood: mood });
+            setMoodOpen(false);
+          }}
+          onSkip={() => setMoodOpen(false)}
+        />
+
         {!bootstrapping && !quizPlan && !profile && !programDay && (
           <p className="text-sm text-muted-foreground">
             Want this tailored?{" "}
@@ -656,7 +692,7 @@ export default function Home() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">Continue your class</span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                     {classInProgress.title} · from {formatTimestamp(classInProgress.progress?.secondsWatched ?? 0)}
                   </span>
                 </span>
@@ -689,7 +725,7 @@ export default function Home() {
                   <CalendarDays className="h-5 w-5" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">Continue Day {programDay.day}</span>
+                  <span className="block font-medium leading-snug [overflow-wrap:anywhere]">Continue Day {programDay.day}</span>
                   <span className="block text-xs text-muted-foreground">
                     {programDay.pathwayName} · {programDay.minutes} min, including guidance
                   </span>
@@ -707,7 +743,7 @@ export default function Home() {
               >
                 <Bookmark className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{flow.name}</span>
+                  <span className="block font-medium leading-snug [overflow-wrap:anywhere]">{flow.name}</span>
                   <span className="block text-xs text-muted-foreground">Saved sequence · Start</span>
                 </span>
                 <Play className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -738,7 +774,7 @@ export default function Home() {
           </div>
           <ScrollRow label="Recommended" testId="home-recommended-scroll">
             {alternatives.map((alt) => (
-              <div key={alt.id} className="w-72 shrink-0 snap-start">
+              <div key={alt.id} className="flex w-72 shrink-0 snap-start self-stretch">
                 <AlternativeCard alt={alt} onStart={startRecommendation} />
               </div>
             ))}
@@ -804,12 +840,13 @@ export default function Home() {
             >
               <Card className="flex h-full flex-col overflow-hidden">
                 <PoseImage
-                  slug={p.targetImgSlug}
+                  slug={programCardSlug(p.targetImgSlug)}
                   priority={i === 0}
                   rounded="rounded-none"
-                  aspect="aspect-[4/3]"
+                  aspect="aspect-[3/4]"
+                  fit="contain"
                   shadow={false}
-                  className="w-full"
+                  className="w-full bg-background"
                 />
                 <CardContent className="flex flex-1 flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1201,7 +1238,7 @@ function AlternativeCard({
     .filter((x): x is NonNullable<typeof x> => x != null);
   const preflight = buildSessionPreflight({ poses });
   return (
-    <Card className="flex flex-col border-border shadow-soft" data-testid={`home-alt-${alt.id}`}>
+    <Card className="flex h-full w-full flex-col border-border shadow-soft" data-testid={`home-alt-${alt.id}`}>
       <CardContent className="flex flex-1 flex-col gap-2 p-4">
         <p className="font-serif text-lg leading-tight">{alt.title}</p>
         <p className="text-xs text-muted-foreground">

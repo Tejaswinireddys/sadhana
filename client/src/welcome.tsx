@@ -15,12 +15,22 @@ function WelcomeEntry() {
     welcomeSeen: !!readString(KEYS.welcomeSeen),
     onboardingDone: !!readString(KEYS.onboardingDone),
   });
+  const here = `${path}${window.location.search}${window.location.hash === "#" ? "" : window.location.hash}`;
+  const sameDocument = target !== null && target === here;
   useEffect(() => {
-    if (target === null) return;
+    if (target === null || sameDocument) return;
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `sadhana_welcome_seen=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     window.location.replace(target);
-  }, [target]);
+  }, [target, sameDocument]);
+  if (sameDocument) {
+    return (
+      <p role="status" className="mx-auto max-w-md px-6 py-16 text-center text-sm">
+        This address opened the welcome page instead of the practice finder.{" "}
+        <a className="font-medium underline" href={target ?? "/start"}>Open the finder</a>
+      </p>
+    );
+  }
   if (target !== null) return <p role="status">Opening your practice…</p>;
   return <ThemeProvider><LegalConsentBanner /><Landing /></ThemeProvider>;
 }

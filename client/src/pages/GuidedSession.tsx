@@ -101,15 +101,13 @@ import { momentumClass } from "@/lib/poseMomentum";
 import { PoseImage } from "@/components/PoseImage";
 import { PoseTipsSheet, PoseTipsTrigger } from "@/components/PoseTipsSheet";
 import { practiceHoldCues } from "@/lib/poseExplanation";
-import { exactExitCueFor, exactSideChangeCueFor, namedSideIn, mirrorCue } from "@/lib/poseLesson";
+import { exactExitCueFor, exactSideChangeCueFor, namedSideIn, mirrorCue, transitionCue } from "@/lib/poseLesson";
 import {
   fetchPoseMedia,
   invalidatePoseMedia,
-  manifestToVideoSources,
   usePoseMedia,
 } from "@/lib/poseMediaApi";
 import { preloadPoseVideo, clearPreloadedPoseVideo } from "@/lib/videoPreload";
-import { StreamVideo } from "@/components/StreamVideo";
 import { SessionPreflightCard } from "@/components/SessionPreflightCard";
 import { ExploreDirectory } from "@/components/ExploreDirectory";
 import { accurateImageAlt } from "@/data/poseImageAccuracy";
@@ -561,11 +559,6 @@ export default function GuidedSession() {
   const prev = index > 0 ? todays[index - 1] : null;
   const next = index + 1 < todays.length ? todays[index + 1] : null;
   const { data: currentMedia } = usePoseMedia(current?.slug);
-  const { data: introMedia } = usePoseMedia(meta.introPoseSlug || undefined);
-  const introVideo = useMemo(
-    () => (meta.introPoseSlug ? manifestToVideoSources(meta.introPoseSlug, introMedia) : null),
-    [meta.introPoseSlug, introMedia],
-  );
   // Keep premood in sync if a mood session is loaded onto this already-mounted page.
   useEffect(() => {
     if (started) return;
@@ -801,7 +794,12 @@ export default function GuidedSession() {
       audioBrokenRef.current = false;
       setVoiceDuration(0);
       playChime();
-      speak(`Get ready for ${pose.english}. Take a breath, and prepare.`);
+      const prevPose = todays[i - 1];
+      speak(
+        prevPose
+          ? transitionCue(prevPose, pose)
+          : `Get ready for ${pose.english}. Take a breath, and prepare.`,
+      );
     },
     [todays, speak, smoothCrossfade],
   );
@@ -1815,11 +1813,13 @@ export default function GuidedSession() {
           <div className="h-28 w-28 overflow-hidden rounded-full bg-accent/30">
             <PoseImage
               slug="savasana"
+              thumb
               aspect="aspect-square"
               rounded="rounded-full"
               breath={false}
               shadow={false}
               fit="contain"
+              className="bg-transparent"
               testId="complete-illustration"
             />
           </div>
@@ -2024,12 +2024,18 @@ export default function GuidedSession() {
             }))}
             onSwapEquipment={swapForPropFreePose}
           />
-          {introVideo && (
-            <StreamVideo
-              media={introVideo}
-              className="aspect-video w-full max-w-sm rounded-2xl border border-border/60 bg-card shadow-soft"
-              aria-label={`Illustrated intro for ${meta.label ?? "this session"}`}
-              testId="mood-intro-video"
+          {meta.introPoseSlug && (
+            <PoseImage
+              slug={meta.introPoseSlug}
+              thumb
+              priority
+              breath={false}
+              fit="contain"
+              rounded="rounded-2xl"
+              aspect="aspect-[1/2]"
+              className="w-full max-w-[11rem] bg-transparent"
+              sizes="176px"
+              testId="mood-intro-still"
             />
           )}
           {/*
@@ -2126,8 +2132,8 @@ export default function GuidedSession() {
 
   const activeCaption =
     phase === "transitionIn"
-      ? prev
-        ? `${exactExitCueFor(prev, "both", false)} Next: ${current?.english ?? "next pose"}.`
+      ? prev && current
+        ? transitionCue(prev, current)
         : `Get ready for ${current?.english ?? "the next pose"}…`
       : phase === "sideSwitch"
         ? current

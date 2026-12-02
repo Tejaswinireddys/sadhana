@@ -12,6 +12,8 @@ import {
 } from "./yogaTrainer";
 import { asanaBySlug } from "@/data/content";
 import { profileById } from "@/data/profiles";
+import { generatePractice } from "@/lib/homeRecommendation";
+import { sessionDifficulty, sessionIntensity } from "@/lib/sessionPreflight";
 
 const base = {
   body: ["Great"],
@@ -421,5 +423,22 @@ describe("composeTrainerSession — full-plan arc slots", () => {
         }
       }
     }
+  });
+});
+
+describe("low energy on Today stays gentle", () => {
+  it("does not badge a Just move practice Intermediate and Strong", () => {
+    const rec = generatePractice({
+      need: "movement",
+      minutes: 10,
+      experience: "new",
+      energy: "Low",
+      reason: () => "Kept gentle because you said your energy is low.",
+    });
+    assert.equal(rec.title, "Gentle practice");
+    const poses = rec.poses.map((p) => asanaBySlug(p.slug)!);
+    assert.equal(sessionDifficulty(poses).level, "Beginner");
+    assert.notEqual(sessionIntensity(poses).level, "Strong");
+    assert.match(rec.reason, /Kept gentle/);
   });
 });

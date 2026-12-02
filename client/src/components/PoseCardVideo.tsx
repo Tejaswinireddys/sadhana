@@ -119,7 +119,7 @@ export function PoseCardVideo({
         // Off-screen cards stay loading="lazy" (PoseImage default).
         thumb
         priority={priority}
-        className={cn("h-full w-full", POSE_CARD_FRAME_CLASS)}
+        className={cn("h-full w-full p-3", POSE_CARD_FRAME_CLASS)}
       />
       {showVideo && (
         <video
@@ -132,7 +132,8 @@ export function PoseCardVideo({
           className={cn(
             "absolute inset-0 z-[1] h-full w-full object-center transition-opacity duration-300 motion-reduce:transition-none",
             hasAiTrainerLesson(slug) ? "object-cover" : "object-contain",
-            videoReady ? "opacity-100" : "opacity-0",
+            "bg-transparent",
+            videoReady ? "visible opacity-100" : "invisible opacity-0",
           )}
           playsInline
           muted

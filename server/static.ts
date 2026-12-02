@@ -48,6 +48,7 @@ export function staticCacheControl(relativePath: string): string | undefined {
 function sendBrandedHtml(res: express.Response, filePath: string, status = 200, pathname = "/", page?: PageHead | null) {
   const html = brandPublicHtml(fs.readFileSync(filePath, "utf-8"), publicAppOrigin(), pathname, page);
   res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("X-Sadhana-Shell", filePath.endsWith(`${path.sep}welcome.html`) ? "welcome" : "app");
   res.status(status).setHeader("Content-Type", "text/html; charset=utf-8").send(html);
 }
 

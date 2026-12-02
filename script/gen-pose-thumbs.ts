@@ -32,12 +32,71 @@ const TRIM_THRESHOLD = 12;
 const INSET = THUMB_INSET_PX;
 
 async function needsRegen(src: string, out: string): Promise<boolean> {
+  if (process.env.SADHANA_THUMB_FORCE === "1") return true;
   try {
     const [s, o] = await Promise.all([stat(src), stat(out)]);
     return o.mtimeMs < s.mtimeMs;
   } catch {
     return true;
   }
+}
+
+/**
+ * The paper behind each figure is a warm cream, not pure white, so a tight
+ * trim left a light rectangle inside circular and dark-mode thumbs.
+ * Flood-fill that paper from the edges and leave the figure opaque.
+ */
+async function knockOutPaper(pipeline: import("sharp").Sharp): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  const { data, info } = await pipeline.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const at = (x: number, y: number) => (y * width + x) * 4;
+  const corner = (x: number, y: number) => {
+    const i = at(x, y);
+    return [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+  };
+  const samples = [corner(1, 1), corner(width - 2, 1), corner(1, height - 2), corner(width - 2, height - 2)];
+  const bg = [0, 1, 2].map((c) => Math.round(samples.reduce((sum, px) => sum + (px[c] ?? 0), 0) / samples.length));
+  const paper = (i: number) => {
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
+    const d = Math.max(Math.abs(r - (bg[0] ?? 0)), Math.abs(g - (bg[1] ?? 0)), Math.abs(b - (bg[2] ?? 0)));
+    // The paper is a warm cream (chroma ~45), not a near-gray. Skin and
+    // clothing sit well above this; a tighter cap left the whole sheet opaque.
+    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+    return d <= 40 && chroma < 58;
+  };
+  const seen = new Uint8Array(width * height);
+  const queue: number[] = [];
+  const push = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const p = y * width + x;
+    if (seen[p]) return;
+    const i = p * 4;
+    if ((data[i + 3] ?? 0) < 8 || !paper(i)) return;
+    seen[p] = 1;
+    data[i + 3] = 0;
+    queue.push(p);
+  };
+  for (let x = 0; x < width; x++) {
+    push(x, 0);
+    push(x, height - 1);
+  }
+  for (let y = 0; y < height; y++) {
+    push(0, y);
+    push(width - 1, y);
+  }
+  while (queue.length) {
+    const p = queue.pop() as number;
+    const x = p % width;
+    const y = (p / width) | 0;
+    push(x + 1, y);
+    push(x - 1, y);
+    push(x, y + 1);
+    push(x, y - 1);
+  }
+  return sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
 }
 
 async function main() {
@@ -78,9 +137,10 @@ async function main() {
     // drawn head-up, which at this size is indistinguishable from standing,
     // so that one is turned to lie across the frame first.
     const inner = SIZE - INSET * 2;
-    let pipeline = sharp(src);
-    if (supineThumb(slug)) pipeline = pipeline.rotate(-90);
-    pipeline = pipeline
+    let opened = sharp(src);
+    if (supineThumb(slug)) opened = opened.rotate(-90);
+    const knocked = await knockOutPaper(opened);
+    const pipeline = sharp(knocked)
       // Crop the empty margin so the figure fills the box instead of floating
       // in whitespace. This is what makes a 64px thumbnail readable.
       .trim({ threshold: TRIM_THRESHOLD })

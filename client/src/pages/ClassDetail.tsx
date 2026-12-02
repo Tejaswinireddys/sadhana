@@ -189,9 +189,19 @@ function ClassVideo({ item, next, onCompleted, onPlayingChange }: {
     const target = Math.max(0, seconds);
     el.currentTime = target;
     // Mux Player's currentTime setter no-ops when `.media` is missing, and
-    // the underlying element is what hls.js actually seeks.
-    const media = (el as unknown as { media?: { currentTime?: number } }).media;
+    // the underlying element is what hls.js actually seeks. The video node
+    // also lives in the shadow root once the player has upgraded.
+    const host = el as unknown as {
+      media?: { currentTime?: number; nativeEl?: { currentTime?: number } };
+      shadowRoot?: ShadowRoot | null;
+    };
+    const media = host.media;
     if (media && typeof media.currentTime === "number") media.currentTime = target;
+    if (media?.nativeEl && typeof media.nativeEl.currentTime === "number") {
+      media.nativeEl.currentTime = target;
+    }
+    const video = host.shadowRoot?.querySelector("video");
+    if (video) video.currentTime = target;
   };
 
   const seekTo = (seconds: number) => {
@@ -202,6 +212,9 @@ function ClassVideo({ item, next, onCompleted, onPlayingChange }: {
     pendingSeek.current = { at: target, from, tries: 0 };
     applySeek(el, target);
     setChapterIndex(currentChapterIndex(chapters, target));
+    // Paint the chapter's pose immediately. A timeupdate still inside the
+    // previous dissolve must not flash Easy Seat while the Cow frame stays.
+    setCueSlug(poseSlugAt(item.slug, chapters, target));
     // One frame later, in case the first assignment landed before media existed.
     requestAnimationFrame(() => {
       if (pendingSeek.current?.at === target && playerRef.current) applySeek(playerRef.current, target);
@@ -398,6 +411,12 @@ function ClassVideo({ item, next, onCompleted, onPlayingChange }: {
               pending.tries += 1;
               const el = playerRef.current;
               if (el) applySeek(el, pending.at);
+              return;
+            }
+            if (update === "hold" && pending) {
+              // Gave up retrying. Keep the chapter pose set in seekTo so the
+              // chip does not snap back to wherever the playhead was.
+              pendingSeek.current = null;
               return;
             }
             if (pending) pendingSeek.current = null;

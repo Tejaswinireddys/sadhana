@@ -384,7 +384,7 @@ export default function Account() {
             <CardContent className="space-y-3">
               <p className="text-sm text-muted-foreground">
                 {deviceRows} {deviceRows === 1 ? "record" : "records"} were saved here before you
-                signed in — sessions, journal entries, favourites. Move them into your account?
+                signed in — sessions, journal entries, favorites. Move them into your account?
               </p>
               <Button
                 className="min-h-11 cursor-pointer"

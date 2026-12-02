@@ -73,7 +73,7 @@ export function MarketingPoseImage({
         decoding={priority || thumb ? "sync" : "async"}
         {...fetchPriority(priority ? "high" : "auto")}
         sizes={sizes}
-        className="photo-fade-in h-full w-full object-contain motion-reduce:animate-none"
+        className="h-full w-full object-contain"
         draggable={false}
       />
     </picture>

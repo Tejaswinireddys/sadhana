@@ -176,11 +176,9 @@ export function PoseImage({
             rounded,
             "h-full w-full",
             shadow ? "shadow-soft-lg" : "",
-            // Thumbs fade in on the cream wash. `both` ends at opacity 1, so a
-            // missed `load` event cannot leave the card blank the way a
-            // state-gated opacity-0 did. Breath is a different animation, so
-            // it takes over only after the bitmap has loaded.
-            thumb && !(loaded && breath) ? "photo-fade-in motion-reduce:animate-none" : "opacity-100",
+            // Stay visible while the bitmap decodes. Fading in from opacity 0
+            // flashed a gray box on /welcome, Home, and the library.
+            "opacity-100",
             loaded && breath ? "photo-breath" : "",
           )}
             draggable={false}
