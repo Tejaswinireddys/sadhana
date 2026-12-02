@@ -446,7 +446,7 @@ export default function Asanas() {
 
                 <Link href={`/asanas/${a.slug}`} className="block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <div>
-                    <div className="relative transition-transform duration-200 group-hover:scale-[1.02]">
+                    <div className="relative">
                       <PoseCardVideo
                         slug={a.slug}
                         alt={a.imageAlt}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { AlertCircle, Loader2, Pause, Play } from "lucide-react";
+import { AlertCircle, Captions, Loader2, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type ProductDemoVideoProps = {
@@ -20,6 +20,14 @@ function prefersReducedData(): boolean {
   if (typeof navigator === "undefined") return false;
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return !!conn?.saveData;
+}
+
+function formatClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const whole = Math.floor(seconds);
+  const m = Math.floor(whole / 60);
+  const s = whole % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
 function prefersReducedMotion(): boolean {
@@ -56,6 +64,11 @@ export function ProductDemoVideo({
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [showSources, setShowSources] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [caption, setCaption] = useState("");
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   const reduceMotion = useMemo(() => prefersReducedMotion(), []);
   const saveData = useMemo(() => prefersReducedData(), []);
@@ -116,6 +129,15 @@ export function ProductDemoVideo({
     }
   }, [showSources, canAutoplay, inView, failed, ready]);
 
+  const syncCaption = () => {
+    const el = videoRef.current;
+    const track = el?.textTracks?.[0];
+    if (!track) return;
+    track.mode = "hidden";
+    const cue = track.activeCues?.[0] as VTTCue | undefined;
+    setCaption(captionsOn && cue ? cue.text : "");
+  };
+
   const toggle = async () => {
     const el = videoRef.current;
     if (!el || failed) return;
@@ -138,7 +160,7 @@ export function ProductDemoVideo({
       className={cn("surface relative overflow-hidden", className)}
       data-testid="product-demo-video"
     >
-      <div className="relative aspect-video bg-card">
+      <div className="relative aspect-[20/9] overflow-hidden bg-card">
         <img
           src={poster}
           alt=""
@@ -167,12 +189,14 @@ export function ProductDemoVideo({
         <video
           ref={videoRef}
           className={cn(
-            "relative z-[1] h-full w-full object-contain",
+            // The recording burns its caption bar over the bottom controls.
+            // Clip that band off; the live captions render under the frame.
+            "relative z-[1] h-[125%] w-full object-cover object-top",
             (failed || !ready) && "opacity-0",
           )}
           poster={poster}
           playsInline
-          muted
+          muted={muted}
           loop
           autoPlay={canAutoplay}
           preload={saveData || !inView ? "none" : "auto"}
@@ -180,6 +204,16 @@ export function ProductDemoVideo({
           onLoadedData={() => {
             setReady(true);
             setFailed(false);
+            const el = videoRef.current;
+            if (el && Number.isFinite(el.duration)) setDuration(el.duration);
+            const track = el?.textTracks?.[0];
+            if (track) track.mode = "hidden";
+          }}
+          onTimeUpdate={() => {
+            const el = videoRef.current;
+            if (!el) return;
+            setCurrent(el.currentTime || 0);
+            syncCaption();
           }}
           onPlaying={() => {
             setReady(true);
@@ -205,23 +239,84 @@ export function ProductDemoVideo({
             </>
           )}
         </video>
-        {!failed && (
-          <div className="absolute bottom-3 left-3 z-20">
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              className="min-h-11 cursor-pointer gap-1.5 shadow-soft"
-              onClick={toggle}
-              aria-pressed={playing}
-              data-testid="product-demo-toggle"
-            >
-              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {playing ? "Pause" : "Play"}
-            </Button>
-          </div>
-        )}
       </div>
+      {!failed && (
+        <div
+          className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2"
+          data-testid="product-demo-controls"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="min-h-11 cursor-pointer gap-1.5"
+            onClick={toggle}
+            aria-pressed={playing}
+            data-testid="product-demo-toggle"
+          >
+            {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {playing ? "Pause" : "Play"}
+          </Button>
+          <span className="tabular-nums text-xs text-muted-foreground" data-testid="product-demo-time">
+            {formatClock(current)} / {formatClock(duration)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            step={0.1}
+            value={Math.min(current, duration || 0)}
+            aria-label="Seek"
+            className="h-11 min-w-[8rem] flex-1 cursor-pointer accent-primary"
+            data-testid="product-demo-scrub"
+            onChange={(e) => {
+              const el = videoRef.current;
+              const next = Number(e.target.value);
+              if (!el || !Number.isFinite(next)) return;
+              el.currentTime = next;
+              setCurrent(next);
+            }}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant={muted ? "outline" : "secondary"}
+            className="min-h-11 cursor-pointer gap-1.5"
+            aria-pressed={!muted}
+            data-testid="product-demo-mute"
+            onClick={() => {
+              const el = videoRef.current;
+              const next = !muted;
+              if (el) el.muted = next;
+              setMuted(next);
+            }}
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            {muted ? "Unmute" : "Mute"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={captionsOn ? "default" : "outline"}
+            className="min-h-11 cursor-pointer gap-1.5"
+            aria-pressed={captionsOn}
+            data-testid="product-demo-captions"
+            onClick={() => setCaptionsOn((on) => !on)}
+          >
+            <Captions className="h-4 w-4" />
+            Captions
+          </Button>
+        </div>
+      )}
+      {captionsOn && (
+        <p
+          className="min-h-11 border-t border-border/60 px-4 py-2 text-sm text-foreground"
+          data-testid="product-demo-caption"
+          aria-live="polite"
+        >
+          {caption || " "}
+        </p>
+      )}
       <figcaption className="border-t border-border/60 px-4 py-3 text-sm text-muted-foreground">
         {title}
         {saveData && (

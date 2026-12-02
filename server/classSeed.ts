@@ -1,5 +1,6 @@
 import type { IStorage } from "./storage";
 import type { InsertClass } from "@shared/schema";
+import { storedChapters, type ClassChapter } from "@shared/classLibrary";
 import { muxSigningConfigured } from "./muxPlayback";
 
 /**
@@ -11,6 +12,20 @@ import { muxSigningConfigured } from "./muxPlayback";
 export const MUX_PUBLIC_TEST_PLAYBACK_ID = "EcHgOK9coz5K4rjSwOkoE7Y7O01201YMIC200RI6lNxnhs";
 
 const PLACEHOLDER_NOTE = "Placeholder class: the video is Mux's public test clip until this class is filmed.";
+
+/**
+ * Chapter markers for the placeholder cut. Filled in only when a row has
+ * none, so a class that already has chapters (the filmed gentle-morning
+ * list on production) is not replaced on the next boot.
+ * "Wake up the spine" sits 0.2s before Cat-Cow; the player seeks past that gap.
+ */
+const PLACEHOLDER_CHAPTERS: Record<string, ClassChapter[]> = {
+  "gentle-morning-wake-up": [
+    { startSec: 0, title: "Arrive and breathe", poseSlug: "sukhasana" },
+    { startSec: 210.9, title: "Wake up the spine", poseSlug: "marjaryasana-bitilasana" },
+    { startSec: 402.6, title: "Child's pose to downward dog", poseSlug: "balasana" },
+  ],
+};
 
 /**
  * Thumbnails are the catalogue's own pose illustrations, not
@@ -116,8 +131,11 @@ export async function seedPlaceholderClasses(
   let written = 0;
   for (const row of PLACEHOLDER_CLASSES) {
     const createdAt = new Date(now + index++ * 1000).toISOString();
-    if (isClaimedPlaceholder(await store.getClassBySlug(row.slug))) continue;
-    await store.upsertClassBySlug({ ...row, createdAt });
+    const stored = await store.getClassBySlug(row.slug);
+    if (isClaimedPlaceholder(stored)) continue;
+    const chapters = storedChapters(stored?.chapters);
+    const fill = chapters.length ? null : PLACEHOLDER_CHAPTERS[row.slug];
+    await store.upsertClassBySlug({ ...row, ...(fill ? { chapters: fill } : {}), createdAt });
     written += 1;
   }
   for (const message of signedClassWarnings(await store.listClasses(), muxSigningConfigured())) warn(message);

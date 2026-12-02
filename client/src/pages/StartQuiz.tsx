@@ -3,8 +3,7 @@
  * → loads a real guided session (not an empty Practice hub).
  * Emits funnel product analytics events (PostHog + local buffer).
  */
-import { WithheldPoseImage } from "@/components/WithheldPoseImage";
-import { poseImageWithheld } from "@/data/poseImageAccuracy";
+import { PoseImage } from "@/components/PoseImage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -444,8 +443,12 @@ export default function StartQuiz() {
 
             {/* Pose preview strip — proof the plan is real */}
             <div className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/90 shadow-soft">
-              <div className="flex gap-2 overflow-x-auto px-3 py-3 scrollbar-none">
-                {plan.poses.slice(0, 5).map((p) => {
+              <div
+                className="flex gap-2 overflow-x-auto px-3 py-3 scrollbar-none"
+                data-testid="plan-pose-strip"
+                data-count={plan.poses.length}
+              >
+                {plan.poses.map((p) => {
                   const a = asanaBySlug(p.slug);
                   if (!a) return null;
                   return (
@@ -454,20 +457,20 @@ export default function StartQuiz() {
                       className="w-[4.75rem] shrink-0 space-y-1.5"
                       data-testid="plan-pose-preview"
                     >
-                      <div className="aspect-square overflow-hidden rounded-xl bg-muted">
-                        {poseImageWithheld(p.slug) ? (
-                          <WithheldPoseImage slug={p.slug} compact />
-                        ) : (
-                          <img width={600} height={1200}
-                          src={`${import.meta.env.BASE_URL}poses/${p.slug}.webp`}
-                          alt={a.imageAlt}
-                          className="h-full w-full object-cover object-center"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        )}
-                      </div>
-                      <p className="truncate text-[10px] font-medium leading-tight text-muted-foreground">
+                      <PoseImage
+                        slug={p.slug}
+                        alt={a.imageAlt}
+                        thumb
+                        priority
+                        breath={false}
+                        shadow={false}
+                        fit="contain"
+                        rounded="rounded-xl"
+                        aspect="aspect-square"
+                        className="bg-transparent"
+                        sizes="76px"
+                      />
+                      <p className="line-clamp-3 text-[10px] font-medium leading-tight text-muted-foreground">
                         {a.english}
                       </p>
                     </div>

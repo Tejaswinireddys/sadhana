@@ -67,7 +67,7 @@ const FORMAT = [
   {
     icon: ImageIcon,
     title: "AI trainer video",
-    body: `${aiTrainerCoverageLine()} All ${landing.poseCount} poses also have an illustration, with the body shape described in text for screen readers.`,
+    body: `Mountain Pose, Downward-Facing Dog, and Warrior II play a short trainer preview. The other illustrations stay stills, and each shape is described in text for screen readers.`,
   },
   {
     icon: Volume2,
@@ -117,10 +117,72 @@ const FAQ = [
   },
 ];
 
+/** Matches Tailwind `md` (768px). One preview list is mounted so sibling cards stay equal height. */
+function useWideLayout(): boolean {
+  const [wide, setWide] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 768px)");
+    const onChange = () => setWide(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+  return wide;
+}
+
+function FeaturedPoseList({
+  id,
+  poses,
+  className,
+}: {
+  id: string;
+  poses: Array<{
+    slug: string;
+    imageAlt?: string;
+    english: string;
+    modifications?: string;
+    holdSeconds: number;
+  }>;
+  className?: string;
+}) {
+  return (
+    <ol
+      id={id}
+      className={className}
+      data-testid={`landing-session-poses-${id.replace(/^landing-preview-/, "")}`}
+    >
+      {poses.map((p, i) => (
+        <li key={`${p.slug}-${i}`} className="flex items-center gap-3 text-sm">
+          <PoseImage
+            slug={p.slug}
+            alt={p.imageAlt || p.english}
+            thumb
+            priority
+            breath={false}
+            shadow={false}
+            rounded="rounded-lg"
+            aspect="aspect-square"
+            className="h-10 w-10 shrink-0 bg-transparent"
+            sizes="40px"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block line-clamp-2 leading-snug">{p.english}</span>
+            <span className="block truncate text-xs text-muted-foreground">{p.modifications}</span>
+          </span>
+          <span className="shrink-0 text-xs text-muted-foreground">{formatHoldLabel(p.holdSeconds)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function Landing() {
   useDocumentTitle("Welcome · Sadhana");
   const [, navigate] = useLocation();
   const [previewOpen, setPreviewOpen] = useState<string | null>(null);
+  const wideLayout = useWideLayout();
 
   useEffect(() => {
     document.title = "Sadhana — A daily yoga practice that fits your day";
@@ -210,9 +272,9 @@ export default function Landing() {
                 A daily yoga practice that fits your day.
               </h1>
               <p className="max-w-lg text-base leading-relaxed text-foreground/80 md:text-lg">
-                {aiTrainerCoverageLine()} A calm voice talks you into each pose, captions follow
-                every word, and modifications are shown before you start. A few minutes or half an
-                hour — no account needed.
+                A calm voice talks you into each pose, captions follow every word, and
+                modifications are shown before you start. A few minutes or half an hour — no
+                account needed.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button
@@ -285,7 +347,7 @@ export default function Landing() {
             <Reveal className="mb-6 max-w-2xl space-y-2">
               <h2 className="font-serif text-3xl font-semibold tracking-tight">How it teaches</h2>
               <p className="text-muted-foreground" data-testid="landing-no-filmed-instruction">
-                {aiTrainerCoverageLine()} {CLASS_FORMAT_SHORT} No human instructor filmed or reviewed them.
+                {CLASS_FORMAT_SHORT} No human instructor filmed or reviewed them.
               </p>
             </Reveal>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -314,74 +376,61 @@ export default function Landing() {
               <h2 className="font-serif text-3xl font-semibold tracking-tight">Featured sessions</h2>
               <p className="text-muted-foreground">Lengths include the voice guidance and transitions.</p>
             </Reveal>
-            <div className="grid gap-3 md:grid-cols-3">
-              {sessions.map(({ tile, poses, preflight }) => {
-                const open = previewOpen === tile.id;
-                return (
-                  <article
-                    key={tile.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5"
-                    data-testid={`landing-session-${tile.id}`}
-                  >
-                    <h3 className="font-serif text-xl font-semibold tracking-tight">{tile.title}</h3>
-                    <p className="text-sm leading-relaxed">{tile.blurb}</p>
-                    <SessionSpec preflight={preflight} />
-                    <div className="mt-auto flex gap-2 pt-1">
-                      <Button
-                        variant="outline"
-                        className="min-h-11 flex-1 cursor-pointer"
-                        aria-expanded={open}
-                        aria-controls={`landing-preview-${tile.id}`}
-                        onClick={() => setPreviewOpen(open ? null : tile.id)}
-                        data-testid={`landing-session-preview-${tile.id}`}
+            <div className="space-y-3">
+              {Array.from({ length: Math.ceil(sessions.length / 3) }, (_, row) => sessions.slice(row * 3, row * 3 + 3)).map((row) => (
+                <div key={row[0]!.tile.id} className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-y-0">
+                  {row.map(({ tile, poses, preflight }) => {
+                    const open = previewOpen === tile.id;
+                    return (
+                      <article
+                        key={tile.id}
+                        className="flex h-full flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5"
+                        data-testid={`landing-session-${tile.id}`}
                       >
-                        Preview
-                        <ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-                      </Button>
-                      <Button
-                        className="min-h-11 flex-1 cursor-pointer"
-                        onClick={() => startPoses(poses, tile.title, preflight.minutes)}
-                        aria-label={`Start ${tile.title}, ${preflight.timeLabel}`}
-                        data-testid={`landing-session-start-${tile.id}`}
-                      >
-                        <Play className="mr-1.5 h-4 w-4" aria-hidden /> Start
-                      </Button>
-                    </div>
-                    {open && (
-                      <ol
-                        id={`landing-preview-${tile.id}`}
-                        className="space-y-2 border-t border-border/60 pt-3"
-                        data-testid={`landing-session-poses-${tile.id}`}
-                      >
-                        {poses.map((p, i) => (
-                          <li key={`${p.slug}-${i}`} className="flex items-center gap-3 text-sm">
-                            <PoseImage
-                              slug={p.slug}
-                              alt={p.imageAlt || p.english}
-                              thumb
-                              breath={false}
-                              shadow={false}
-                              rounded="rounded-lg"
-                              aspect="aspect-square"
-                              className="h-10 w-10 shrink-0"
-                              sizes="40px"
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block line-clamp-2 leading-snug">{p.english}</span>
-                              <span className="block truncate text-xs text-muted-foreground">
-                                {p.modifications}
-                              </span>
-                            </span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              {formatHoldLabel(p.holdSeconds)}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </article>
-                );
-              })}
+                        <h3 className="font-serif text-xl font-semibold tracking-tight">{tile.title}</h3>
+                        <p className="text-sm leading-relaxed">{tile.blurb}</p>
+                        <SessionSpec preflight={preflight} />
+                        <div className="mt-auto flex gap-2 pt-1">
+                          <Button
+                            variant="outline"
+                            className="min-h-11 flex-1 cursor-pointer"
+                            aria-expanded={open}
+                            aria-controls={`landing-preview-${tile.id}`}
+                            onClick={() => setPreviewOpen(open ? null : tile.id)}
+                            data-testid={`landing-session-preview-${tile.id}`}
+                          >
+                            Preview
+                            <ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                          </Button>
+                          <Button
+                            className="min-h-11 flex-1 cursor-pointer"
+                            onClick={() => startPoses(poses, tile.title, preflight.minutes)}
+                            aria-label={`Start ${tile.title}, ${preflight.timeLabel}`}
+                            data-testid={`landing-session-start-${tile.id}`}
+                          >
+                            <Play className="mr-1.5 h-4 w-4" aria-hidden /> Start
+                          </Button>
+                        </div>
+                        {open && !wideLayout && (
+                          <FeaturedPoseList
+                            id={`landing-preview-${tile.id}`}
+                            poses={poses}
+                            className="space-y-2 border-t border-border/60 pt-3"
+                          />
+                        )}
+                      </article>
+                    );
+                  })}
+                  {wideLayout && row.filter(({ tile }) => tile.id === previewOpen).map(({ tile, poses }) => (
+                    <FeaturedPoseList
+                      key={`${tile.id}-wide`}
+                      id={`landing-preview-${tile.id}`}
+                      poses={poses}
+                      className="space-y-2 rounded-2xl border border-border/60 bg-card p-5 md:col-span-3"
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -457,7 +506,7 @@ export default function Landing() {
               </p>
               <div className="flex flex-wrap gap-x-4">
                 <Link href="/help" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline" data-testid="landing-help-link">
-                  Help centre
+                  Help center
                 </Link>
                 <a
                   href={ISSUE_TRACKER_URL}

@@ -1214,6 +1214,11 @@ export function composeTrainerSession(
      * is true for vigorous needs and false for restful ones.
      */
     allowStanding?: boolean;
+    /**
+     * Low energy on Today. Drops demanding shapes so the practice matches
+     * "kept gentle", instead of an Intermediate / Strong "Just move" queue.
+     */
+    keepGentle?: boolean;
     /** Practitioner limits. Applied with the other safety checks, then the session is refit. */
     bodyFilters?: readonly BodyFilterId[];
     hiddenSlugs?: readonly string[];
@@ -1238,6 +1243,14 @@ export function composeTrainerSession(
     if (isContraindicated(pose, c.soreParts, injured, audience)) return false;
     // Low energy caps intensity but must not change the focus.
     if (lowEnergy && pose.difficulty === "Advanced" && !GENTLE.has(s)) return false;
+    if (opts?.keepGentle) {
+      const gentleShape =
+        GENTLE.has(s) ||
+        pose.category === "Restorative" ||
+        pose.category === "Supine/Prone" ||
+        (pose.difficulty === "Beginner" && pose.category === "Seated");
+      if (!gentleShape) return false;
+    }
     // Experience capped hold *length* but not difficulty, so Home could offer
     // a first-time practitioner an Advanced shape at a beginner's hold. The
     // shortened hold was never the safety problem; the shape was.
@@ -1380,7 +1393,7 @@ export function composeTrainerSession(
 
   slugs = Array.from(new Set(slugs));
 
-  const allowStanding = opts?.allowStanding ?? !RESTFUL_NEEDS.has(key);
+  const allowStanding = opts?.keepGentle ? false : (opts?.allowStanding ?? !RESTFUL_NEEDS.has(key));
 
   // Seed slot-2 standing work into the candidate list so selectArcSlugs can
   // draw it after the warm-up. Mountain alone is centering, not a practice arc.

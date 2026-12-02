@@ -143,9 +143,10 @@ export function SessionPreflightCard({
                 thumb
                 breath={false}
                 shadow={false}
+                fit="contain"
                 rounded="rounded-lg"
                 aspect="aspect-square"
-                className="h-10 w-10 shrink-0"
+                className="h-10 w-10 shrink-0 bg-transparent"
                 sizes="40px"
               />
               <span className="min-w-0 flex-1 truncate text-sm">{p.english}</span>

@@ -4,6 +4,7 @@ import {
   buildPoseLesson,
   durationLabelFor,
   exactExitCueFor,
+  transitionCue,
   mirrorCue,
   namedSideIn,
   nextStepStart,
@@ -465,5 +466,35 @@ describe("exit cues match the pose", () => {
       return !/\b(front|back) (knee|foot|leg)\b|\blunge\b|\bwarrior\b|\bone leg\b/i.test(text);
     }).map((asana) => asana.slug);
     assert.deepEqual(mismatches, []);
+  });
+});
+
+describe("transition cues lead into the next pose", () => {
+  it("leads Mountain Pose into Standing Forward Fold", () => {
+    const cue = transitionCue(asanaBySlug("tadasana")!, asanaBySlug("uttanasana")!);
+    assert.match(cue, /hinge at the hips/i);
+    assert.match(cue, /Standing Forward Fold/);
+    assert.doesNotMatch(cue, /come up to stand/i);
+    assert.doesNotMatch(cue, /neutral Mountain Pose/i);
+  });
+
+  it("does not tell you to arrive at the pose you are leaving", () => {
+    const pairs = [
+      ["tadasana", "uttanasana"],
+      ["uttanasana", "savasana"],
+      ["virabhadrasana-ii", "balasana"],
+      ["adho-mukha-svanasana", "tadasana"],
+    ] as const;
+    for (const [fromSlug, toSlug] of pairs) {
+      const from = asanaBySlug(fromSlug)!;
+      const to = asanaBySlug(toSlug)!;
+      const cue = transitionCue(from, to);
+      assert.doesNotMatch(
+        cue,
+        new RegExp(`come up to stand in (neutral )?${from.english}`, "i"),
+        `${fromSlug} → ${toSlug}: ${cue}`,
+      );
+      assert.match(cue, new RegExp(to.english), cue);
+    }
   });
 });

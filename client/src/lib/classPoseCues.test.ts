@@ -76,6 +76,7 @@ describe("class pose cues", () => {
     assert.equal(seekUpdate(pending, 350), "hold");
     assert.equal(seekUpdate(pending, 0), "hold", "a seek that bounces to the start is not Easy Seat");
     assert.equal(seekUpdate(pending, 212.4), "landed");
+    assert.equal(seekUpdate({ at: 212.1, from: 305 }, 210.9), "hold", "Easy Seat dissolve must not clear the Cat-Cow seek");
     assert.equal(seekUpdate({ at: 120, from: 0 }, 61), "follow", "later playback is not the pre-seek frame");
     assert.equal(seekUpdate(null, 61), "follow");
   });

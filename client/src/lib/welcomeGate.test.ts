@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { homeEntry, welcomeRedirectTarget, legacyRouteTarget, welcomeEntryTarget } from "./welcomeGate";
+import { homeEntry, welcomeEntryShouldReload, welcomeRedirectTarget, legacyRouteTarget, welcomeEntryTarget } from "./welcomeGate";
 
 const firstVisit = { welcomeSeen: false, onboardingDone: false };
 
@@ -61,6 +61,14 @@ describe("lightweight welcome entry recovery", () => {
   });
   it("hands client navigation from the lightweight landing to the workspace", () => {
     assert.equal(welcomeEntryTarget({ pathname: "/start", search: "?ref=program-x", hash: "" }, firstVisit), "/start?ref=program-x");
+  });
+
+  it("reloads once into the app, and does not loop on the same target", () => {
+    assert.equal(welcomeEntryShouldReload("/", false), true);
+    assert.equal(welcomeEntryShouldReload("/guided", false), true);
+    assert.equal(welcomeEntryShouldReload("/start?ref=program-x", false), true);
+    assert.equal(welcomeEntryShouldReload("/start", true), false);
+    assert.equal(welcomeEntryShouldReload(null, false), false);
   });
 });
 

@@ -64,7 +64,7 @@ export async function setupVite(server: Server, app: Express) {
       const welcome = servesWelcomeHtml(req.path, req.headers.cookie);
       const clientTemplate = path.resolve(import.meta.dirname, "..", "client", welcome ? "welcome.html" : "index.html");
       const template = await fs.promises.readFile(clientTemplate, "utf-8");
-      res.status(200).set({ "Content-Type": "text/html" }).end(await vite.transformIndexHtml(req.originalUrl, brandPublicHtml(template, publicAppOrigin(), req.path)));
+      res.status(200).set({ "Content-Type": "text/html", "X-Sadhana-Shell": welcome ? "welcome" : "app" }).end(await vite.transformIndexHtml(req.originalUrl, brandPublicHtml(template, publicAppOrigin(), req.path)));
     } catch (error) { next(error); }
   });
 
@@ -102,7 +102,7 @@ export async function setupVite(server: Server, app: Express) {
         `src="/src/main.tsx?v=${nanoid()}"`,
       );
       const page = await vite.transformIndexHtml(url, template);
-      res.status(spa.status).set({ "Content-Type": "text/html" }).end(page);
+      res.status(spa.status).set({ "Content-Type": "text/html", "X-Sadhana-Shell": "app" }).end(page);
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
       next(e);

@@ -477,6 +477,52 @@ export function exactExitCueFor(
   );
 }
 
+function escapeReg(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * True when the next pose begins from the shape you are already in, so the
+ * transition should teach the entry — not an exit that returns to that base.
+ */
+function alreadyAtNextStart(from: Asana, to: Asana): boolean {
+  const entry = to.steps[0]?.text ?? "";
+  if (from.slug === "tadasana" && /from standing|mountain pose/i.test(entry)) return true;
+  if (startingPositionFor(from) === startingPositionFor(to) && /from standing|lie |sit |kneel|all fours/i.test(entry)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The Get ready line between two poses. It leads into the pose you are
+ * entering. Using the previous pose's exit here told people to come up into
+ * Mountain Pose while they were leaving it for a forward fold, and the same
+ * mismatch showed up whenever an exit arrived at the pose being left.
+ */
+export function transitionCue(from: Asana, to: Asana): string {
+  const entry = (to.steps[0]?.text ?? "").trim().replace(/\.+$/, "");
+  const exit = exactExitCueFor(from);
+  const arrivesAtLeaving = new RegExp(
+    `(into|to stand in) (neutral )?${escapeReg(from.english)}`,
+    "i",
+  ).test(exit);
+  if (alreadyAtNextStart(from, to) || arrivesAtLeaving) {
+    return entry ? `${entry}. Next: ${to.english}.` : `Move into ${to.english}.`;
+  }
+  const exitSaysMountain = /Mountain Pose/i.test(exit);
+  const nextWantsMountain = /Mountain Pose/i.test(startingPositionFor(to));
+  if (exitSaysMountain && !nextWantsMountain) {
+    const lead = entry
+      ? entry.charAt(0).toLowerCase() + entry.slice(1)
+      : `move into ${to.english}`;
+    return `Release ${from.english}, then ${lead}. Next: ${to.english}.`;
+  }
+  if (!entry) return `${exit} Next: ${to.english}.`;
+  const lead = entry.charAt(0).toLowerCase() + entry.slice(1);
+  return `${exit} Then ${lead}. Next: ${to.english}.`;
+}
+
 /**
  * Exact side-change cue explaining how to release the first side to neutral
  * before setting up on the second side.

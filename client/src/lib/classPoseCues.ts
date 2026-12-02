@@ -141,5 +141,12 @@ export function seekUpdate(
   if (playheadFollowsSeek(pending.at, observed)) return "landed";
   const stillOld = Number.isFinite(observed) && Math.abs(observed - pending.from) <= 1;
   const bouncedToStart = observed < 0.5 && pending.at > 1;
-  return stillOld || bouncedToStart ? "hold" : "follow";
+  // A sample just shy of the target is still the previous pose's dissolve
+  // (Easy Seat at 210.9, Cat-Cow at 211.1). Treating that as "the playhead
+  // moved" flashed Easy Seat and abandoned the seek.
+  const shyOfTarget =
+    Number.isFinite(observed) &&
+    observed < pending.at &&
+    pending.at - observed <= CHAPTER_CUE_WINDOW_SEC + 0.5;
+  return stillOld || bouncedToStart || shyOfTarget ? "hold" : "follow";
 }

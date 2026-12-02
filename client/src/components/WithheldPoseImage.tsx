@@ -7,7 +7,6 @@
 import { asanaBySlug } from "@/data/content";
 import { poseImageMismatch, withheldImageLabel } from "@/data/poseImageAccuracy";
 import { cn } from "@/lib/utils";
-import { ImageOff } from "lucide-react";
 
 export function WithheldPoseImage({
   slug,
@@ -22,6 +21,12 @@ export function WithheldPoseImage({
   const english = asanaBySlug(slug)?.english ?? slug;
   const m = poseImageMismatch(slug);
   const label = withheldImageLabel(slug, english);
+  const initials = english
+    .split(/\s+/)
+    .filter((w) => w && w[0] !== w[0]?.toLowerCase())
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("");
   return (
     <div
       role="img"
@@ -29,13 +34,21 @@ export function WithheldPoseImage({
       title={label}
       className={cn(
         "flex h-full w-full min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden text-center",
-        "bg-gradient-to-br from-secondary/25 via-accent/35 to-muted/50 text-muted-foreground",
+        "bg-secondary/40 text-foreground",
         compact ? "gap-0 p-1" : "gap-1.5 p-3 sm:p-4",
         className,
       )}
       data-testid={`pose-image-withheld-${slug}`}
     >
-      <ImageOff className={cn("shrink-0 opacity-80", compact ? "h-4 w-4" : "h-6 w-6")} aria-hidden />
+      <span
+        aria-hidden
+        className={cn(
+          "flex items-center justify-center rounded-full bg-background/80 font-serif font-semibold text-primary",
+          compact ? "h-6 w-6 text-[0.65rem]" : "h-9 w-9 text-sm",
+        )}
+      >
+        {initials || "•"}
+      </span>
       {!compact && (
         <div className="min-w-0 max-w-full space-y-1 overflow-hidden px-1">
           <span className="block truncate text-xs font-medium text-foreground">
