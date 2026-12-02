@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { KEYS, readString } from "@/lib/localPrefs";
-import { welcomeEntryTarget } from "@/lib/welcomeGate";
+import { welcomeEntryShouldReload, welcomeEntryTarget } from "@/lib/welcomeGate";
 import { createRoot } from "react-dom/client";
 import { Router, useLocation } from "wouter";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -15,19 +15,34 @@ function WelcomeEntry() {
     welcomeSeen: !!readString(KEYS.welcomeSeen),
     onboardingDone: !!readString(KEYS.onboardingDone),
   });
-  const here = `${path}${window.location.search}${window.location.hash === "#" ? "" : window.location.hash}`;
-  const sameDocument = target !== null && target === here;
+  let alreadyReloaded = false;
+  try {
+    alreadyReloaded = target !== null && sessionStorage.getItem("sadhana.welcome.reload") === target;
+  } catch {
+    alreadyReloaded = false;
+  }
+  const reload = welcomeEntryShouldReload(target, alreadyReloaded);
   useEffect(() => {
-    if (target === null || sameDocument) return;
+    if (target === null) {
+      // The landing itself rendered, so the next Start may navigate again.
+      try { sessionStorage.removeItem("sadhana.welcome.reload"); } catch { /* ignore */ }
+      return;
+    }
+    if (!reload) return;
+    try {
+      sessionStorage.setItem("sadhana.welcome.reload", target);
+    } catch {
+      /* A private-mode store still gets the one navigation below. */
+    }
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `sadhana_welcome_seen=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     window.location.replace(target);
-  }, [target, sameDocument]);
-  if (sameDocument) {
+  }, [reload, target]);
+  if (target !== null && !reload) {
     return (
       <p role="status" className="mx-auto max-w-md px-6 py-16 text-center text-sm">
         This address opened the welcome page instead of the practice finder.{" "}
-        <a className="font-medium underline" href={target ?? "/start"}>Open the finder</a>
+        <a className="font-medium underline" href={target}>Open the finder</a>
       </p>
     );
   }

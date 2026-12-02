@@ -51,6 +51,20 @@ export function welcomeEntryTarget(
   return `${pathname}${search}${fragment}`;
 }
 
+/**
+ * Whether the welcome bundle should set the seen cookie and load `target`.
+ *
+ * A client navigation inside welcome.html (Start → `/guided`, Find my
+ * practice → `/start`) stays on that bundle, so the workspace only appears
+ * after a real navigation. The same is true for `/` when the server sent
+ * welcome.html because the cookie was missing. Reloading a URL that is still
+ * answered with welcome.html would loop, so a target already reloaded once
+ * in this tab stays on the page.
+ */
+export function welcomeEntryShouldReload(target: string | null, alreadyReloadedThisTarget: boolean): boolean {
+  return target !== null && !alreadyReloadedThisTarget;
+}
+
 export type HomeEntry = "landing" | "workspace" | "checking";
 
 /**

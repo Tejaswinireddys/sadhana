@@ -117,6 +117,21 @@ const FAQ = [
   },
 ];
 
+/** Matches Tailwind `md` (768px). One preview list is mounted so sibling cards stay equal height. */
+function useWideLayout(): boolean {
+  const [wide, setWide] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 768px)");
+    const onChange = () => setWide(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+  return wide;
+}
+
 function FeaturedPoseList({
   id,
   poses,
@@ -167,6 +182,7 @@ export default function Landing() {
   useDocumentTitle("Welcome · Sadhana");
   const [, navigate] = useLocation();
   const [previewOpen, setPreviewOpen] = useState<string | null>(null);
+  const wideLayout = useWideLayout();
 
   useEffect(() => {
     document.title = "Sadhana — A daily yoga practice that fits your day";
@@ -379,7 +395,7 @@ export default function Landing() {
                             variant="outline"
                             className="min-h-11 flex-1 cursor-pointer"
                             aria-expanded={open}
-                            aria-controls={`landing-preview-${tile.id} landing-preview-${tile.id}-wide`}
+                            aria-controls={`landing-preview-${tile.id}`}
                             onClick={() => setPreviewOpen(open ? null : tile.id)}
                             data-testid={`landing-session-preview-${tile.id}`}
                           >
@@ -395,28 +411,24 @@ export default function Landing() {
                             <Play className="mr-1.5 h-4 w-4" aria-hidden /> Start
                           </Button>
                         </div>
-                        {open && (
+                        {open && !wideLayout && (
                           <FeaturedPoseList
                             id={`landing-preview-${tile.id}`}
                             poses={poses}
-                            className="space-y-2 border-t border-border/60 pt-3 md:hidden"
+                            className="space-y-2 border-t border-border/60 pt-3"
                           />
                         )}
                       </article>
                     );
                   })}
-                  {row.map(({ tile, poses }) =>
-                    previewOpen === tile.id ? (
-                      <FeaturedPoseList
-                        key={`${tile.id}-wide`}
-                        id={`landing-preview-${tile.id}-wide`}
-                        poses={poses}
-                        className="hidden space-y-2 rounded-2xl border border-border/60 bg-card p-5 md:block md:pt-5"
-                      />
-                    ) : (
-                      <div key={`${tile.id}-wide`} className="hidden md:block" aria-hidden />
-                    ),
-                  )}
+                  {wideLayout && row.filter(({ tile }) => tile.id === previewOpen).map(({ tile, poses }) => (
+                    <FeaturedPoseList
+                      key={`${tile.id}-wide`}
+                      id={`landing-preview-${tile.id}`}
+                      poses={poses}
+                      className="space-y-2 rounded-2xl border border-border/60 bg-card p-5 md:col-span-3"
+                    />
+                  ))}
                 </div>
               ))}
             </div>
