@@ -58,7 +58,7 @@ describe("teaching surfaces use the sequence for stills only", () => {
     const src = readFileSync(resolve("client/src/components/PoseTrainerStage.tsx"), "utf8");
     assert.match(src, /TeachingStepSequence/);
     assert.match(src, /isTeaching && visual === "still"/);
-    assert.match(src, /AI_TRAINER_PRACTICE_VIDEO/);
+    assert.match(src, /aiTrainerWindowStyle/);
     assert.doesNotMatch(src, /REVIEWED_MOVEMENT_DEMOS\[/);
   });
 

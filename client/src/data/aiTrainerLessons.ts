@@ -10,9 +10,12 @@
  * under `client/public/captions/ai-trainer/`, and a `-poster.jpg`. See
  * `docs/ai-trainer-lessons.md`. Do not invent the media files.
  *
- * v3 files are 720×1280 slides. The trainer is a 16:9 picture in the middle;
- * the rest is beige. The player is 16:9 with object-cover so those bars are
- * cropped and the trainer fills the frame.
+ * v3 files are 720×1280 slides. The trainer sits in a rectangle on the right
+ * of the vertical middle (the same box on every poster). The left column is
+ * captions, including a burned-in "AI-generated demonstration" pill that sits
+ * on the SADHANA watermark. A centered 16:9 object-cover crop includes that
+ * column, so the two collide. The practice player crops to the trainer window
+ * instead, which leaves both outside the frame.
  */
 // `with { type: "json" }` is required by Node's ESM loader (Playwright). Vite
 // accepts the same attribute, so the client bundle still inlines the file.
@@ -29,7 +32,7 @@ export type AiTrainerLesson = {
   /** Honest consumer-facing label — never "reviewed" or "instructor-approved". */
   label: string;
   durationHint: string;
-  /** Native file size. The player crops to the centered 16:9 trainer band. */
+  /** Native file size. The practice player crops to AI_TRAINER_WINDOW. */
   width: number;
   height: number;
 };
@@ -103,9 +106,9 @@ export function teachingVisual(slug: string, reviewedMovement: boolean): "moveme
 }
 
 /**
- * 16:9 frame. The file is a tall slide; object-cover at object-center crops
- * the beige bars and keeps the trainer. Never object-contain on these files —
- * that is what left the trainer postage-stamp sized inside the beige.
+ * 16:9 frame used by the detail-page player, which has native controls and
+ * cannot offset the video element without sending those controls out of view.
+ * object-cover at object-center still includes the left caption column.
  */
 export const AI_TRAINER_PORTRAIT_SHELL =
   "mx-auto flex w-full max-w-3xl items-center justify-center";
@@ -114,6 +117,45 @@ export const AI_TRAINER_PORTRAIT_SHELL =
 export const AI_TRAINER_PORTRAIT_VIDEO =
   "aspect-video h-auto w-full max-w-full rounded-xl bg-card object-cover object-center";
 
-/** Guided practice stage: fit the stage without a portrait letterbox. */
-export const AI_TRAINER_PRACTICE_VIDEO =
-  "aspect-video h-auto max-h-full w-full max-w-full rounded-xl object-cover object-center";
+/**
+ * Trainer picture on the v3 720×1280 slides, measured from the posters.
+ * The same rectangle on Mountain Pose, Downward Dog, and Warrior II.
+ * Inset from the teal divider (x≈304) and from the caption bar (y≈791)
+ * so the burned-in pill and the SADHANA watermark stay outside the frame.
+ */
+export const AI_TRAINER_WINDOW = {
+  frameWidth: 720,
+  frameHeight: 1280,
+  x: 312,
+  y: 520,
+  width: 400,
+  height: 260,
+} as const;
+
+/**
+ * Positions a 720×1280 slide so only AI_TRAINER_WINDOW is visible, at any
+ * container size. Percentages, not object-cover: object-cover's center crop
+ * is what pulled the pill onto the watermark.
+ */
+export function aiTrainerWindowStyle(): {
+  position: "absolute";
+  width: string;
+  height: string;
+  left: string;
+  top: string;
+  maxWidth: "none";
+  objectFit: "fill";
+} {
+  const w = AI_TRAINER_WINDOW;
+  return {
+    position: "absolute",
+    width: `${(w.frameWidth / w.width) * 100}%`,
+    height: `${(w.frameHeight / w.height) * 100}%`,
+    left: `${(-w.x / w.width) * 100}%`,
+    top: `${(-w.y / w.height) * 100}%`,
+    maxWidth: "none",
+    // Video's used object-fit is contain. Contain letterboxes the slide inside
+    // this box and pulls the caption bar (and the pill) back into the window.
+    objectFit: "fill",
+  };
+}

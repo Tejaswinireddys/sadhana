@@ -65,6 +65,10 @@ describe("pose library card visual polish", () => {
   it("keeps teaching PoseImage on contain by default", () => {
     const img = readFileSync(resolve("client/src/components/PoseImage.tsx"), "utf8");
     assert.match(img, /fit = "contain"/);
+    // The picture must fill the sized box. An auto-height picture lets the
+    // bitmap stay at its intrinsic size, and overflow:hidden then shows the
+    // empty corner — blank cream thumbs on Home.
+    assert.match(img, /<picture key=\{src\} className="absolute inset-0">/);
   });
 });
 

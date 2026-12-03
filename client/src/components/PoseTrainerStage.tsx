@@ -25,9 +25,9 @@ import { hasRigSequence } from "@/data/poseKeyframes";
 import { humanStepSlug, poseHasShapeJourney } from "@/data/poseKeyImages";
 import { poseDemoAvailability, STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
 import {
-  AI_TRAINER_PORTRAIT_SHELL,
-  AI_TRAINER_PRACTICE_VIDEO,
+  AI_TRAINER_WINDOW,
   aiTrainerLessonFor,
+  aiTrainerWindowStyle,
   teachingVisual,
   type AiTrainerLesson,
 } from "@/data/aiTrainerLessons";
@@ -292,38 +292,54 @@ function AiTrainerPracticeClip({
     <figure
       className={`flex h-full max-h-full w-full min-w-0 flex-col items-center justify-center overflow-hidden ${className ?? ""}`}
       data-testid={testId ?? "ai-trainer-practice"}
-      data-fit="cover-center"
-      data-aspect="16/9"
+      data-fit="trainer-window"
+      data-aspect={`${AI_TRAINER_WINDOW.width}/${AI_TRAINER_WINDOW.height}`}
     >
       <figcaption
-        className="mb-1 max-w-full truncate px-2 text-center text-[11px] font-medium text-foreground"
+        className="mb-1 max-w-full shrink-0 truncate px-2 text-center text-[11px] font-medium text-foreground"
         data-testid="ai-trainer-practice-label"
         title="Photorealistic AI-generated trainer, not a filmed demonstration."
       >
         {lesson.label}
       </figcaption>
-      <div className={`${AI_TRAINER_PORTRAIT_SHELL} relative min-h-0 flex-1`}>
-        <img
-          src={lesson.poster}
-          alt=""
-          width={lesson.width}
-          height={lesson.height}
-          className={`${AI_TRAINER_PRACTICE_VIDEO} ${playing ? "invisible absolute" : ""}`}
-          data-testid="ai-trainer-practice-poster"
-        />
-        <video
-          ref={ref}
-          src={lesson.mp4}
-          poster={lesson.poster}
-          playsInline
-          muted
-          crossOrigin="anonymous"
-          preload="metadata"
-          className={`${AI_TRAINER_PRACTICE_VIDEO} ${playing ? "" : "invisible absolute"}`}
-          data-testid="ai-trainer-practice-video"
+      {/* The label stays outside the crop. The window is the trainer only, so
+          the burned-in pill and the SADHANA watermark cannot meet. */}
+      {/* Size the window to the largest 400:260 box that fits. A forced
+          height breaks the ratio, and a video with object-fit:contain then
+          letterboxes the caption bar back into the frame. */}
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
+        <div
+          className="relative overflow-hidden rounded-xl"
+          style={{
+            aspectRatio: `${AI_TRAINER_WINDOW.width} / ${AI_TRAINER_WINDOW.height}`,
+            width: `min(100cqw, calc(100cqh * ${AI_TRAINER_WINDOW.width} / ${AI_TRAINER_WINDOW.height}))`,
+          }}
+          data-testid="ai-trainer-practice-frame"
         >
-          <track kind="captions" src={lesson.captionsVtt} srcLang="en" label="English" default />
-        </video>
+          <img
+            src={lesson.poster}
+            alt=""
+            width={lesson.width}
+            height={lesson.height}
+            style={aiTrainerWindowStyle()}
+            className={playing ? "invisible" : ""}
+            data-testid="ai-trainer-practice-poster"
+          />
+          <video
+            ref={ref}
+            src={lesson.mp4}
+            poster={lesson.poster}
+            playsInline
+            muted
+            crossOrigin="anonymous"
+            preload="metadata"
+            style={aiTrainerWindowStyle()}
+            className={playing ? "" : "invisible"}
+            data-testid="ai-trainer-practice-video"
+          >
+            <track kind="captions" src={lesson.captionsVtt} srcLang="en" label="English" default />
+          </video>
+        </div>
       </div>
     </figure>
   );

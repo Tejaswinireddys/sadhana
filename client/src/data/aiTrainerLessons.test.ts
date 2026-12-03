@@ -7,8 +7,10 @@ import {
   AI_TRAINER_LESSONS,
   AI_TRAINER_LESSON_SLUGS,
   AI_TRAINER_PREVIEW_LABEL,
+  AI_TRAINER_WINDOW,
   aiTrainerCoverageLine,
   aiTrainerLessonFor,
+  aiTrainerWindowStyle,
   hasAiTrainerLesson,
   teachingVisual,
 } from "./aiTrainerLessons.ts";
@@ -78,6 +80,26 @@ describe("AI trainer lesson catalog", () => {
   });
 });
 
+describe("AI trainer practice window", () => {
+  it("crops past the caption column so the pill and watermark stay out of frame", () => {
+    const w = AI_TRAINER_WINDOW;
+    assert.equal(w.frameWidth, 720);
+    assert.equal(w.frameHeight, 1280);
+    // The pill and SADHANA watermark live in the left column, left of x≈304.
+    assert.ok(w.x >= 308, `window starts at ${w.x}, inside the caption column`);
+    assert.ok(w.y >= 500, `window starts at y=${w.y}, on the pill row`);
+    assert.ok(w.x + w.width <= w.frameWidth);
+    assert.ok(w.y + w.height <= w.frameHeight);
+    const style = aiTrainerWindowStyle();
+    assert.equal(style.position, "absolute");
+    assert.equal(style.objectFit, "fill");
+    assert.ok(parseFloat(style.left) < 0);
+    assert.ok(parseFloat(style.top) < 0);
+    assert.ok(parseFloat(style.width) > 100);
+    assert.ok(parseFloat(style.height) > 100);
+  });
+});
+
 describe("AI trainer portrait player layout", () => {
   const player = readFileSync(resolve("client/src/components/AiTrainerLesson.tsx"), "utf8");
   const stage = readFileSync(resolve("client/src/components/PoseTrainerStage.tsx"), "utf8");
@@ -93,8 +115,9 @@ describe("AI trainer portrait player layout", () => {
     assert.match(player, /videoClassName=\{AI_TRAINER_PORTRAIT_VIDEO\}/);
     assert.match(player, /data-aspect="16\/9"/);
     assert.match(player, /data-fit="cover-center"/);
-    assert.match(stage, /AI_TRAINER_PRACTICE_VIDEO/);
-    assert.match(stage, /data-aspect="16\/9"/);
+    assert.match(stage, /aiTrainerWindowStyle/);
+    assert.match(stage, /data-fit="trainer-window"/);
+    assert.doesNotMatch(stage, /AI_TRAINER_PRACTICE_VIDEO|object-cover object-center/);
     assert.match(videoPlayer, /videoClassName\?:/);
     assert.match(videoPlayer, /DEFAULT_VIDEO_CLASS = "aspect-video/);
   });

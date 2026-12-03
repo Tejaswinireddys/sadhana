@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   CATALOG_PLUS_PRICES,
   billingCopy,
@@ -110,6 +112,14 @@ describe("account status line follows billing state", () => {
       assert.match(plusStatusMessage({ kind }), /unavailable/, "default never implies Plus is for sale");
     });
   }
+});
+
+describe("Plus plans footer", () => {
+  it("starts the no-retention sentence with a capital", () => {
+    const src = readFileSync(resolve("client/src/pages/Plus.tsx"), "utf8");
+    assert.match(src, /No chat, no phone, no retention screens\./);
+    assert.doesNotMatch(src, /no chat, no phone, no retention screens/);
+  });
 });
 
 describe("video class format copy", () => {

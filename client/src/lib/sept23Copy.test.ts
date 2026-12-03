@@ -11,6 +11,8 @@ import {
 import { profileById } from "@/data/profiles";
 import { asanaBySlug, breathBySlug } from "@/data/content";
 import { countOf, posesQueued } from "./plural.ts";
+import { sessionIntensity } from "./sessionPreflight.ts";
+import type { SavedQuizPlan } from "@/data/quizPlan";
 
 const ctx = (over: Partial<HomeContext> = {}): HomeContext => ({
   programDay: null,
@@ -247,6 +249,22 @@ describe("alternatives are about the focus on screen", () => {
     assert.match(blob, /same just move focus/i);
   });
 
+  it("says flexibility as a noun in the mobility plan", () => {
+    const quizPlan: SavedQuizPlan = {
+      title: "Your Mobility Flow",
+      minutes: 10,
+      timeLabel: "10 min",
+      poses: [{ slug: "tadasana", holdSeconds: 30 }],
+      introPoseSlug: "tadasana",
+      experience: "new",
+      intent: "flexibility",
+    };
+    const rec = recommendPractice(ctx({ intent: "flexibility", quizPlan }));
+    assert.equal(rec?.title, "Your Mobility Flow");
+    assert.match(rec?.reason ?? "", /you're here for flexibility/);
+    assert.doesNotMatch(rec?.reason ?? "", /more flexible/);
+  });
+
   it("does not offer 'something gentler' when nothing is gentler", () => {
     for (const need of ["calm", "sleep"]) {
       const c = ctx({ preferredNeed: need });
@@ -255,6 +273,41 @@ describe("alternatives are about the focus on screen", () => {
         alts.some((a) => a.title === "Something gentler"),
         false,
         `${need} was offered something gentler than itself`,
+      );
+    }
+  });
+
+  it("does not suggest something gentler than a practice that is already gentle", () => {
+    const c = ctx({ preferredNeed: "flexibility", intent: "flexibility" });
+    const primary = adjustedPractice(c, { minutes: 15, need: "flexibility", energy: "Low" });
+    const poses = primary.poses
+      .map((p) => asanaBySlug(p.slug))
+      .filter((a): a is NonNullable<typeof a> => !!a);
+    assert.equal(sessionIntensity(poses).level, "Gentle");
+    const alts = alternativePractices(c, primary);
+    assert.equal(
+      alts.some((a) => a.title === "Something gentler"),
+      false,
+      alts.map((a) => `${a.title} ${a.poses.map((p) => p.slug).join(",")}`).join(" | "),
+    );
+  });
+
+  it("a gentler alternative is a lower intensity than the practice on screen", () => {
+    const rank = (poses: { slug: string }[]) => {
+      const asanas = poses
+        .map((p) => asanaBySlug(p.slug))
+        .filter((a): a is NonNullable<typeof a> => !!a);
+      const level = sessionIntensity(asanas).level;
+      return level === "Gentle" ? 0 : level === "Moderate" ? 1 : 2;
+    };
+    for (const need of ["strength", "energy", "movement"]) {
+      const c = ctx({ preferredNeed: need });
+      const primary = adjustedPractice(c, { minutes: 15, need });
+      const gentler = alternativePractices(c, primary).find((a) => a.title === "Something gentler");
+      if (!gentler) continue;
+      assert.ok(
+        rank(gentler.poses) < rank(primary.poses),
+        `${need}: ${gentler.title} is not gentler than the practice on screen`,
       );
     }
   });

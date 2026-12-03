@@ -292,7 +292,7 @@ function LivePlus() {
                 {" · "}
               </>
             ) : null}
-            no chat, no phone, no retention screens.
+            No chat, no phone, no retention screens.
           </p>
         </header>
 
