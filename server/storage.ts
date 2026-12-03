@@ -15,6 +15,7 @@ import {
   customFlows,
   users,
   authSessions,
+  loginEvents,
   passwordResetTokens,
   emailVerificationTokens,
   entitlements,
@@ -53,6 +54,8 @@ import type {
   InsertCustomFlow,
   User,
   AuthSession,
+  LoginEvent,
+  NewLoginEvent,
   PasswordResetToken,
   EmailVerificationToken,
   Entitlement,
@@ -60,7 +63,7 @@ import type {
 } from "@shared/schema";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq, and, or, asc, desc, sql } from "drizzle-orm";
+import { eq, and, or, asc, desc, sql, gte } from "drizzle-orm";
 
 /** Fields a caller supplies when writing an entitlement (owner/id/updatedAt are managed). */
 export type EntitlementInput = {
@@ -84,6 +87,13 @@ export interface IStorage {
   getAuthSession(token: string): Promise<AuthSession | undefined>;
   deleteAuthSession(token: string): Promise<void>;
   deleteAuthSessionsForUser(userId: number): Promise<void>;
+  /**
+   * A successful sign-in. Country, region and city are coarse and nullable.
+   * The network address is not part of the row.
+   */
+  insertLoginEvent(event: NewLoginEvent): Promise<void>;
+  /** Events at or after an ISO timestamp. The caller must not join this to email. */
+  listLoginEventsSince(sinceIso: string): Promise<LoginEvent[]>;
   createPasswordResetToken(
     userId: number,
     tokenHash: string,
@@ -280,6 +290,12 @@ export class DatabaseStorage implements IStorage {
   async deleteAuthSessionsForUser(userId: number): Promise<void> {
     await this.orm.delete(authSessions).where(eq(authSessions.userId, userId));
   }
+  async insertLoginEvent(event: NewLoginEvent): Promise<void> {
+    await this.orm.insert(loginEvents).values(event);
+  }
+  async listLoginEventsSince(sinceIso: string): Promise<LoginEvent[]> {
+    return this.orm.select().from(loginEvents).where(gte(loginEvents.createdAt, sinceIso));
+  }
   async updateUserPassword(userId: number, passwordHash: string): Promise<void> {
     await this.orm.update(users).set({ passwordHash }).where(eq(users.id, userId));
   }
@@ -288,6 +304,7 @@ export class DatabaseStorage implements IStorage {
   }
   async deleteUser(userId: number): Promise<void> {
     await this.deleteAuthSessionsForUser(userId);
+    await this.orm.delete(loginEvents).where(eq(loginEvents.userId, userId));
     await this.deletePasswordResetTokensForUser(userId);
     await this.deleteEmailVerificationTokensForUser(userId);
     await this.clearOwnerData(`user:${userId}`);
@@ -938,6 +955,7 @@ export class MemoryStorage implements IStorage {
   private classProgressRows: ClassProgressRow[] = [];
   private users: User[] = [];
   private authSessions: AuthSession[] = [];
+  private loginEvents: LoginEvent[] = [];
   private resetTokens: PasswordResetToken[] = [];
   private verifyTokens: EmailVerificationToken[] = [];
 
@@ -1010,6 +1028,12 @@ export class MemoryStorage implements IStorage {
   async deleteAuthSessionsForUser(userId: number) {
     this.authSessions = this.authSessions.filter((s) => s.userId !== userId);
   }
+  async insertLoginEvent(event: NewLoginEvent): Promise<void> {
+    this.loginEvents.push({ id: this.nextId(), ...event });
+  }
+  async listLoginEventsSince(sinceIso: string): Promise<LoginEvent[]> {
+    return this.loginEvents.filter((row) => row.createdAt >= sinceIso).map((row) => structuredClone(row));
+  }
   async updateUserPassword(userId: number, passwordHash: string) {
     const user = this.users.find((u) => u.id === userId);
     if (user) user.passwordHash = passwordHash;
@@ -1021,6 +1045,7 @@ export class MemoryStorage implements IStorage {
   async deleteUser(userId: number) {
     if (!this.transactionContext.getStore()) return this.runInTransaction(() => (this as IStorage).deleteUser(userId));
     await this.deleteAuthSessionsForUser(userId);
+    this.loginEvents = this.loginEvents.filter((row) => row.userId !== userId);
     await this.deletePasswordResetTokensForUser(userId);
     await this.deleteEmailVerificationTokensForUser(userId);
     await this.clearOwnerData(`user:${userId}`);

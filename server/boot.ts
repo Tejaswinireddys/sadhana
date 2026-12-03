@@ -28,6 +28,7 @@ import { sendJson404 } from "./json404";
 import { emailConfigWarning } from "./email";
 import { stripeStartupErrors, stripeStartupMessage } from "./stripeConfig";
 import { createStartupTracker, type StartupTracker } from "./startup";
+import { startLoginGeo } from "./loginGeo";
 
 declare module "http" {
   interface IncomingMessage {
@@ -88,26 +89,31 @@ function defaultCriticalSteps(usingMemory: boolean): Warmup[] {
 /**
  * Optional work that used to run before `listen()`. None of it decides whether
  * a request can be served, so it runs once the server is ready:
- * - the opt-in placeholder class seed (an idempotent upsert by slug), and
- * - the signed-class warnings, which read every class row only to log advice.
+ * - the opt-in placeholder class seed (an idempotent upsert by slug),
+ * - the signed-class warnings, which read every class row only to log advice, and
+ * - the sign-in place database, which is not read on the request path until it is open.
  */
 function defaultWarmups(usingMemory: boolean): Warmup[] {
-  if (usingMemory) return [];
-  if (process.env.SEED_PLACEHOLDER_CLASSES === "true") {
-    return [{
+  const steps: Warmup[] = [];
+  if (!usingMemory && process.env.SEED_PLACEHOLDER_CLASSES === "true") {
+    steps.push({
       name: "seed placeholder classes",
       run: async () => log(`seeded ${await seedPlaceholderClasses(storage)} placeholder classes (postgres)`),
-    }];
+    });
+  } else if (!usingMemory) {
+    steps.push({
+      name: "signed class warnings",
+      run: async () => {
+        // Say why a signed class will not play, rather than leaving it a mystery.
+        for (const message of signedClassWarnings(await storage.listClasses(), muxSigningConfigured())) {
+          console.warn(`[classes] ${message}`);
+        }
+      },
+    });
   }
-  return [{
-    name: "signed class warnings",
-    run: async () => {
-      // Say why a signed class will not play, rather than leaving it a mystery.
-      for (const message of signedClassWarnings(await storage.listClasses(), muxSigningConfigured())) {
-        console.warn(`[classes] ${message}`);
-      }
-    },
-  }];
+  // Not needed to serve a request. Until the database is open, sign-ins record a blank place.
+  steps.push({ name: "login geo database", run: () => startLoginGeo() });
+  return steps;
 }
 
 export function log(message: string, source = "express") {

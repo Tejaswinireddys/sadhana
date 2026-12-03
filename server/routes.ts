@@ -66,6 +66,10 @@ import { streamProvider, type StreamProvider } from "./streamConfig";
 import { ASANAS, PATHWAYS } from "../client/src/data/content";
 import { requireContentAccess } from "./contentAccess";
 import { computeStats } from "@shared/practiceStats";
+import { recordSignInFromRequest } from "./loginRecord";
+import { loginReportSince, LOGIN_REPORT_WINDOWS, summarizeLoginEvents } from "./loginLocations";
+import { loginReportAuthorized, presentedLoginReportKey } from "./loginReportAuth";
+import { safeErrorText } from "./startup";
 
 export { computeStats };
 
@@ -171,6 +175,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
       const session = newSessionToken();
       await storage.createAuthSession(user.id, session, sessionExpiry());
       res.setHeader("Set-Cookie", authCookie(session, isSecure(req)));
+      await recordSignInFromRequest(req, user.id, "signup");
       return res.status(201).json({
         needsVerification: false,
         user: publicUser(user),
@@ -231,6 +236,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     const token = newSessionToken();
     await storage.createAuthSession(user.id, token, sessionExpiry());
     res.setHeader("Set-Cookie", authCookie(token, isSecure(req)));
+    await recordSignInFromRequest(req, user.id, "login");
     res.json({
       user: publicUser(user),
       // Reported, never merged automatically — this device may belong to someone else.
@@ -264,6 +270,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     const sessionTok = newSessionToken();
     await storage.createAuthSession(user.id, sessionTok, sessionExpiry());
     res.setHeader("Set-Cookie", authCookie(sessionTok, isSecure(req)));
+    await recordSignInFromRequest(req, user.id, "verify");
     const verified = { ...user, emailVerified: true };
     void sendWelcomeEmail({ to: user.email, displayName: user.displayName });
     res.json({ user: publicUser(verified), claimed });
@@ -300,6 +307,28 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
       return res.json({ ...generic, verifyToken });
     }
     return res.json(generic);
+  });
+
+  /**
+   * Counts of recent sign-ins by country and by city. Locked with an existing
+   * operator key (SADHANA_API_KEY or STREAM_ADMIN_KEY). The body has no emails
+   * and no network addresses. `npm run report:login-locations` prints the same
+   * numbers from DATABASE_URL when calling this route is inconvenient.
+   */
+  app.get("/api/admin/login-locations", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!loginReportAuthorized(presentedLoginReportKey((name) => req.get(name)))) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    try {
+      const now = new Date();
+      const since = loginReportSince(now, LOGIN_REPORT_WINDOWS[LOGIN_REPORT_WINDOWS.length - 1]!);
+      const events = await storage.listLoginEventsSince(since);
+      res.json(summarizeLoginEvents(events, now));
+    } catch (error) {
+      console.error(`[auth] sign-in place report failed: ${safeErrorText(error)}`);
+      res.status(500).json({ error: "Could not build the sign-in location report" });
+    }
   });
 
   app.post("/api/auth/logout", async (req, res) => {
@@ -403,6 +432,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     const token = newSessionToken();
     await storage.createAuthSession(user.id, token, sessionExpiry());
     res.setHeader("Set-Cookie", authCookie(token, isSecure(req)));
+    await recordSignInFromRequest(req, user.id, "reset");
     res.json({
       user: publicUser({ ...user, emailVerified: usedRecoveryCode ? user.emailVerified : true }),
       ...(nextRecoveryCode ? { recoveryCode: nextRecoveryCode } : {}),
