@@ -155,8 +155,12 @@ export function PoseImage({
           decoding="async"
         />
       )}
+      {/* `absolute inset-0` gives the picture a definite box. Without it the
+          img's h-full resolves against an auto-height picture, the bitmap
+          stays at its intrinsic size, and overflow:hidden shows the empty
+          corner — a blank cream square for any pose drawn in the middle. */}
       {!errored && (
-        <picture key={src}>
+        <picture key={src} className="absolute inset-0">
           <source srcSet={webpSrc} type="image/webp" sizes={sizes} />
           <img
             ref={attachImg}

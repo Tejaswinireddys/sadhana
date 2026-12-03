@@ -29,6 +29,7 @@ import type { SessionFit } from "@/lib/sessionFit";
 import type { ExperienceLevel, PracticeIntent } from "@/lib/localPrefs";
 import { poseBlockedReason, poseIsHidden, type BodyFilterId } from "@/lib/bodyFilters";
 import { countOf } from "@/lib/plural";
+import { sessionIntensity } from "@/lib/sessionPreflight";
 
 export type RecommendedPose = {
   slug: string;
@@ -108,7 +109,7 @@ const INTENT_NEED: Record<PracticeIntent, string> = {
 const INTENT_LABEL: Record<PracticeIntent, string> = {
   calm: "calmer",
   strength: "stronger",
-  flexibility: "more flexible",
+  flexibility: "flexibility",
   sleep: "better sleep",
   explore: "exploring",
 };
@@ -483,6 +484,33 @@ export function withoutProps(rec: PracticeRecommendation): PracticeRecommendatio
   };
 }
 
+/** Gentle < Moderate < Strong. Null when the queue has no catalog poses. */
+function intensityRank(poses: { slug: string }[]): number | null {
+  const asanas = poses
+    .map((p) => asanaBySlug(p.slug))
+    .filter((a): a is NonNullable<typeof a> => !!a);
+  if (asanas.length === 0) return null;
+  const level = sessionIntensity(asanas).level;
+  return level === "Gentle" ? 0 : level === "Moderate" ? 1 : 2;
+}
+
+/**
+ * True when `candidate` asks less of the body than the practice already on
+ * screen. A "Something gentler" card whose intensity is the same or higher
+ * (a Moderate calm sequence beside an already-Gentle flexibility practice)
+ * is not gentler, so it is not offered.
+ */
+function isStrictlyGentler(
+  candidate: PracticeRecommendation,
+  primary: PracticeRecommendation | null,
+): boolean {
+  if (!primary) return true;
+  const primaryRank = intensityRank(primary.poses);
+  const candidateRank = intensityRank(candidate.poses);
+  if (primaryRank === null || candidateRank === null) return true;
+  return candidateRank < primaryRank;
+}
+
 /**
  * Three practices that are genuinely different from the one on offer.
  *
@@ -517,6 +545,24 @@ export function alternativePractices(
   /** A focus that genuinely contrasts with it. */
   const contrastNeed = CONTRAST_WITH[primaryNeed] ?? (evening ? "flexibility" : "energy");
 
+  const gentler = (() => {
+    if (!gentlerNeed) return null;
+    const shared = {
+      need: gentlerNeed,
+      minutes: snapToOfferedMinutes(base),
+      experience,
+      ...limitOpts(ctx),
+      reason: `${capitalize(needLabel(gentlerNeed))} instead of ${primaryLabel} — slower shapes and longer rests.`,
+      title: "Something gentler",
+    };
+    const first = generatePractice(shared);
+    if (isStrictlyGentler(first, primary)) return first;
+    // The calmer focus can still come out Moderate. Ask the composer for a
+    // gentle one. If that is still not easier than what's on screen, hide it.
+    const eased = generatePractice({ ...shared, energy: "Low" });
+    return isStrictlyGentler(eased, primary) ? eased : null;
+  })();
+
   const candidates: (PracticeRecommendation | null)[] = [
     generatePractice({
       need: primaryNeed,
@@ -530,16 +576,7 @@ export function alternativePractices(
           : `A ${mins}-minute ${primaryLabel} practice, for a day with less room in it.`,
       title: "A shorter version",
     }),
-    gentlerNeed
-      ? generatePractice({
-          need: gentlerNeed,
-          minutes: snapToOfferedMinutes(base),
-          experience,
-          ...limitOpts(ctx),
-          reason: `${capitalize(needLabel(gentlerNeed))} instead of ${primaryLabel} — slower shapes and longer rests.`,
-          title: "Something gentler",
-        })
-      : null,
+    gentler,
     generatePractice({
       need: contrastNeed,
       minutes: snapToOfferedMinutes(base),
