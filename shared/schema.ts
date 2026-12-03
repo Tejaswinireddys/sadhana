@@ -43,7 +43,38 @@ export const authSessions = pgTable(
 
 export type AuthSession = typeof authSessions.$inferSelect;
 
+/**
+ * One row per successful sign-in. Country, region and city are a coarse place
+ * derived on the server. The network address is deliberately not a column.
+ */
+export const loginEvents = pgTable(
+  "login_events",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull(),
+    createdAt: text("created_at").notNull(),
+    kind: text("kind", { enum: ["login", "signup", "verify", "reset"] }).notNull(),
+    country: text("country"),
+    region: text("region"),
+    city: text("city"),
+  },
+  (t) => [
+    index("login_events_created_at_idx").on(t.createdAt),
+    index("login_events_user_idx").on(t.userId),
+  ],
+);
 
+export type LoginEvent = typeof loginEvents.$inferSelect;
+export type LoginKind = LoginEvent["kind"];
+/** What a sign-in records. No network address. */
+export type NewLoginEvent = {
+  userId: number;
+  createdAt: string;
+  kind: LoginKind;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+};
 
 export const deleteAccountSchema = z.object({
   password: z.string().min(1, "Enter your password to confirm"),

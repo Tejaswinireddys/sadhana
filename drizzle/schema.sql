@@ -330,3 +330,24 @@ CREATE TABLE IF NOT EXISTS class_progress (
   updated_at TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS class_progress_owner_class_idx ON class_progress (owner_id, class_id);
+
+-- Coarse place for each successful sign-in (country / region / city).
+-- The network address is not stored. Additive: a new table, nullable place
+-- columns, no change to existing rows. Applied with the rest of this file on boot.
+CREATE TABLE IF NOT EXISTS login_events (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('login', 'signup', 'verify', 'reset')),
+  country TEXT,
+  region TEXT,
+  city TEXT
+);
+CREATE INDEX IF NOT EXISTS login_events_created_at_idx ON login_events (created_at);
+CREATE INDEX IF NOT EXISTS login_events_user_idx ON login_events (user_id);
+DO $$ BEGIN
+  ALTER TABLE login_events
+    ADD CONSTRAINT login_events_user_id_fkey
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

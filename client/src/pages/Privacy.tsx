@@ -44,6 +44,23 @@ export default function Privacy() {
             <strong className="text-foreground">Technical:</strong> basic request logs (method, path,
             status, duration). Sensitive fields are redacted.
           </li>
+          <li data-testid="privacy-signin-location">
+            <strong className="text-foreground">Sign-in place:</strong> when a sign-in succeeds —
+            including creating an account when that signs you in, confirming your email, or resetting
+            your password — we store a coarse place for that sign-in: country, region, and city. It is
+            derived on the server from the connection. The network address itself is not stored. Sign-in
+            still succeeds if the place cannot be determined. These records are removed when you delete
+            your account. Place names come from the GeoLite2 database by MaxMind (
+            <a
+              href="https://www.maxmind.com"
+              className="underline underline-offset-2"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              maxmind.com
+            </a>
+            ), looked up on our server. Your address is not sent to MaxMind.
+          </li>
         </ul>
       </section>
 
