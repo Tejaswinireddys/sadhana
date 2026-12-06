@@ -1,6 +1,7 @@
 /**
- * Neural TTS cache — generates pose narration MP3s when no pre-recorded file
- * exists. Provider is selected by TTS_PROVIDER (elevenlabs | azure | google).
+ * Neural TTS cache — generates pose narration audio when no pre-recorded file
+ * exists. Provider is selected by TTS_PROVIDER (gemini | elevenlabs | azure | google),
+ * or falls back to Gemini 3.8 Flash TTS automatically when GEMINI_API_KEY is set.
  *
  * Without credentials the endpoint returns 501 so the client can fall through
  * to speechSynthesis (allowRobotVoice) or silent captions.
@@ -14,6 +15,7 @@ import {
   statSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { isGeminiConfigured, synthesizeGeminiTts } from "./gemini";
 
 export type TtsCue = { t: number; text: string };
 
@@ -38,17 +40,20 @@ function nonEmpty(path: string): boolean {
   }
 }
 
-export function ttsCachePaths(slug: string) {
+export function ttsCachePaths(slug: string, ext: "mp3" | "wav" = "mp3") {
   const dir = cacheDir();
   return {
+    audio: join(dir, `pose-${slug}.${ext}`),
     mp3: join(dir, `pose-${slug}.mp3`),
+    wav: join(dir, `pose-${slug}.wav`),
     meta: join(dir, `pose-${slug}.json`),
   };
 }
 
 export function readCachedTts(slug: string): TtsResult | null {
-  const { mp3, meta } = ttsCachePaths(slug);
-  if (!nonEmpty(mp3)) return null;
+  const { mp3, wav, meta } = ttsCachePaths(slug);
+  const cachedExt = nonEmpty(wav) ? "wav" : nonEmpty(mp3) ? "mp3" : null;
+  if (!cachedExt) return null;
   let cues: TtsCue[] = [];
   if (nonEmpty(meta)) {
     try {
@@ -59,21 +64,27 @@ export function readCachedTts(slug: string): TtsResult | null {
     }
   }
   return {
-    url: `/audio/tts/pose-${slug}.mp3`,
+    url: `/audio/tts/pose-${slug}.${cachedExt}`,
     source: "neural",
     cues,
     cached: true,
   };
 }
 
-export function ttsConfigured(): boolean {
-  const provider = (process.env.TTS_PROVIDER || "").toLowerCase();
-  if (provider === "elevenlabs") return Boolean(process.env.ELEVENLABS_API_KEY);
+export function resolveTtsProvider(): "gemini" | "elevenlabs" | "azure" | "google" | null {
+  const provider = (process.env.TTS_PROVIDER || "").trim().toLowerCase();
+  if (provider === "gemini") return isGeminiConfigured() ? "gemini" : null;
+  if (provider === "elevenlabs") return process.env.ELEVENLABS_API_KEY ? "elevenlabs" : null;
   if (provider === "azure") {
-    return Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION);
+    return process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ? "azure" : null;
   }
-  if (provider === "google") return Boolean(process.env.GOOGLE_TTS_API_KEY);
-  return false;
+  if (provider === "google") return process.env.GOOGLE_TTS_API_KEY ? "google" : null;
+  if (!provider && isGeminiConfigured()) return "gemini";
+  return null;
+}
+
+export function ttsConfigured(): boolean {
+  return resolveTtsProvider() !== null;
 }
 
 function scriptHash(texts: string[]): string {
@@ -173,11 +184,20 @@ function escapeXml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-async function synthesize(text: string): Promise<Buffer> {
-  const provider = (process.env.TTS_PROVIDER || "").toLowerCase();
-  if (provider === "elevenlabs") return synthesizeElevenLabs(text);
-  if (provider === "azure") return synthesizeAzure(text);
-  if (provider === "google") return synthesizeGoogle(text);
+async function synthesize(text: string): Promise<{ buffer: Buffer; ext: "mp3" | "wav"; provider: string }> {
+  const provider = resolveTtsProvider();
+  if (provider === "gemini") {
+    return { buffer: await synthesizeGeminiTts(text), ext: "wav", provider };
+  }
+  if (provider === "elevenlabs") {
+    return { buffer: await synthesizeElevenLabs(text), ext: "mp3", provider };
+  }
+  if (provider === "azure") {
+    return { buffer: await synthesizeAzure(text), ext: "mp3", provider };
+  }
+  if (provider === "google") {
+    return { buffer: await synthesizeGoogle(text), ext: "mp3", provider };
+  }
   throw new Error("TTS_PROVIDER not configured");
 }
 
@@ -212,17 +232,17 @@ export async function ensureNeuralTts(
   }
 
   const script = clean.join(". ");
-  const audio = await synthesize(script);
+  const { buffer, ext, provider } = await synthesize(script);
   const cues = cuesIn?.length ? cuesIn : estimateCues(clean);
-  const paths = ttsCachePaths(slug);
-  writeFileSync(paths.mp3, audio);
+  const paths = ttsCachePaths(slug, ext);
+  writeFileSync(paths.audio, buffer);
   writeFileSync(
     paths.meta,
-    JSON.stringify({ slug, hash: scriptHash(clean), cues, provider: process.env.TTS_PROVIDER }, null, 2),
+    JSON.stringify({ slug, hash: scriptHash(clean), cues, provider, ext }, null, 2),
   );
 
   return {
-    url: `/audio/tts/pose-${slug}.mp3`,
+    url: `/audio/tts/pose-${slug}.${ext}`,
     source: "neural",
     cues,
     cached: false,

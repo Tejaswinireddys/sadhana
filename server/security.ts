@@ -17,6 +17,7 @@ const SENSITIVE_KEYS = new Set([
   "notes",
   "displayname",
   "display_name",
+  "imagebase64",
 ]);
 
 /** Strip or redact fields that must never appear in request logs. */
@@ -281,6 +282,11 @@ export function mountSecurity(app: Express) {
   app.use("/api/account/data", accountSensitiveLimit);
   const importLimit = createRateLimiter({ windowMs: 60 * 60_000, max: 10 });
   app.use("/api/account/import", importLimit);
+  const geminiLimit = createRateLimiter({ windowMs: 60_000, max: 30 });
+  app.use("/api/gemini", (req, res, next) => {
+    if (req.method === "GET" || req.method === "HEAD") return next();
+    return geminiLimit(req, res, next);
+  });
 
   app.use("/api", (req, res, next) => {
     if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {

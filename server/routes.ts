@@ -1020,7 +1020,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     if (!ttsConfigured()) {
       return res.status(501).json({
         error: "Neural TTS is not configured",
-        hint: "Set TTS_PROVIDER=elevenlabs|azure|google and the matching API key",
+        hint: "Set GEMINI_API_KEY (or TTS_PROVIDER=gemini|elevenlabs|azure|google and its API key)",
       });
     }
     try {

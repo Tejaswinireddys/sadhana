@@ -1,12 +1,12 @@
 /**
- * Self-check helper for 10 foundational poses.
+ * Self-check & optional Gemini Vision helper for all catalog poses.
  *
- * There is NO body/pose estimation here. The optional camera is a private,
- * on-device preview (a mirror) to help you frame yourself — frames never upload
- * and the app does not analyze or score your posture. The only "confidence" is
- * derived from the cues YOU manually check off. Do not present this as posture
- * correction or a safe/unsafe verdict.
+ * The live camera preview itself stays private and on-device unless the
+ * practitioner explicitly captures a snapshot or uploads a photo for a
+ * single-shot Gemini alignment observation.
  */
+import { asanaBySlug } from "@/data/content";
+
 export const PILOT_POSES = [
   { slug: "tadasana", label: "Mountain", cues: ["Feet grounded", "Spine tall", "Arms soft"] },
   { slug: "vrksasana", label: "Tree", cues: ["Standing leg steady", "Hip level", "Gaze soft"] },
@@ -25,12 +25,28 @@ export type PilotPoseSlug = (typeof PILOT_POSES)[number]["slug"];
 export type CoachFeedback = {
   confidence: number; // 0–1, derived only from your own self-check toggles
   message: string;
-  /** Only "manual" — the app never scores your body from the camera. */
+  /** Only "manual" — live camera preview never scores your body automatically. */
   mode: "manual";
 };
 
 export function isPilotPose(slug: string): slug is PilotPoseSlug {
   return PILOT_POSES.some((p) => p.slug === slug);
+}
+
+/**
+ * Self-check cues for any of the 207 catalog poses. Uses the concise pilot
+ * cues when available, and otherwise derives crisp cues from the pose's steps.
+ */
+export function poseCoachCuesFor(slug: string): string[] {
+  const pilot = PILOT_POSES.find((p) => p.slug === slug);
+  if (pilot) return [...pilot.cues];
+  const asana = asanaBySlug(slug);
+  if (!asana) return ["Breath steady", "No sharp joint pain", "Relax face and jaw"];
+  const cues = asana.steps
+    .slice(0, 4)
+    .map((s) => s.text.split(/[.;]/)[0]?.trim() || "")
+    .filter((t) => t.length > 0);
+  return cues.length > 0 ? cues : ["Breath steady", "Move without strain", "Ease out if pinched"];
 }
 
 /** Heuristic confidence from self-check toggles (manual / AT mode). */
@@ -109,5 +125,53 @@ export async function requestCameraStream(opts?: { timeoutMs?: number }): Promis
     ]);
   } finally {
     if (timer) clearTimeout(timer);
+  }
+}
+
+function drawScaledToJpeg(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  maxDim = 960,
+): { base64: string; dataUrl: string; mimeType: "image/jpeg" } {
+  const scale = Math.min(1, maxDim / Math.max(width, height, 1));
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D context is unavailable");
+  ctx.drawImage(source, 0, 0, w, h);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+  const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, "");
+  return { base64, dataUrl, mimeType: "image/jpeg" };
+}
+
+export function captureVideoFrameAsJpeg(
+  video: HTMLVideoElement,
+  maxDim = 960,
+): { base64: string; dataUrl: string; mimeType: "image/jpeg" } {
+  if (!video.videoWidth || !video.videoHeight) {
+    throw new Error("Camera frame is not ready yet.");
+  }
+  return drawScaledToJpeg(video, video.videoWidth, video.videoHeight, maxDim);
+}
+
+export async function readImageFileAsJpeg(
+  file: File,
+  maxDim = 960,
+): Promise<{ base64: string; dataUrl: string; mimeType: "image/jpeg" }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read image file"));
+      el.src = objectUrl;
+    });
+    return drawScaledToJpeg(img, img.naturalWidth, img.naturalHeight, maxDim);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
   }
 }

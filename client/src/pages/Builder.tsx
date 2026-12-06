@@ -48,6 +48,7 @@ import {
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatDuration } from "@/lib/formatDuration";
 import { sessionSeconds } from "@/data/quickSessions";
+import { GeminiSessionStudio } from "@/components/GeminiSessionStudio";
 
 const MAX_POSES = 20;
 
@@ -663,6 +664,11 @@ export default function Builder() {
           ))}
         </div>
       )}
+
+      <GeminiSessionStudio
+        heading="Add any yoga session with Gemini AI"
+        subtitle="Generate a sequence from a prompt or save any of the 16 curated yoga sessions directly into My Flows."
+      />
 
       <AlertDialog
         open={pendingDelete != null}

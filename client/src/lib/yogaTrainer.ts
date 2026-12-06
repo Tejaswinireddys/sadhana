@@ -1742,5 +1742,72 @@ export const NEED_LABEL: Record<string, string> = Object.fromEntries(
   NEED_OPTIONS.map((n) => [n.id, n.label]),
 );
 
+/**
+ * Convert a server-validated Gemini sequence into a timing-honest `TrainerSession`,
+ * honoring hold floors, side counts, and wall-clock fit (`fitQueueToMinutes`).
+ */
+export function finalizeGeminiSequence(
+  gemini: {
+    title: string;
+    reasoning: string;
+    requestedMinutes: number;
+    poses: Array<{
+      slug: string;
+      holdSeconds: number;
+      sides: "once" | "each";
+      why: string;
+      arcSlot: 0 | 1 | 2 | 3 | 4 | 5;
+    }>;
+    safetyNotes: string[];
+  },
+  opts?: { requestedNeed?: string; experience?: TrainerExperience },
+): TrainerSession {
+  const experience: TrainerExperience = opts?.experience ?? "new";
+  const initialPoses: TrainerPose[] = gemini.poses
+    .filter((p) => Boolean(asanaBySlug(p.slug)))
+    .map((p) => {
+      const asana = asanaBySlug(p.slug)!;
+      const limits = holdLimitsFor(p.slug, asana, experience);
+      return {
+        slug: p.slug,
+        holdSeconds: Math.max(limits.min, Math.min(limits.max, p.holdSeconds)),
+        sides: EACH_SIDE.has(p.slug) ? "each" : p.sides,
+        why: p.why,
+        arcSlot: p.arcSlot,
+      };
+    });
+
+  const fitted = fitQueueToMinutes(initialPoses, gemini.requestedMinutes, experience);
+  const actualMinutes = estimatedMinutes(fitted);
+  const totalSeconds = estimatedSessionSeconds(fitted);
+  const fit = evaluateSessionFit({
+    requestedMinutes: gemini.requestedMinutes,
+    poses: timedPoses(fitted),
+    minHoldSeconds: fitted.map((p) => holdLimitsFor(p.slug, asanaBySlug(p.slug)!, experience).min),
+  });
+  const adjustments = [...gemini.safetyNotes];
+  if (fit.explanation) adjustments.push(fit.explanation);
+
+  const trimmedCount = initialPoses.length - fitted.length;
+  const trimNote =
+    trimmedCount > 0
+      ? `Kept to ${countOf(fitted.length, "pose")} — each one is talked through before you hold it, and that time counts.`
+      : null;
+
+  const requestedNeed = opts?.requestedNeed || "movement";
+  return {
+    reasoning: `${gemini.title} (~${actualMinutes} min): ${gemini.reasoning}`,
+    poses: fitted,
+    totalMinutes: actualMinutes,
+    totalSeconds,
+    fit,
+    trimNote,
+    requestedNeed,
+    deliveredNeed: requestedNeed,
+    adjustments,
+    standingExclusion: null,
+  };
+}
+
 /** Used only to keep the catalog import warm for tree-shaking edge cases. */
 export const TRAINER_CATALOG_SIZE = ASANAS.length;

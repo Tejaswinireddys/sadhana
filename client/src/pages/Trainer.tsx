@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { PoseCardVideo } from "@/components/PoseCardVideo";
+import { apiRequest } from "@/lib/queryClient";
+import type { GeminiComposeSequenceResponse, GeminiStatusResponse } from "@shared/geminiSchemas";
 import { usePractice } from "@/context/PracticeContext";
 import { asanaBySlug } from "@/data/content";
 import { audienceChipFromProfileId, profileById } from "@/data/profiles";
@@ -17,6 +20,7 @@ import {
   NEED_OPTIONS,
   TIME_OPTIONS,
   composeTrainerSession,
+  finalizeGeminiSequence,
   moodFromEnergy,
   toggleBodyAnswer,
   toggleBodyPart,
@@ -152,8 +156,47 @@ export default function Trainer() {
     saved?.phase === "result" && saved.result ? "result" : "wizard",
   );
   const [result, setResult] = useState<TrainerSession | null>(saved?.result ?? null);
+  const [aiGoalPrompt, setAiGoalPrompt] = useState("");
+  const [aiError, setAiError] = useState<string | null>(null);
   // A restored session skips the tour — they've already seen it.
   const [showTour, setShowTour] = useState(() => !readString(TOUR_KEY) && !saved);
+
+  const { data: geminiStatus } = useQuery<GeminiStatusResponse>({
+    queryKey: ["/api/gemini/status"],
+  });
+
+  const geminiComposeMutation = useMutation({
+    mutationFn: async (promptText: string) => {
+      setAiError(null);
+      const care = showBodyParts ? soreParts.filter((p) => p !== "None specific") : [];
+      const res = await apiRequest("POST", "/api/gemini/compose-sequence", {
+        prompt: promptText,
+        timeMinutes: timeMinutes ?? 15,
+        body,
+        soreParts: care,
+        energy: energy || undefined,
+        experience: (readString(KEYS.experienceLevel) as TrainerExperience | null) ?? undefined,
+        audience: audienceChipFromProfileId(activeProfileRow?.profileId),
+      });
+      return (await res.json()) as GeminiComposeSequenceResponse;
+    },
+    onSuccess: (data) => {
+      const exp = (readString(KEYS.experienceLevel) as TrainerExperience | null) ?? "new";
+      const session = finalizeGeminiSequence(data, {
+        requestedNeed: need || "movement",
+        experience: exp,
+      });
+      writePracticePreferences({
+        minutes: timeMinutes ?? undefined,
+        need: need || undefined,
+      });
+      setResult(session);
+      setPhase("result");
+    },
+    onError: (err) => {
+      setAiError(err instanceof Error ? err.message : "Could not compose sequence with Gemini.");
+    },
+  });
 
   const showBodyParts = body.some((b) => b === "Sore" || b === "Injured" || b === "A little stiff");
 
@@ -664,6 +707,49 @@ export default function Trainer() {
           </Button>
         )}
       </div>
+
+      <Card className="border-primary/20 bg-accent/15 shadow-soft" data-testid="card-gemini-trainer-prompt">
+        <CardContent className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-sm font-medium">
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+              Or compose a custom sequence with Gemini AI
+            </p>
+            <Badge variant="outline">
+              {geminiStatus?.configured ? geminiStatus.model : "Catalog AI (no key)"}
+            </Badge>
+          </div>
+          <Textarea
+            value={aiGoalPrompt}
+            onChange={(e) => setAiGoalPrompt(e.target.value)}
+            placeholder="Describe any focus across all 207 poses (e.g. '15 min desk-neck and hip opener without wrist weight, ending in legs up the wall')"
+            rows={2}
+            className="bg-background text-sm"
+            data-testid="input-gemini-trainer-prompt"
+          />
+          {aiError && (
+            <p className="text-xs text-destructive" role="alert">
+              {aiError}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              Uses your selected time ({timeMinutes ?? 15} min) and safety limits, validated against Sadhana&apos;s catalog.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              className="min-h-11 gap-1.5"
+              disabled={geminiComposeMutation.isPending || aiGoalPrompt.trim().length < 3}
+              onClick={() => geminiComposeMutation.mutate(aiGoalPrompt.trim())}
+              data-testid="button-gemini-compose"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden />
+              {geminiComposeMutation.isPending ? "Composing with Gemini…" : "Compose with Gemini"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <p className="text-center text-xs text-muted-foreground">
         Prefer to browse?{" "}

@@ -47,6 +47,17 @@ function ttsCacheDir(): string {
   return dir;
 }
 
+function geminiVideoCacheDir(): string {
+  const dir = resolve(process.cwd(), ".data", "gemini-videos");
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function bundledGeminiVideoDir(): string | null {
+  const dir = resolve(process.cwd(), "assets", "gemini-videos");
+  return existsSync(dir) ? dir : null;
+}
+
 export function mountStaticMedia(app: Express) {
   const staticOpts: Parameters<typeof express.static>[1] = {
     fallthrough: true,
@@ -57,6 +68,14 @@ export function mountStaticMedia(app: Express) {
   // Runtime neural TTS cache (before the catch-all JSON 404).
   app.use("/audio/tts", express.static(ttsCacheDir(), staticOpts));
   app.use("/audio/tts", (_req, res) => sendJson404(res, "Audio not found"));
+
+  // Generated narrated Gemini pose videos (runtime overrides first, then bundled 207-pose assets).
+  app.use("/media/gemini-videos", express.static(geminiVideoCacheDir(), staticOpts));
+  const bundledVideos = bundledGeminiVideoDir();
+  if (bundledVideos) {
+    app.use("/media/gemini-videos", express.static(bundledVideos, staticOpts));
+  }
+  app.use("/media/gemini-videos", (_req, res) => sendJson404(res, "Video not found"));
 
   const dir = voiceDir();
   if (!dir) {

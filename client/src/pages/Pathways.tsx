@@ -10,6 +10,7 @@ import { PoseImage } from "@/components/PoseImage";
 import { PlusLock } from "@/components/PlusLock";
 import { ScrollRow } from "@/components/ScrollRow";
 import { SessionSpec } from "@/components/SessionSpec";
+import { GeminiSessionStudio } from "@/components/GeminiSessionStudio";
 import { Input } from "@/components/ui/input";
 import { PATHWAYS } from "@/data/content";
 import type { Pathway } from "@/data/content";
@@ -485,6 +486,11 @@ export default function Pathways() {
               </div>
             </section>
           )}
+
+          <GeminiSessionStudio
+            heading="Gemini AI Yoga Sessions"
+            subtitle="Explore 16 complete yoga sessions across Vinyasa, Hatha, Yin, Core, Chair, Prenatal, and Restorative — or generate a custom session on demand."
+          />
         </>
       )}
     </div>

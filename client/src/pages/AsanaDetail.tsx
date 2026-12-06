@@ -14,6 +14,8 @@ import { VoicePlayer } from "@/components/VoicePlayer";
 import { PoseExplanation, PoseTeachRail } from "@/components/PoseExplanation";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { AiTrainerLesson } from "@/components/AiTrainerLesson";
+import { GeminiPoseGuide } from "@/components/GeminiPoseGuide";
+import { GeminiPoseVideoCard } from "@/components/GeminiPoseVideoCard";
 import { PoseImage } from "@/components/PoseImage";
 import { aiTrainerLessonFor } from "@/data/aiTrainerLessons";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -609,6 +611,10 @@ export default function AsanaDetail() {
           </p>
         </TabsContent>
       </Tabs>
+
+      <GeminiPoseGuide slug={asana.slug} english={asana.english} level={level} />
+
+      <GeminiPoseVideoCard slug={asana.slug} english={asana.english} />
 
       {asana.bestFor.length > 0 && (
         <Card className="border-primary/20 shadow-soft" data-testid="card-best-for">

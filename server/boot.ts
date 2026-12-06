@@ -19,6 +19,7 @@ import { registerBuddyRoutes } from "./buddy";
 import { registerTeachersWaitlistRoutes } from "./teachersWaitlist";
 import { registerPlusWaitlistRoutes } from "./plusWaitlist";
 import { registerClassRoutes } from "./classLibrary";
+import { registerGeminiRoutes } from "./geminiRoutes";
 import { seedPlaceholderClasses, signedClassWarnings } from "./classSeed";
 import { muxSigningConfigured } from "./muxPlayback";
 import { registerAdsTxt } from "./adsTxt";
@@ -265,6 +266,7 @@ export async function bootServer(options: BootOptions = {}): Promise<BootedServe
   registerTeachersWaitlistRoutes(app);
   registerPlusWaitlistRoutes(app);
   registerClassRoutes(app);
+  registerGeminiRoutes(app);
 
   // After every API mount: unknown /api/* must be JSON 404, never the SPA shell.
   // Registered here (before Vite/static) so HTML fallbacks cannot win.

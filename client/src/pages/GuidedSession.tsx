@@ -23,6 +23,7 @@
 // resume / complete. The on-screen caption is visual only (it includes a
 // breath label that ticks every second).
 import { SessionSpec } from "@/components/SessionSpec";
+import { GeminiSessionStudio } from "@/components/GeminiSessionStudio";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
@@ -1656,6 +1657,8 @@ export default function GuidedSession() {
             </Card>
           </div>
         </section>
+
+        <GeminiSessionStudio />
 
         {/* ── Follow a program ─────────────────────────────────────────── */}
         <section className="space-y-3" aria-labelledby="hub-program-heading" data-testid="hub-follow-program">
