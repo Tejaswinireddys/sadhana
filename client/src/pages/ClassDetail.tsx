@@ -22,6 +22,8 @@ import {
   type ClassSpeed,
 } from "@/lib/classPlayer";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { billingCopy, billingState } from "@/lib/billingCopy";
+import { BILLING_ENABLED, STRIPE_MODE } from "@/lib/publicConfig";
 import { ClassProgressSaver } from "@/lib/classProgressSaver";
 import { restorePoint, tokenRefreshDelayMs, tokenRefreshDue, tokenRetryDelayMs } from "@/lib/classTokenRefresh";
 import {
@@ -548,6 +550,7 @@ function ClassVideo({ item, next, onCompleted, onPlayingChange }: {
 
 function LockedClass({ item }: { item: ClassSummary }) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  const billing = billingCopy(billingState(BILLING_ENABLED, STRIPE_MODE));
   return (
     <div className="space-y-4 rounded-xl border border-card-border bg-card p-6 text-center shadow-soft" data-testid="class-player-locked">
       {item.thumbnailUrl && !thumbnailFailed && (
@@ -559,9 +562,13 @@ function LockedClass({ item }: { item: ClassSummary }) {
         <Lock className="h-6 w-6" aria-hidden />
       </div>
       <h2 className="font-serif text-xl font-semibold">This is a Sadhana Plus class</h2>
-      <p className="text-muted-foreground">Plus members can watch every class. Free classes stay free.</p>
+      <p className="text-muted-foreground">
+        {billing.subscribeEnabled
+          ? "Plus members can watch every class. Free classes stay free."
+          : "Purchasing Plus is unavailable right now, so this class stays locked. Free classes stay free."}
+      </p>
       <Button asChild className="min-h-11">
-        <Link href="/plus" data-testid="class-player-unlock">Unlock with Sadhana Plus</Link>
+        <Link href="/plus" data-testid="class-player-unlock">{billing.gateCta}</Link>
       </Button>
     </div>
   );

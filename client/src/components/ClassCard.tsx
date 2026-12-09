@@ -4,6 +4,8 @@ import { Clock, Lock, PlayCircle } from "lucide-react";
 import type { ClassSummary } from "@shared/classLibrary";
 import { cn } from "@/lib/utils";
 import { formatClassMinutes, isPoseCatalogPoster, levelLabel } from "@/lib/classesApi";
+import { billingCopy, billingState } from "@/lib/billingCopy";
+import { BILLING_ENABLED, STRIPE_MODE } from "@/lib/publicConfig";
 
 /**
  * One class in the library. A locked Plus class links to /plus instead of the
@@ -27,8 +29,15 @@ export function ClassCard({ item, testIdPrefix = "class-card" }: { item: ClassSu
    * sighted voice-control user reads off the card and says to open it
    * (WCAG 2.5.3 Label in Name). Naming from content cannot drift that way.
    */
+  const billing = billingCopy(billingState(BILLING_ENABLED, STRIPE_MODE));
   const spokenOnly = [
-    item.locked ? "Sadhana Plus class — unlock with Plus" : item.tier === "plus" ? "Sadhana Plus" : null,
+    item.locked
+      ? billing.subscribeEnabled
+        ? "Sadhana Plus class — unlock with Plus"
+        : "Sadhana Plus class. Purchasing is unavailable."
+      : item.tier === "plus"
+        ? "Sadhana Plus"
+        : null,
     !item.progress?.completed && progress !== null ? `${progress}% watched` : null,
   ].filter(Boolean).join(". ");
 

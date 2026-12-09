@@ -205,5 +205,6 @@ test("class cards: the accessible name contains the text the card shows", async 
   await expect(free).toHaveAccessibleName(/^Back relief for desk days 15 min\s+Beginner$/);
   expect(await free.getAttribute("aria-label"), "named by its content, not a re-worded label").toBeNull();
   // What is only drawn — the lock — is still spoken.
-  await expect(page.getByTestId(`class-card-${PLUS_CLASS}`)).toHaveAccessibleName(/unlock with Plus/);
+  // Billing is off in this suite, so a locked card must not offer a purchase.
+  await expect(page.getByTestId(`class-card-${PLUS_CLASS}`)).toHaveAccessibleName(/Purchasing is unavailable/);
 });
