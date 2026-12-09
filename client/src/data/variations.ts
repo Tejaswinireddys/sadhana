@@ -4577,9 +4577,9 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       { condition: "Dizziness — rest and rise carefully", severity: "caution" },
     ],
     variations: {
-      beginner: { description: "Place a blanket under the shoulder or keep the arm less threaded.", props: ["block", "blanket"], cues: ["Rest the side of the head and shoulder on the mat","Keep hips lifted or settle toward the heels","Place a blanket under the shoulder or keep the arm less threaded"], holdSeconds: 15 },
-      intermediate: { description: "A gentle threaded-arm twist that melts the shoulders and outer back.", props: ["none"], cues: ["Rest the side of the head and shoulder on the mat","Keep hips lifted or settle toward the heels","From tabletop, slide one arm under the body, palm up"], holdSeconds: 25 },
-      advanced: { description: "A fuller range or longer hold — shoulder and mid-back ease.", props: ["none"], cues: ["Rest the side of the head and shoulder on the mat","Keep hips lifted or settle toward the heels","Nervous-system downshift"], holdSeconds: 40 },
+      beginner: { description: "Place a blanket under the shoulder or keep the arm less threaded.", props: ["block", "blanket"], cues: ["Rest the side of the head and shoulder on the mat","Keep hips lifted or settle toward the heels","Place a blanket under the shoulder or keep the arm less threaded"], holdSeconds: 60 },
+      intermediate: { description: "A gentle threaded-arm twist that melts the shoulders and outer back.", props: ["none"], cues: ["Rest the side of the head and shoulder on the mat","Keep hips lifted or settle toward the heels","From tabletop, slide one arm under the body, palm up"], holdSeconds: 75 },
+      advanced: { description: "A fuller range or longer hold — shoulder and mid-back ease.", props: ["none"], cues: ["Rest the side of the head and shoulder on the mat","Keep hips lifted or settle toward the heels","Nervous-system downshift"], holdSeconds: 90 },
     },
     stepMotions: ["ground", "lift", "settle", "inhale", "settle"],
   },

@@ -160,7 +160,7 @@ export function PoseImage({
           stays at its intrinsic size, and overflow:hidden shows the empty
           corner — a blank cream square for any pose drawn in the middle. */}
       {!errored && (
-        <picture key={src} className="absolute inset-0">
+        <picture key={src} className="absolute inset-0 block h-full w-full">
           <source srcSet={webpSrc} type="image/webp" sizes={sizes} />
           <img
             ref={attachImg}

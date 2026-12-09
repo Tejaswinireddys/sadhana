@@ -58,6 +58,18 @@ describe("class pose cues", () => {
     assert.equal(chapterSeekSeconds("gentle-morning-wake-up", chapters, 0), 555.5);
   });
 
+  it("syncs Low lunge hip opener chapter and 12:28 playhead to Low Lunge rather than Mountain Pose", () => {
+    const chapters = [
+      { startSec: 555.5, title: "Standing wake-up", poseSlug: "tadasana" },
+      { startSec: 745, title: "Low lunge hip opener", poseSlug: "anjaneyasana" },
+      { startSec: 867.5, title: "Sphinx and supine twist", poseSlug: "salamba-bhujangasana" },
+    ];
+    const at = chapterSeekSeconds("gentle-morning-wake-up", chapters, 1);
+    assert.ok(at > 746.5 && at < 750, `seek landed at ${at}`);
+    assert.equal(poseSlugAt("gentle-morning-wake-up", chapters, at), "anjaneyasana");
+    assert.equal(poseSlugAt("gentle-morning-wake-up", chapters, 748), "anjaneyasana");
+  });
+
   it("keeps a class without a cue sheet on the chapter marker", () => {
     const chapters = [
       { startSec: 0, title: "Arrive" },

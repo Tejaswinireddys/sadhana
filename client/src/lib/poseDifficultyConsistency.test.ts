@@ -33,4 +33,13 @@ describe("pose difficulty consistency", () => {
     assert.equal(defaultPoseLevel(null, tadasana.difficulty), "beginner");
     assert.equal(defaultPoseLevel(undefined, tadasana.difficulty), "beginner");
   });
+
+  it("matches thread-needle-rest variation hold times to its catalog hold range", () => {
+    const pose = ASANAS.find((a) => a.slug === "thread-needle-rest");
+    assert.ok(pose);
+    assert.equal(pose.hold, "1–2 min/side");
+    assert.ok(pose.variations.beginner.holdSeconds >= 60);
+    assert.equal(pose.variations.intermediate.holdSeconds, 75);
+    assert.ok(pose.variations.advanced.holdSeconds <= 120);
+  });
 });

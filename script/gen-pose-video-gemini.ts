@@ -30,6 +30,7 @@ function parseArgs(argv: string[]) {
   let concurrency = 4;
   let short15s = false;
   let silent = false;
+  let force = false;
 
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
@@ -39,10 +40,11 @@ function parseArgs(argv: string[]) {
     else if (a === "--dry-run") dryRun = true;
     else if (a === "--15s") short15s = true;
     else if (a === "--silent") silent = true;
+    else if (a === "--force") force = true;
     else if (a === "--limit" && args[i + 1]) limit = Math.max(1, Number(args[++i]) || 3);
     else if (a === "--concurrency" && args[i + 1]) concurrency = Math.max(1, Math.min(8, Number(args[++i]) || 4));
   }
-  return { slug, missing, all, dryRun, limit, concurrency, short15s, silent };
+  return { slug, missing, all, dryRun, limit, concurrency, short15s, silent, force };
 }
 
 async function main() {
@@ -94,11 +96,14 @@ async function main() {
     Array.from({ length: workerCount }, async () => {
       while (cursor < batch.length) {
         const s = batch[cursor++]!;
-        const status = await generateUnderstandablePoseVideo({
-          slug: s,
-          extendTo25s: !opts.short15s,
-          withNarration: !opts.silent,
-        });
+        const status = await generateUnderstandablePoseVideo(
+          {
+            slug: s,
+            extendTo25s: !opts.short15s,
+            withNarration: !opts.silent,
+          },
+          { force: opts.force },
+        );
         done += 1;
         console.log(`[gen:pose-video-gemini] (${done}/${batch.length}) ready: ${status.slug}`);
       }

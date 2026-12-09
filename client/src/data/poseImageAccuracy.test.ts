@@ -19,56 +19,25 @@ import {
  * fold while its instructions describe a torso resting on a bolster.
  */
 describe("illustrations that disagree with their instructions", () => {
-  it("names the two found in the September 23 review", () => {
-    assert.deepEqual(Object.keys(POSE_IMAGE_MISMATCHES).sort(), [
-      "chair-viparita-karani",
-      "salamba-balasana",
-    ]);
+  it("reports zero mismatches after replacing salamba-balasana and chair-viparita-karani", () => {
+    assert.deepEqual(Object.keys(POSE_IMAGE_MISMATCHES), []);
+    assert.equal(poseImageWithheld("salamba-balasana"), false);
+    assert.equal(poseImageWithheld("chair-viparita-karani"), false);
   });
 
-  it("every listed slug is a real pose", () => {
-    for (const slug of Object.keys(POSE_IMAGE_MISMATCHES)) {
-      assert.ok(asanaBySlug(slug), `${slug} is not in the catalog`);
-    }
-  });
-
-  it("says what is drawn and what was asked for, and they differ", () => {
-    for (const m of Object.values(POSE_IMAGE_MISMATCHES)) {
-      assert.ok(m.depicts.length > 30, `${m.slug} has no description of the image`);
-      assert.ok(m.instructed.length > 30, `${m.slug} has no description of the instruction`);
-      assert.notEqual(m.depicts, m.instructed);
-      assert.ok(m.neededAsset.startsWith("pose-illustration/"), m.neededAsset);
-    }
-  });
-
-  it("alt text describes the image, not the instruction", () => {
-    // The stored alt for Supported Child's Pose promises a bolster and a
-    // supported forehead. The picture has neither, so a screen-reader user was
-    // told something more accurate than the image — and could not tell.
-    const stored = POSE_IMAGE_ALT["salamba-balasana"]!;
-    assert.match(stored, /bolster/);
-    const shown = accurateImageAlt("salamba-balasana", stored);
-    assert.notEqual(shown, stored);
-    assert.match(shown, /cushion/);
-    // Unflagged poses keep their reviewed alt untouched.
+  it("keeps stored alts accurate for all poses", () => {
+    const salamba = POSE_IMAGE_ALT["salamba-balasana"]!;
+    assert.match(salamba, /bolster/);
+    assert.equal(accurateImageAlt("salamba-balasana", salamba), salamba);
     const savasana = POSE_IMAGE_ALT["savasana"]!;
     assert.equal(accurateImageAlt("savasana", savasana), savasana);
-  });
-
-  it("gives the practitioner the difference, not a shrug", () => {
-    const caveat = poseImageCaveat("salamba-balasana")!;
-    assert.match(caveat, /not the full-length bolster/i);
-    // "Follow the steps, not the picture" asked people to ignore what was
-    // on screen. The picture is withheld instead.
-    assert.doesNotMatch(caveat, /not the picture/i);
-    assert.match(caveat, /hidden until an accurate one/i);
+    assert.equal(poseImageCaveat("salamba-balasana"), null);
     assert.equal(poseImageCaveat("savasana"), null);
+    assert.equal(withheldImageLabel("chair-viparita-karani", "Legs on a Chair"), "Legs on a Chair");
   });
 
-  it("withholds the image everywhere it would render", () => {
-    assert.equal(poseImageWithheld("salamba-balasana"), true);
+  it("keeps the withheld-image gate wired everywhere a pose renders", () => {
     assert.equal(poseImageWithheld("savasana"), false);
-    assert.match(withheldImageLabel("chair-viparita-karani", "Legs on a Chair"), /Calves resting along the chair seat/);
     // Every raw pose <img> in the app is gated, and the shared components too.
     const files = [
       "components/PoseImage.tsx",
@@ -98,19 +67,17 @@ describe("illustrations that disagree with their instructions", () => {
     assert.match(marketing, /WithheldPoseImage/);
   });
 
-  it("treats every other pose as reviewed and accurate", () => {
+  it("treats every pose as reviewed and accurate", () => {
     const flagged = ASANAS.filter((a) => !poseImageIsAccurate(a.slug));
-    assert.equal(flagged.length, 2);
+    assert.equal(flagged.length, 0);
     assert.equal(poseImageIsAccurate("salamba-matsyasana"), true);
+    assert.equal(poseImageIsAccurate("salamba-balasana"), true);
+    assert.equal(poseImageIsAccurate("chair-viparita-karani"), true);
   });
 
-  it("reports the assets that would fix it", () => {
+  it("reports zero unresolved assets in missingIllustrationManifest", () => {
     const manifest = missingIllustrationManifest();
-    assert.equal(manifest.length, 2);
-    for (const entry of manifest) {
-      assert.match(entry.whyCurrentAssetFails, /Current illustration shows:/);
-      assert.ok(entry.need.length > 30);
-    }
+    assert.equal(manifest.length, 0);
   });
 
   it("is surfaced before the practice and while teaching", () => {

@@ -26,7 +26,7 @@ const GENTLE_MORNING_WAKE_UP: ClassPoseCue[] = [
   { startSec: 452.8, slug: "adho-mukha-svanasana" },
   { startSec: 544.4, slug: "uttanasana" },
   { startSec: 606.5, slug: "tadasana" },
-  { startSec: 753.8, slug: "anjaneyasana" },
+  { startSec: 746.5, slug: "anjaneyasana" },
   { startSec: 879.0, slug: "salamba-bhujangasana" },
   { startSec: 946.8, slug: "supta-matsyendrasana" },
   { startSec: 1013.8, slug: "savasana" },

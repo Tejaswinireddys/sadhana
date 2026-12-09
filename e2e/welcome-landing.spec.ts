@@ -86,24 +86,15 @@ test.describe("the landing page says what this is", () => {
     const list = page.getByTestId("landing-session-poses-tired");
     await expect(list).toBeVisible();
 
-    const withheld = list.getByTestId("marketing-pose-withheld-salamba-balasana");
-    await expect(withheld).toBeVisible();
-    const box = await withheld.boundingBox();
-    expect(box?.width ?? 999).toBeLessThanOrEqual(48);
-    expect(box?.height ?? 999).toBeLessThanOrEqual(48);
-    // Compact withheld thumbs keep the long shape description in aria-label only.
-    await expect(withheld.getByTestId("pose-image-withheld-salamba-balasana")).toHaveAttribute(
-      "aria-label",
-      /bolster or stack of pillows/i,
-    );
-    await expect(withheld).not.toContainText(/bolster or stack of pillows/i);
-
-    await expect(list.getByTestId("marketing-pose-withheld-chair-viparita-karani")).toBeVisible();
-
-    // A non-withheld preview row still loads catalog art.
-    const openPose = list.getByTestId("marketing-pose-salamba-bhujangasana");
-    await expect(openPose.locator("img")).toHaveAttribute("src", /\/poses\/(?:thumbs\/)?salamba-bhujangasana\./);
-    await expect.poll(async () => openPose.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    for (const slug of ["salamba-balasana", "chair-viparita-karani", "salamba-bhujangasana"] as const) {
+      const item = list.getByTestId(`marketing-pose-${slug}`);
+      await expect(item).toBeVisible();
+      const box = await item.boundingBox();
+      expect(box?.width ?? 999).toBeLessThanOrEqual(48);
+      expect(box?.height ?? 999).toBeLessThanOrEqual(48);
+      await expect(item.locator("img")).toHaveAttribute("src", new RegExp(`/poses/(?:thumbs/)?${slug}\\.`));
+      await expect.poll(async () => item.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
   });
 
   test("each featured Start opens that session, not a generic one", async ({ page }) => {

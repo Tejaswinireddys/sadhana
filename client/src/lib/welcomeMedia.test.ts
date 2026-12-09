@@ -59,12 +59,12 @@ describe("welcome marketing pose thumbs", () => {
         }
       }
     }
-    // The tired / before-bed queues still include the two reviewed mismatches.
+    // The tired / before-bed queues include Supported Child's Pose and Legs on a Chair, now with real assets.
     const allSlugs = sessions.flatMap((s) => s.poses.map((p) => p.slug));
     assert.ok(allSlugs.includes("salamba-balasana"));
     assert.ok(allSlugs.includes("chair-viparita-karani"));
-    assert.equal(poseImageWithheld("salamba-balasana"), true);
-    assert.equal(poseImageWithheld("chair-viparita-karani"), true);
+    assert.equal(poseImageWithheld("salamba-balasana"), false);
+    assert.equal(poseImageWithheld("chair-viparita-karani"), false);
   });
 });
 

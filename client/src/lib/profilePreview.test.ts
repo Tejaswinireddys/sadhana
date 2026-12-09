@@ -8,7 +8,7 @@ test("Better Sleep previews poses that have illustrations", () => {
   const sleep = PROFILES.find((p) => p.id === "better-sleep");
   assert.ok(sleep);
   const slugs = profilePreviewSlugs(sleep.recommendedAsanas, poseImageWithheld);
-  assert.deepEqual(slugs, ["constructive-rest", "pawanmuktasana", "parsva-savasana"]);
+  assert.deepEqual(slugs, ["constructive-rest", "chair-viparita-karani", "salamba-balasana"]);
   assert.equal(slugs.some(poseImageWithheld), false);
 });
 

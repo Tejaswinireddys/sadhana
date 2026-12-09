@@ -40,39 +40,17 @@ export type PoseImageMismatch = {
 };
 
 /** When the supported-pose illustrations were last reviewed against their steps. */
-export const REVIEWED_ON = "2026-09-23";
+export const REVIEWED_ON = "2026-12-08";
 
 /**
  * Poses reviewed and found wrong.
  *
- * Both entries are supported restorative shapes whose illustration shows the
- * unsupported version. Both appear in the "I'm tired" session, which is how
- * they were found.
+ * The two entries found in the 2026-09-23 review (`salamba-balasana` and
+ * `chair-viparita-karani`) now have custom reviewed illustrations showing the
+ * lengthwise bolster and calves-on-chair-seat respectively. The gate remains
+ * wired across every surface should a future asset disagree with its steps.
  */
-export const POSE_IMAGE_MISMATCHES: Record<string, PoseImageMismatch> = {
-  "salamba-balasana": {
-    slug: "salamba-balasana",
-    depicts:
-      "Kneeling and folded forward with a small round cushion under the chest, arms stretched along the floor, forehead low",
-    instructed:
-      "A bolster or stack of pillows lengthwise between the knees, the whole torso and one cheek resting on the support",
-    caveat:
-      "No illustration yet: the one we had showed Child's Pose over a small cushion, not the full-length bolster these steps describe, so it is hidden until an accurate one is drawn.",
-    shortCaveat: "Illustration withheld — it showed less support than the steps",
-    neededAsset: "pose-illustration/salamba-balasana/bolster-lengthwise",
-  },
-  "chair-viparita-karani": {
-    slug: "chair-viparita-karani",
-    depicts:
-      "Lying on the back with both legs extended straight up past a chair back, hips on the floor",
-    instructed:
-      "Calves resting along the chair seat with the knees bent roughly above the hips and the thighs vertical",
-    caveat:
-      "No illustration yet: the one we had showed the legs straight up, not the calves resting on the chair seat these steps describe, so it is hidden until an accurate one is drawn.",
-    shortCaveat: "Illustration withheld — it showed legs up, not calves on the seat",
-    neededAsset: "pose-illustration/chair-viparita-karani/calves-on-seat",
-  },
-};
+export const POSE_IMAGE_MISMATCHES: Record<string, PoseImageMismatch> = {};
 
 export function poseImageMismatch(slug: string): PoseImageMismatch | null {
   return POSE_IMAGE_MISMATCHES[slug] ?? null;

@@ -68,7 +68,7 @@ describe("pose library card visual polish", () => {
     // The picture must fill the sized box. An auto-height picture lets the
     // bitmap stay at its intrinsic size, and overflow:hidden then shows the
     // empty corner — blank cream thumbs on Home.
-    assert.match(img, /<picture key=\{src\} className="absolute inset-0">/);
+    assert.match(img, /<picture key=\{src\} className="absolute inset-0\b/);
   });
 });
 

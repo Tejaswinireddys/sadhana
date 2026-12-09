@@ -75,26 +75,20 @@ test.describe("the practice image stays usable on a small screen", () => {
   }
 });
 
-test.describe("an illustration that disagrees with its steps is withheld", () => {
-  test("Supported Child's Pose shows the instructed shape in words, not a wrong picture", async ({ page }) => {
+test.describe("accurate illustrations replace previously withheld poses", () => {
+  test("Supported Child's Pose renders its bolster illustration without a caveat banner", async ({ page }) => {
     await seed(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/guided");
     await page.getByTestId("button-hub-begin-tired").click();
 
-    // Before the practice, in the preflight.
-    await expect(page.getByTestId("preflight-image-caveats")).toContainText(
-      /not the full-length bolster/i,
-    );
+    await expect(page.getByTestId("preflight-image-caveats")).toHaveCount(0);
 
-    // On the demonstration itself: no picture of the wrong shape, and the
-    // accessible label describes the shape the steps teach.
     await page.getByTestId("button-begin-guided").click();
     await page.waitForTimeout(1500);
-    const withheld = page.getByTestId("pose-image-withheld-salamba-balasana").first();
-    await expect(withheld).toBeVisible();
-    await expect(withheld).toHaveAttribute("aria-label", /bolster or stack of pillows lengthwise/i);
-    await expect(page.locator('[data-testid="guided-hero"] img[src*="salamba-balasana"]')).toHaveCount(0);
+    const heroImg = page.locator('[data-testid="guided-hero"] img[src*="salamba-balasana"]').first();
+    await expect(heroImg).toBeVisible();
+    await expect.poll(async () => heroImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   });
 });
 
