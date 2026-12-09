@@ -123,11 +123,11 @@ test.describe("the player fits a phone", () => {
     await expect(page.getByTestId("text-current-pose")).toContainText("Supported Child's Pose");
     // No generated clip may stand in for a demonstration.
     await expect(page.locator('[data-testid="guided-hero"] video')).toHaveCount(0);
-    // The still is labelled honestly. For this pose the label is the more
-    // specific one — its illustration disagrees with its own instructions —
-    // which supersedes the generic "no movement demo" line.
+    // The still is labelled honestly. Custom illustrations replaced the two
+    // mismatched drawings, so the note is the generic static-reference line
+    // (STATIC_REFERENCE_LABEL), not an "illustration withheld" caveat.
     await expect(page.getByTestId("pose-human-note-salamba-balasana")).toContainText(
-      /static reference|Illustration withheld/i,
+      "Still image only. This is not a movement demonstration.",
     );
   });
 });

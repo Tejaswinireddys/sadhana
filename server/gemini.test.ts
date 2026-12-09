@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { describe, it } from "node:test";
 import express from "express";
 import { bootServer } from "./boot";
@@ -490,5 +490,19 @@ describe("Understandable Gemini pose video generation", () => {
         rmSync(p, { force: true });
       }
     }
+  });
+});
+
+describe("sharp production dependency", () => {
+  it("stays in dependencies so npm prune --omit=dev cannot drop it before start", () => {
+    // esbuild externalizes sharp (script/build.ts) and localPoseVideo.ts
+    // imports it while dist/index.cjs is evaluated. Render then prunes
+    // devDependencies. A devDependency here is the MODULE_NOT_FOUND crash.
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    assert.equal(typeof pkg.dependencies?.sharp, "string");
+    assert.equal(pkg.devDependencies?.sharp, undefined);
   });
 });

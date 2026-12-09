@@ -5,7 +5,9 @@ import { rm, readFile } from "node:fs/promises";
 
 // Server packages that are safe/desired to inline into dist/index.cjs.
 // Everything else stays external and must exist in production node_modules
-// after `npm prune --omit=dev`.
+// after `npm prune --omit=dev` (render.yaml). A devDependency in that set
+// crashes boot: dist/index.cjs require()s it while the bundle is evaluated.
+// `sharp` is one of those — server/localPoseVideo.ts imports it at load.
 const allowlist = [
   "date-fns",
   "drizzle-orm",

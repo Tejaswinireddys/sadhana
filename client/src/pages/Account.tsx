@@ -167,10 +167,12 @@ export default function Account() {
   const [legalOk, setLegalOk] = useState(false);
   const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
   const [authTab, setAuthTab] = useState(() => accountAuthTab(readUrlParam("tab")));
-  const { data: mailStatus } = useQuery<{ emailEnabled: boolean }>({
+  const { data: mailStatus } = useQuery<{ emailEnabled: boolean; deliverable?: boolean }>({
     queryKey: ["/api/auth/mail-status"],
   });
-  const emailEnabled = mailStatus?.emailEnabled === true;
+  // A Resend key with no real From address sets emailEnabled and still cannot
+  // deliver. The recovery form is the path whenever mail will not arrive.
+  const emailDeliverable = mailStatus?.deliverable === true;
 
   const busy = signIn.isPending || signUp.isPending || reset.isPending;
 
@@ -721,7 +723,7 @@ export default function Account() {
                   primary path — a disabled email CTA must not be the main story. When email is on (or still loading),
                   keep request-code first, then complete the password change.
                 */}
-                {mailStatus != null && !emailEnabled ? (
+                {mailStatus != null && !emailDeliverable ? (
                   <>
                     <div
                       className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"

@@ -22,7 +22,9 @@ export function EmailVerifyBanner({ className }: { className?: string }) {
 
   if (!user || user.emailVerified) return null;
 
-  const canResend = mailStatus?.deliverable === true || mailStatus?.emailEnabled === true;
+  // emailEnabled is true for a Resend key that still cannot deliver. Offering
+  // Resend in that state only produces another 503.
+  const canResend = mailStatus?.deliverable === true;
 
   return (
     <div

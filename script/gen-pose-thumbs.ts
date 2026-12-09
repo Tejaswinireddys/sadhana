@@ -13,7 +13,6 @@
  * writes. You can ship without running it; you just don't get the win.
  *
  * Usage:
- *   npm i -D sharp
  *   npx tsx script/gen-pose-thumbs.ts
  *   # or: npm run gen:pose-thumbs
  */
@@ -104,7 +103,7 @@ async function main() {
   try {
     sharp = (await import("sharp")).default as unknown as typeof import("sharp");
   } catch {
-    console.error("sharp is not installed. Run: npm i -D sharp");
+    console.error("sharp is not installed. Run: npm install");
     process.exit(1);
   }
 

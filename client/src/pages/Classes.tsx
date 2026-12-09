@@ -19,6 +19,8 @@ import { AdSlot } from "@/components/ads/AdSlot";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { levelLabel, libraryClassFilters, useClassList, useContinueWatching, type LibraryFilters } from "@/lib/classesApi";
 import { countOf, plural } from "@/lib/plural";
+import { billingCopy, billingState } from "@/lib/billingCopy";
+import { BILLING_ENABLED, STRIPE_MODE } from "@/lib/publicConfig";
 
 /** Single-select chip; "All" clears its facet. Real buttons, so Tab/Enter/Space work. */
 function FilterChip({ pressed, onClick, children, testId }: {
@@ -205,7 +207,7 @@ export default function Classes() {
             empty={active ? "No Plus classes match these filters." : "No Plus classes yet."}
             action={!viewerIsPlus && plus.length > 0 ? (
               <Link href="/plus" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-2" data-testid="class-library-plus-cta">
-                <Lock className="h-4 w-4" aria-hidden /> Unlock with Plus
+                <Lock className="h-4 w-4" aria-hidden /> {billingCopy(billingState(BILLING_ENABLED, STRIPE_MODE)).gateCta}
               </Link>
             ) : undefined}
           />

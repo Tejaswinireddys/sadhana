@@ -57,6 +57,8 @@ describe("registration + email verification contract", () => {
       "signup marked an unproven address as verified",
     );
     assert.match(routes, /MAIL_COULD_NOT_SEND/);
+    assert.match(routes, /MAIL_NOT_DELIVERABLE/);
+    assert.match(routes, /if \(!emailReallyDeliverable\(\)\)/);
     assert.equal(/set EMAIL_FROM to an address/.test(routes), false);
     const forgot = routes.slice(routes.indexOf('app.post("/api/auth/forgot-password"'));
     assert.ok(
@@ -83,8 +85,10 @@ describe("registration + email verification contract", () => {
     assert.match(account, /data-testid="recovery-code-panel"/);
     assert.match(account, /data-testid="recovery-code-value"/);
     assert.match(account, /result\.recoveryCode/);
-    // No-email Reset: recovery form is primary; disabled email CTA is not the story.
-    assert.match(account, /mailStatus != null && !emailEnabled/);
+    // Undeliverable mail (none configured, or a From address that will not
+    // arrive) uses the recovery form. A provider that merely looks configured
+    // is not enough.
+    assert.match(account, /mailStatus != null && !emailDeliverable/);
     assert.match(account, /data-testid="reset-help-link"/);
     assert.doesNotMatch(
       account,
