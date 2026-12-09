@@ -13,6 +13,10 @@
  *   - For poses in `POSE_IMAGE_MISMATCHES` (salamba-balasana,
  *     chair-viparita-karani), withholds the mismatched PNG and renders a clean
  *     written setup diagram/note instead.
+ *
+ * `sharp` is imported while the production bundle loads (boot → gemini routes
+ * → this module). It has to be a production dependency: Render prunes
+ * devDependencies before `node dist/index.cjs`.
  */
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";

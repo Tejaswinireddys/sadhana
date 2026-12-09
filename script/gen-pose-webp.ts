@@ -19,7 +19,7 @@ async function main() {
   try {
     sharp = (await import("sharp")).default as unknown as typeof import("sharp");
   } catch {
-    console.error("sharp is not installed. Run: npm i -D sharp");
+    console.error("sharp is not installed. Run: npm install");
     process.exit(1);
   }
 
