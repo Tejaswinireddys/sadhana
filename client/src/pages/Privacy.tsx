@@ -1,4 +1,5 @@
 import { SupportContact } from "@/components/SupportContact";
+import { ISSUE_TRACKER_URL } from "@/lib/publicConfig";
 import { Link } from "wouter";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { FadeIn } from "@/components/motion";
@@ -16,8 +17,29 @@ export default function Privacy() {
         <h1 className="font-serif text-3xl font-semibold tracking-tight">Privacy Policy</h1>
         <p className="text-muted-foreground">
           How Sadhana collects, uses, and shares information when you practice.
+          This page describes the app. It does not name a company or a data controller,
+          because the repository does not publish one.
         </p>
       </header>
+
+      <section className="space-y-3 text-sm leading-relaxed" data-testid="privacy-operator">
+        <h2 className="font-serif text-xl">Who operates this server</h2>
+        <p className="text-muted-foreground">
+          Sadhana is an open-source wellness app. Whoever runs the server you are using
+          is the operator of this deployment. Questions about your data go to{" "}
+          <SupportContact />. The public project is the{" "}
+          <a href={ISSUE_TRACKER_URL} className="underline underline-offset-2">
+            Sadhana issue tracker
+          </a>
+          .
+        </p>
+        <p className="text-muted-foreground">
+          Still missing, and only the operator can fill them in: a legal name, a postal
+          address, the place where data is stored, and <code className="text-xs">SUPPORT_EMAIL</code>{" "}
+          if the contact above says support is not configured. Counsel should review this
+          page before a commercial launch. This text is not that review.
+        </p>
+      </section>
 
       <section className="space-y-3 text-sm leading-relaxed text-foreground/90">
         <h2 className="font-serif text-xl">What we collect</h2>
@@ -144,10 +166,11 @@ export default function Privacy() {
       <section className="space-y-3 text-sm leading-relaxed">
         <h2 className="font-serif text-xl">Processors &amp; hosting</h2>
         <p className="text-muted-foreground">
-          Self-hosted or cloud deployments may use a host (for example Render) and optional Postgres
-          (for example Supabase). Operators of a deployment are responsible for their subprocessors,
-          backups, and regional compliance. Optional analytics may use PostHog (self-hostable; EU
-          cloud available).
+          A deployment may run on the operator&apos;s own machine or on a host (for example
+          Render) with optional Postgres (for example Supabase). The operator of this
+          server chooses those subprocessors, backups, and the region data sits in.
+          Optional analytics may use PostHog (self-hostable; EU cloud available).
+          The app does not name which of those this deployment uses.
         </p>
       </section>
 
