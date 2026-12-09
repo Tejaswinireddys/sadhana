@@ -52,11 +52,12 @@ import {
   sendWelcomeEmail,
   emailConfigWarning,
   emailDeliveryConfigured,
+  emailReallyDeliverable,
   mailStatusPayload,
   requireEmailVerification,
   type SendEmailResult,
 } from "./email";
-import { MAIL_COULD_NOT_SEND } from "@shared/mailCopy";
+import { MAIL_COULD_NOT_SEND, MAIL_NOT_DELIVERABLE } from "@shared/mailCopy";
 import { z } from "zod";
 import { reportError } from "./errorReporting";
 import { buildPoseMediaManifest, isSafeSlug } from "./poseMediaManifest";
@@ -151,12 +152,14 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     const user = await storage.createUser(email, await hashPassword(password), displayName);
 
     /**
-     * With no mail transport there is no inbox to verify against and no way to
-     * send a reset code — an account created here used to be unusable the
-     * moment it existed. Verify it on the spot and hand over a recovery code
-     * instead, which is the only credential that can get them back in.
+     * With no working inbox there is nothing to verify against and no way to
+     * send a reset code. That includes a Resend key whose From address is
+     * missing or still the sandbox: `emailDeliveryConfigured()` is true then,
+     * but nothing arrives, and an account created on that path used to have
+     * neither a verification email nor a recovery code. Hand over a recovery
+     * code instead. `emailVerified` stays false — nothing was proven.
      */
-    if (!emailDeliveryConfigured()) {
+    if (!emailReallyDeliverable()) {
       // `emailVerified` stays false — nothing was ever sent, so nothing was
       // proven, and recording otherwise would make the flag a lie. Login
       // relaxes its requirement instead (see below).
@@ -166,7 +169,9 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
         hashResetToken(recoveryCode),
         recoveryCodeExpiry(),
       );
-      console.info(`[auth] user ${user.id} created with a recovery code (email delivery is off)`);
+      console.info(
+        `[auth] user ${user.id} created with a recovery code (${emailConfigWarning() ?? "no mail transport"})`,
+      );
 
       const session = newSessionToken();
       await storage.createAuthSession(user.id, session, sessionExpiry());
@@ -277,7 +282,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     }
     if (emailDeliveryConfigured() && emailConfigWarning()) {
       console.error(`[auth] resend verification not sent: ${emailConfigWarning()}`);
-      return res.status(503).json({ ok: false, error: MAIL_COULD_NOT_SEND });
+      return res.status(503).json({ ok: false, error: MAIL_NOT_DELIVERABLE });
     }
     const generic = {
       ok: true as const,
@@ -328,7 +333,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     // the answer is the same for every email and does not wait on the network.
     if (emailDeliveryConfigured() && emailConfigWarning()) {
       console.error(`[auth] password reset not sent: ${emailConfigWarning()}`);
-      return res.status(503).json({ ok: false, error: MAIL_COULD_NOT_SEND });
+      return res.status(503).json({ ok: false, error: MAIL_NOT_DELIVERABLE });
     }
     const user = await storage.getUserByEmail(parsed.data.email);
     const generic = {

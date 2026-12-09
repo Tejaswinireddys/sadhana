@@ -19,10 +19,12 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 export default function Help() {
   useDocumentTitle("Help · Sadhana");
   // Same source the Account page uses, so Help never contradicts it.
-  const { data: mailStatus } = useQuery<{ emailEnabled: boolean }>({
+  const { data: mailStatus } = useQuery<{ emailEnabled?: boolean; deliverable?: boolean }>({
     queryKey: ["/api/auth/mail-status"],
   });
-  const emailWorks = mailStatus?.emailEnabled !== false;
+  // Unknown while loading. A configured provider that is not deliverable
+  // (Resend sandbox From) is the same dead end as no provider at all.
+  const emailWorks = mailStatus == null || mailStatus.deliverable === true;
   const billing = billingCopy(billingState(BILLING_ENABLED, STRIPE_MODE));
 
   return (
@@ -62,7 +64,7 @@ export default function Help() {
           ) : (
             <>
               <p>
-                This deployment has no transactional email configured, so no reset code can be sent
+                This server cannot deliver email, so no reset code can be sent
                 to your inbox. Instead, every account created here is given a{" "}
                 <strong className="text-foreground">recovery code</strong> at signup — shown once,
                 on screen.
@@ -102,10 +104,11 @@ export default function Help() {
                 </li>
                 <li>
                   If you run this deployment: set <code className="text-xs">GMAIL_USER</code> +{" "}
-                  <code className="text-xs">GMAIL_APP_PASSWORD</code>,{" "}
-                  <code className="text-xs">RESEND_API_KEY</code>, or{" "}
-                  <code className="text-xs">EMAIL_WEBHOOK_URL</code> and redeploy to switch on
-                  ordinary email resets.
+                  <code className="text-xs">GMAIL_APP_PASSWORD</code>, or{" "}
+                  <code className="text-xs">RESEND_API_KEY</code> with{" "}
+                  <code className="text-xs">EMAIL_FROM</code> on a domain verified in Resend
+                  (a key alone does not deliver), or{" "}
+                  <code className="text-xs">EMAIL_WEBHOOK_URL</code>, then redeploy.
                 </li>
               </ul>
             </>

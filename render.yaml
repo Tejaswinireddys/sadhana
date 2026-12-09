@@ -26,6 +26,8 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      # Address on a domain verified in Resend. Missing, or onboarding@resend.dev,
+      # leaves the key looking configured while every send is refused (HTTP 503).
       - key: EMAIL_FROM
         sync: false
       # Gmail App Password shortcut (smtp.gmail.com) — preferred until a custom

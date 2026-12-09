@@ -94,7 +94,7 @@ describe("reset-password copy", () => {
   it("does not tell production users to read server logs", () => {
     const src = readFileSync(resolve("client/src/pages/Account.tsx"), "utf8");
     assert.equal(/server logs/i.test(src), false);
-    assert.match(src, /emailEnabled/);
+    assert.match(src, /emailDeliverable/);
     // Support goes through the configured SUPPORT_EMAIL, never a hard-coded placeholder mailbox.
     assert.match(src, /<SupportContact \/>/);
     assert.equal(/mailto:[a-z]+@sadhana\.app/.test(src), false);
