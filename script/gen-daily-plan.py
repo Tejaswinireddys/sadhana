@@ -271,7 +271,7 @@ for d in days:
 lines.append("    ],")
 
 ts = "\n".join(lines)
-with open("daily_plan.ts.txt", "w") as f:
+with open("daily_plan.ts.txt", "w") as f:  # scratch output, git-ignored; paste into client/src/data/content.ts
     f.write(ts)
 
 print(f"Generated {len(days)} days")

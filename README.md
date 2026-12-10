@@ -9,7 +9,7 @@ custom sequence builder.
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Tejaswinireddys/sadhana)
 
 
-![Sadhana screenshot](./qa4-home-hero.png)
+![Sadhana screenshot](./docs/qa/qa4-home-hero.png)
 
 ---
 
