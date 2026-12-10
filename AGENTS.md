@@ -92,7 +92,7 @@ Path aliases (tsconfig + Vite): `@/` → `client/src/`, `@shared/` → `shared/`
 npm install
 npm run dev          # Express API + Vite HMR on http://localhost:5000
 npm run check        # tsc --noEmit (the closest thing to a linter)
-npm test             # node:test unit suite via tsx (explicit file list)
+npm test             # node:test unit suite via tsx (finds every *.test.ts)
 npm run test:e2e     # Playwright; boots `npm run dev` itself
 npm run build        # Vite client → dist/public, esbuild server → dist/index.cjs
 npm start            # serve the production build (NODE_ENV=production)
@@ -103,8 +103,11 @@ npm start            # serve the production build (NODE_ENV=production)
   billing, TTS, Sentry or PostHog.
 - On macOS, AirPlay Receiver may hold port 5000 (returns 403). Use
   `PORT=5055 npm run dev` / `E2E_PORT=5055 npx playwright test`.
-- **`npm test` does not glob.** A new `*.test.ts` file must be added to the
-  `test` script in `package.json` or it never runs (in CI either).
+- **`npm test` finds tests itself.** `script/run-unit-tests.ts` runs every
+  `*.test.ts` outside `node_modules`, `dist`, `e2e`, `public` and `assets` —
+  no list to update. `npm test -- path/to/x.test.ts` runs just that file.
+  (CI is on Node 20, which cannot glob `node --test` arguments; that is why
+  discovery is a script.)
 - CI (`.github/workflows/ci.yml`): `npm ci` → `npm run check` → `npm test`, plus
   a separate Playwright job.
 
