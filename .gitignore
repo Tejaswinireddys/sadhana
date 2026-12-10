@@ -11,3 +11,10 @@ rig-preview.png
 test-results/
 playwright-report/
 .qa/
+
+# Keep the repo root clean: QA screenshots belong in docs/qa/, archives and
+# scratch script output are not source. Git history keeps the removed copies.
+/*.png
+/*.zip
+/*.ts.txt
+/pathway_block.txt
