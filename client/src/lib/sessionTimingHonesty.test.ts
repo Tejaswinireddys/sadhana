@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { findUnitTests } from "../../../script/unitTestFiles.ts";
 import { asanaBySlug, PATHWAYS } from "../data/content.ts";
 import { narrationSecondsFor } from "../data/narrationDurations.ts";
 import {
@@ -239,9 +240,10 @@ describe("session length labels equal guidedDuration actual minutes", () => {
 });
 
 describe("wiring stays on derived helpers", () => {
-  it("sessionTimingHonesty test file is registered in package.json", () => {
-    const pkg = readFileSync(resolve("package.json"), "utf8");
-    assert.match(pkg, /sessionTimingHonesty\.test\.ts/);
+  it("sessionTimingHonesty test file is run by npm test", () => {
+    // npm test discovers files (script/unitTestFiles.ts) instead of reading a
+    // hand-kept list in package.json; pin that this file is still discovered.
+    assert.ok(findUnitTests().includes("client/src/lib/sessionTimingHonesty.test.ts"));
     assert.equal(existsSync(resolve("client/src/lib/sessionTimingHonesty.test.ts")), true);
   });
 });
