@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
+import { serveTestOnlyPlayableClass } from "./testOnlyClassFixture";
 
 /**
  * Free-tier ads with ADS_ENABLED=true and the house provider (the "ads"
@@ -111,6 +112,7 @@ test("the class library has one slot, after the first row of classes", async ({ 
 });
 
 test("a free class has a slot below the player and description, hidden while the video plays", async ({ page }) => {
+  await serveTestOnlyPlayableClass(page, FREE_CLASS); // test-only: real API is fail-closed
   await page.goto(`/classes/${FREE_CLASS}`);
   const slot = page.getByTestId("ad-slot-classDetail");
   await expect(slot).toBeVisible();

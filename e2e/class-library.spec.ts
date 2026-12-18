@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
+import { serveTestOnlyPlayableClass, TEST_ONLY_FIXTURE_PLAYBACK_ID } from "./testOnlyClassFixture";
 
 /**
  * Video class library against the in-memory placeholder seed (3 free, 3 Plus).
@@ -127,6 +128,7 @@ test("a zero-match filter combination offers closest matches instead of a dead e
 
 test("playing saves progress, resumes from it, surfaces Continue, and completes at 90%", async ({ page }) => {
   const slug = "desk-back-relief";
+  await serveTestOnlyPlayableClass(page, slug); // test-only: real API is fail-closed
   await page.goto("/classes");
   // Keyboard path into a class.
   await page.getByTestId(`class-card-${slug}`).focus();
@@ -139,7 +141,7 @@ test("playing saves progress, resumes from it, surfaces Continue, and completes 
   await expect(page.getByTestId("class-player-next")).toBeVisible();
   const player = page.locator("mux-player");
   await expect(player).toHaveCount(1);
-  expect(await player.evaluate((el) => (el as unknown as { playbackId: string }).playbackId)).toBe(TEST_PLAYBACK_ID);
+  expect(await player.evaluate((el) => (el as unknown as { playbackId: string }).playbackId)).toBe(TEST_ONLY_FIXTURE_PLAYBACK_ID);
 
   // Watch to 1:35 and pause → one save with that position.
   const saved = progressPost(page, slug);
@@ -279,6 +281,8 @@ test("the real API sends guests no playback, id or token for any Plus class", as
     expect(JSON.parse(text).class).toMatchObject({ locked: true, playback: null });
     expect(text).not.toMatch(/token|eyJ/);
   }
-  const free = await (await page.request.get(`/api/classes/${FREE[0]}`)).json();
-  expect(free.class.playback).toEqual({ provider: "mux", policy: "public", playbackId: TEST_PLAYBACK_ID });
+  // Fail closed: the free placeholder's Mux test clip is never sent either.
+  const freeText = await (await page.request.get(`/api/classes/${FREE[0]}`)).text();
+  expect(JSON.parse(freeText).class).toMatchObject({ playback: null, noApprovedVideo: true });
+  expect(freeText).not.toContain(TEST_PLAYBACK_ID);
 });

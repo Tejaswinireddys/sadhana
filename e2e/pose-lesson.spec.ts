@@ -58,14 +58,9 @@ test.describe("pose lesson — media honesty", () => {
 
     test(`${pose.english} discloses that no movement demo exists`, async ({ page }) => {
       await page.goto(`/asanas/${pose.slug}`);
-      // AI trainer pilot poses hide the static-reference disclosure because a
-      // playable lesson already sits above the pose guide.
-      if (pose.slug === "virabhadrasana-ii") {
-        await expect(page.getByTestId("ai-trainer-lesson")).toBeVisible();
-        await expect(page.getByTestId("lesson-media-disclosure")).toHaveCount(0);
-        await expect(page.getByTestId("pose-lesson-media-label")).toHaveCount(0);
-        return;
-      }
+      // Warrior II used to skip this because an AI trainer clip sat above the
+      // guide; that clip is on release hold, so every pose discloses.
+      await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
       await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
         "Still image only. This is not a movement demonstration.",

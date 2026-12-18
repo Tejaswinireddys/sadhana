@@ -5,10 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type {
-  GeminiPoseVideoStatusResponse,
-  GeminiStatusResponse,
-} from "@shared/geminiSchemas";
+import type { GeminiPoseVideoStatusResponse } from "@shared/geminiSchemas";
 import { Clapperboard, Sparkles } from "lucide-react";
 
 export function GeminiPoseVideoCard({
@@ -19,10 +16,6 @@ export function GeminiPoseVideoCard({
   english: string;
 }) {
   const [error, setError] = useState<string | null>(null);
-
-  const { data: geminiStatus } = useQuery<GeminiStatusResponse>({
-    queryKey: ["/api/gemini/status"],
-  });
 
   const { data: videoStatus } = useQuery<GeminiPoseVideoStatusResponse>({
     queryKey: [`/api/gemini/pose-video/${slug}`],
@@ -45,7 +38,7 @@ export function GeminiPoseVideoCard({
       setError(
         err instanceof Error
           ? err.message
-          : "Could not generate narrated video with Google AI.",
+          : "Could not build the narrated walkthrough.",
       );
     },
   });
@@ -60,24 +53,20 @@ export function GeminiPoseVideoCard({
           <div className="flex items-center gap-2">
             <Clapperboard className="h-4 w-4 text-primary" aria-hidden />
             <h2 className="font-serif text-base">
-              Narrated AI Video Walkthrough
+              Narrated slide walkthrough
             </h2>
           </div>
           <Badge variant="outline" className="text-[11px]">
             {videoStatus?.ready
-              ? videoStatus.model === "local-narrated-walkthrough"
-                ? "Ready · Local narrated MP4"
-                : "Ready · Omni 1.2 + TTS"
-              : geminiStatus?.configured
-                ? "Google AI ready"
-                : "Local MP4 ready (no key)"}
+              ? "Ready · Slides + synthetic voice"
+              : "Builds on this device's server"}
           </Badge>
         </div>
 
         {videoStatus?.ready && videoStatus.videoUrl ? (
           <div className="space-y-2">
             <VideoPlayer
-              title={`${english} · Narrated Gemini AI walkthrough`}
+              title={`${english} · Narrated slide walkthrough`}
               videoUrl={videoStatus.videoUrl}
               poster={videoStatus.posterUrl ?? `/poses/${slug}.webp`}
               captions={
@@ -99,18 +88,19 @@ export function GeminiPoseVideoCard({
               }
             />
             <p className="text-xs text-muted-foreground">
-              {videoStatus.model === "local-narrated-walkthrough"
-                ? "Step-synchronized 16:9 narrated video walkthrough with spoken guidance and English step captions."
-                : "AI-generated 16:9 entry-to-hold demonstration with spoken step-by-step voiceover and captions."}{" "}
-              Educational preview — follow any caution notes below.
+              Illustrated step slides with a synthetic voice reading each step
+              and English captions. This is not a video of a person
+              demonstrating the pose. Educational preview — follow any caution
+              notes below.
             </p>
           </div>
         ) : (
           <div className="space-y-2.5">
             <p className="text-xs leading-snug text-muted-foreground">
-              Generate a clear 16:9 step-by-step narrated video walkthrough for{" "}
-              <strong>{english}</strong> with spoken setup guidance and
-              synchronized on-screen step captions.
+              Build a narrated slide walkthrough for{" "}
+              <strong>{english}</strong>: the pose illustration and its steps,
+              read aloud by a synthetic voice, with on-screen captions. It does
+              not show a person moving.
             </p>
 
             {error && (
@@ -124,9 +114,7 @@ export function GeminiPoseVideoCard({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">
-                {geminiStatus?.configured
-                  ? "Uses Google AI Omni 1.2 + TTS; cached locally afterwards."
-                  : "Builds locally in seconds from Sadhana's narration audio & steps — no API key needed."}
+                Builds in seconds from Sadhana&apos;s narration audio and steps.
               </span>
               <Button
                 type="button"
@@ -138,8 +126,8 @@ export function GeminiPoseVideoCard({
               >
                 <Sparkles className="h-4 w-4" aria-hidden />
                 {generateMutation.isPending
-                  ? "Generating video + voice…"
-                  : "Generate narrated video"}
+                  ? "Building walkthrough…"
+                  : "Build walkthrough"}
               </Button>
             </div>
           </div>

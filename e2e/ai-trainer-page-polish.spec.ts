@@ -13,29 +13,23 @@ test.beforeEach(async ({ page }) => {
   }, LEGAL_VERSION);
 });
 
-test.describe("AI trainer page polish", () => {
+test.describe("AI trainer page polish (clips on release hold)", () => {
   for (const slug of AI_TRAINER_LESSON_SLUGS) {
-    test(`${slug} hides the static-reference fallback under the AI trainer`, async ({ page }) => {
+    test(`${slug} shows the static-reference disclosure because the AI trainer is held`, async ({ page }) => {
       await page.goto(`/asanas/${slug}`);
-      await expect(page.getByTestId("ai-trainer-lesson")).toBeVisible();
-      await expect(page.getByTestId("lesson-media-disclosure")).toHaveCount(0);
-      await expect(page.getByTestId("pose-lesson-media-label")).toHaveCount(0);
+      await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
+      await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
+      await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
+        "Still image only. This is not a movement demonstration.",
+      );
     });
   }
 
-  test("starting the pose lesson pauses the AI trainer video", async ({ page }) => {
+  test("starting the Mountain Pose lesson plays no AI trainer video", async ({ page }) => {
     await page.goto("/asanas/tadasana");
-    const aiVideo = page.getByTestId("ai-trainer-lesson").getByTestId("video-player-element");
-    await expect(aiVideo).toBeVisible();
-    await aiVideo.evaluate(async (v: HTMLVideoElement) => {
-      v.muted = true;
-      await v.play();
-    });
-    await expect.poll(async () => aiVideo.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
-
     await page.getByTestId("button-watch-demo-tadasana").click();
     await expect(page.getByTestId("lesson-live-cue")).toBeVisible();
-    await expect.poll(async () => aiVideo.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await expect(page.locator('video[src*="/videos/ai-trainer/"]')).toHaveCount(0);
   });
 });
 

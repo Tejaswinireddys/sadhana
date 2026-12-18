@@ -6,6 +6,8 @@ import {
   AI_TRAINER_ASSET_VERSION,
   AI_TRAINER_LESSONS,
   AI_TRAINER_LESSON_SLUGS,
+  AI_TRAINER_RELEASE_HOLD,
+  TEACHABLE_AI_TRAINER_SLUGS,
   AI_TRAINER_PREVIEW_LABEL,
   AI_TRAINER_WINDOW,
   aiTrainerCoverageLine,
@@ -29,7 +31,7 @@ describe("AI trainer lesson catalog", () => {
   it(`maps each lesson to cache-busted ${AI_TRAINER_ASSET_VERSION} portrait assets`, () => {
     assert.equal(AI_TRAINER_ASSET_VERSION, "v3");
     for (const slug of AI_TRAINER_LESSON_SLUGS) {
-      const lesson = aiTrainerLessonFor(slug)!;
+      const lesson = AI_TRAINER_LESSONS[slug]!;
       assert.ok(asanaBySlug(slug), `${slug} missing from catalog`);
       assert.equal(lesson.label, AI_TRAINER_PREVIEW_LABEL);
       assert.equal(lesson.width, 720);
@@ -70,8 +72,12 @@ describe("AI trainer lesson catalog", () => {
   });
 
   it("exposes lookup helpers without inventing lessons", () => {
-    assert.equal(hasAiTrainerLesson("tadasana"), true);
-    assert.equal(teachingVisual("tadasana", false), "ai-preview");
+    // v3 clips are on release hold: shipped files, never taught.
+    assert.equal(AI_TRAINER_RELEASE_HOLD.held, true);
+    assert.equal(hasAiTrainerLesson("tadasana"), false);
+    assert.equal(aiTrainerLessonFor("tadasana"), undefined);
+    assert.equal(teachingVisual("tadasana", false), "still");
+    assert.deepEqual(TEACHABLE_AI_TRAINER_SLUGS, []);
     assert.equal(teachingVisual("tadasana", true), "movement");
     assert.equal(teachingVisual("balasana", false), "still");
     assert.equal(hasAiTrainerLesson("balasana"), false);

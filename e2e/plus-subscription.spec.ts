@@ -4,7 +4,7 @@ import { LEGAL_VERSION } from "../client/src/lib/legal";
 import { plusE2ePreflight } from "./support/plusSubscriptionPreflight";
 import {
   attachSignedPlayback, postWebhook, startPlusHarness, stripeEventsForCustomer, stripeSignature,
-  verificationLinkFor, verifiedPlaybackClaims, waitForStripeEvents, type PlusHarness,
+  verificationLinkFor, waitForStripeEvents, type PlusHarness,
 } from "./support/plusSubscriptionHarness";
 
 /**
@@ -12,7 +12,9 @@ import {
  * throwaway local database:
  *
  *   guest sees the Plus lock → signs up and verifies → Stripe Checkout (test
- *   card) → the webhook grants Plus → signed playback → cancel in the Stripe
+ *   card) → the webhook grants Plus → the class unlocks, but its signed video
+ *   is withheld because it has no human approval (shared/classVideoApprovals.ts
+ *   is empty and fail-closed) → cancel in the Stripe
  *   Customer Portal → access until the period end → access removed → a
  *   repeated webhook changes nothing.
  *
@@ -146,7 +148,7 @@ if (!preflight.ok) {
     await page.getByRole("button", { name: /no thanks|skip|submit/i }).first().click({ timeout: 5_000 }).catch(() => undefined);
   }
 
-  test("guest lock → signup → Checkout → webhook grants Plus → signed playback → portal cancel → access ends at period end; repeated webhooks change nothing", async ({ browser }) => {
+  test("guest lock → signup → Checkout → webhook grants Plus → unlocked but unapproved video withheld → portal cancel → access ends at period end; repeated webhooks change nothing", async ({ browser }) => {
     test.setTimeout(8 * 60_000);
     const startedAt = Math.floor(Date.now() / 1000) - 5;
     const email = `plus-e2e-${Date.now().toString(36)}@example.com`;
@@ -263,25 +265,18 @@ if (!preflight.ok) {
       expect({ ledger: await ledger(), entitlement: await entitlement(page), plan: (await me(page)).user?.plan }).toEqual(before);
     });
 
-    await test.step("signed Plus playback is issued to the member, and only to the member", async () => {
-      const detail = JSON.parse((await classDetail(page)).text).class as { locked: boolean; playback: { policy: string; playbackId: string; tokens: Record<string, string>; expiresAt: number } };
-      expect(detail.locked).toBe(false);
-      expect(detail.playback).toMatchObject({ policy: "signed", playbackId: PLAYBACK_ID });
-      const now = Math.floor(Date.now() / 1000);
-      for (const [name, audience] of [["playback", "v"], ["thumbnail", "t"], ["storyboard", "s"]] as const) {
-        const claims = verifiedPlaybackClaims(harness, detail.playback.tokens[name]!);
-        expect(claims, `${name} token`).toMatchObject({ sub: PLAYBACK_ID, aud: audience });
-        expect(Number(claims.exp)).toBeGreaterThan(now);
-      }
+    // Fail closed: a signed id is attached in Postgres, but no human approval
+    // exists for it, so even an entitled member gets no playback, tokens or id.
+    // (Token signing itself is unit-tested with an explicit test approver.)
+    await test.step("the member is unlocked, but the unapproved signed video is withheld", async () => {
+      const text = (await classDetail(page)).text;
+      const detail = JSON.parse(text).class as { locked: boolean; playback: unknown; noApprovedVideo: boolean };
+      expect(detail).toMatchObject({ locked: false, playback: null, noApprovedVideo: true });
+      expect(text).not.toContain(PLAYBACK_ID);
       await page.goto(`${harness.baseUrl}/classes/${PLUS_CLASS}`);
-      const player = page.locator("mux-player");
-      await expect(player).toBeAttached();
+      await expect(page.getByTestId("class-player-no-approved-video")).toBeVisible();
+      await expect(page.locator("mux-player")).toHaveCount(0);
       await expect(page.getByTestId("class-player-locked")).toHaveCount(0);
-      await expect(page.getByTestId("class-player-resume")).toHaveAttribute("data-policy", "signed");
-      expect(await player.getAttribute("playback-id")).toBe(PLAYBACK_ID);
-      // The page fetched its own token (a second later, so not byte-identical):
-      // what the player holds must itself verify and name this class's video.
-      expect(verifiedPlaybackClaims(harness, (await player.getAttribute("playback-token")) ?? "")).toMatchObject({ sub: PLAYBACK_ID, aud: "v" });
 
       const guest = await browser.newContext();
       const guestDetail = await (await guest.request.get(`${harness.baseUrl}/api/classes/${PLUS_CLASS}`)).text();

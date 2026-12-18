@@ -170,7 +170,13 @@ async function hasFfmpeg(): Promise<boolean> {
 
 export async function generateUnderstandablePoseVideo(
   req: GeminiPoseVideoRequest,
-  opts?: { client?: Pick<GoogleGenAI, "interactions">; skipFfmpeg?: boolean; force?: boolean },
+  opts?: {
+    client?: Pick<GoogleGenAI, "interactions">;
+    skipFfmpeg?: boolean;
+    force?: boolean;
+    /** Never call the paid video model; build the local slide walkthrough. */
+    localOnly?: boolean;
+  },
 ): Promise<GeminiPoseVideoStatusResponse> {
   const asana = asanaBySlug(req.slug);
   if (!asana) {
@@ -182,7 +188,7 @@ export async function generateUnderstandablePoseVideo(
     if (existing.ready) return existing;
   }
 
-  if (!opts?.client && !isGeminiConfigured()) {
+  if (!opts?.client && (opts?.localOnly || !isGeminiConfigured())) {
     return generateLocalNarratedPoseVideo(asana.slug, { force: opts?.force });
   }
 

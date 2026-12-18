@@ -506,3 +506,39 @@ describe("sharp production dependency", () => {
     assert.equal(pkg.devDependencies?.sharp, undefined);
   });
 });
+
+describe("pose video generation is operator-only", () => {
+  it("hides model-generated clips from visitors and keeps local walkthroughs", async () => {
+    const { publicPoseVideoStatus } = await import("./geminiRoutes");
+    const base = {
+      slug: "tadasana",
+      ready: true,
+      videoUrl: "/media/gemini-videos/tadasana.mp4",
+      captionsUrl: "/media/gemini-videos/tadasana.vtt",
+      posterUrl: "/media/gemini-videos/tadasana.jpg",
+      hasNarration: true,
+    };
+    const local = publicPoseVideoStatus({ ...base, model: "local-narrated-walkthrough" });
+    assert.equal(local.ready, true);
+    const ai = publicPoseVideoStatus({ ...base, model: "gemini-omni-1.2-flash" });
+    assert.equal(ai.ready, false);
+    assert.equal(ai.videoUrl, null);
+  });
+
+  it("requires a matching GEMINI_VIDEO_ADMIN_KEY for paid generation", async () => {
+    const { hasVideoOperatorKey } = await import("./geminiRoutes");
+    const prev = process.env.GEMINI_VIDEO_ADMIN_KEY;
+    try {
+      delete process.env.GEMINI_VIDEO_ADMIN_KEY;
+      assert.equal(hasVideoOperatorKey("anything"), false);
+      // In-process placeholder for this assertion only; not a real credential.
+      process.env.GEMINI_VIDEO_ADMIN_KEY = "placeholder-not-a-credential";
+      assert.equal(hasVideoOperatorKey(undefined), false);
+      assert.equal(hasVideoOperatorKey("wrong"), false);
+      assert.equal(hasVideoOperatorKey("placeholder-not-a-credential"), true);
+    } finally {
+      if (prev === undefined) delete process.env.GEMINI_VIDEO_ADMIN_KEY;
+      else process.env.GEMINI_VIDEO_ADMIN_KEY = prev;
+    }
+  });
+});

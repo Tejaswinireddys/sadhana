@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
 import { CLASS_TOKEN_REFRESH_LEAD_MS } from "../client/src/lib/classTokenRefresh";
+import { serveTestOnlyPlayableClass } from "./testOnlyClassFixture";
 
 /**
  * Chromecast / AirPlay in the class player (Mux Player's own cast support).
@@ -46,6 +47,7 @@ async function castState(page: Page) {
 
 test("free class: cast is on, buttons hidden without a device, no token in the cast URL", async ({ page }) => {
   await seed(page);
+  await serveTestOnlyPlayableClass(page, FREE); // test-only: real API is fail-closed
   await page.goto(`/classes/${FREE}`);
   await expect(page.locator("mux-player")).toBeAttached();
   await expect.poll(async () => (await castState(page)).castSrc).toMatch(/^https:\/\/stream\.mux\.com\/[A-Za-z0-9]+\.m3u8/);
@@ -70,8 +72,9 @@ test("signed Plus class: the cast URL carries the playback token, and follows a 
     const lead = CLASS_TOKEN_REFRESH_LEAD_MS / 1000;
     const expiresAt = Math.floor(Date.now() / 1000) + (served === 1 ? lead + 4 : 3600);
     body.viewerPlan = "plus";
+    // Test-only: the real API withholds unapproved video (noApprovedVideo).
     body.class = {
-      ...body.class, locked: false,
+      ...body.class, locked: false, noApprovedVideo: false,
       playback: {
         provider: "mux", policy: "signed", playbackId: "signedCastTestId",
         tokens: { playback: token(served), thumbnail: `thumb${served}`, storyboard: `story${served}` }, expiresAt,

@@ -63,6 +63,48 @@ export type AssetProvenance = {
   rightsNote: string;
   /** Required when sourceKind is `ai_generated` — which system produced it. */
   generatedWith?: string;
+  /** Required when sourceKind is `ai_generated`. See `AiGenerationRecord`. */
+  aiGeneration?: AiGenerationRecord;
+};
+
+/** What is audible in a clip — music and voices carry their own rights. */
+export type SoundtrackKind =
+  | "none"
+  | "speech_only"
+  | "music_only"
+  | "speech_and_music"
+  | "unknown";
+
+/**
+ * Everything needed to answer "where did this synthetic clip come from, and
+ * may we show it" without asking the person who generated it.
+ *
+ * A provider saying it does not claim ownership of generated output is NOT
+ * clearance: it says nothing about the soundtrack, the jurisdiction, the
+ * account's plan terms, or whether the movement is safe to teach. Those are
+ * recorded here and reviewed separately.
+ */
+export type AiGenerationRecord = {
+  /** Product and surface, e.g. "Google Gemini app — video generation". */
+  service: string;
+  /** The subscription or API tier it ran under. A consumer app plan is not API access. */
+  plan: string;
+  /** Whose account generated it, as a role. Never an email address. */
+  accountHolder: string;
+  /** Terms / policy pages read for this asset, as URLs. */
+  termsReferences: string[];
+  /** Where the exact prompt is kept, or null if it was not saved. */
+  promptRef: string | null;
+  /**
+   * The provider's visible watermark / AI label is still in frame. Cropping,
+   * painting or re-encoding it out misrepresents provenance and blocks release.
+   */
+  visibleWatermarkRetained: boolean;
+  /** The performer is synthetic and is not meant to resemble a real person. */
+  syntheticPerformer: boolean;
+  soundtrack: SoundtrackKind;
+  /** Rights for whatever is audible. Required before publishing any audio. */
+  soundtrackRightsNote: string;
 };
 
 /**
@@ -90,6 +132,11 @@ export type AssetReview = {
   reviewer: string | null;
   /** ISO date of that sign-off. */
   reviewedOn: string | null;
+  /**
+   * The reviewer's teaching qualification as they state it (e.g. a Yoga
+   * Alliance registration). Required to publish; never filled in by code.
+   */
+  reviewerQualification?: string | null;
   /** Semver-ish asset version so a re-shoot can supersede a published clip. */
   version: string;
   notes?: string;
@@ -188,8 +235,16 @@ export function manifestViolations(clip: InstructorClipManifest): string[] {
     out.push(`${clip.clipId}: marked missing but carries a media source`);
   }
 
+  if (review.stage === "published" && !review.reviewerQualification?.trim()) {
+    out.push(`${clip.clipId}: published without the reviewer's stated teaching qualification`);
+  }
+
   if (provenance.sourceKind === "ai_generated" && !provenance.generatedWith) {
     out.push(`${clip.clipId}: AI-generated asset does not record what generated it`);
+  }
+
+  if (provenance.sourceKind === "ai_generated") {
+    out.push(...aiGenerationViolations(clip));
   }
 
   if (provenance.rights === "licensed" && !provenance.rightsNote.trim()) {
@@ -205,6 +260,42 @@ export function manifestViolations(clip: InstructorClipManifest): string[] {
     }
   }
 
+  return out;
+}
+
+/**
+ * Rules for synthetic trainer clips, at every stage (a draft that has already
+ * lost its watermark cannot be fixed by review) and more strictly at publish.
+ */
+function aiGenerationViolations(clip: InstructorClipManifest): string[] {
+  const out: string[] = [];
+  const ai = clip.provenance.aiGeneration;
+  if (!ai) {
+    out.push(`${clip.clipId}: AI-generated asset has no generation record (service, plan, terms, watermark)`);
+    return out;
+  }
+  if (!ai.visibleWatermarkRetained) {
+    out.push(`${clip.clipId}: AI-generated asset no longer carries the provider's visible watermark`);
+  }
+  if (!ai.syntheticPerformer) {
+    out.push(
+      `${clip.clipId}: AI-generated asset depicts or imitates a real person — needs that person's written consent and a filmed_instructor-style release, not this path`,
+    );
+  }
+  if (!ai.accountHolder.trim() || !ai.plan.trim() || !ai.service.trim()) {
+    out.push(`${clip.clipId}: AI-generated asset does not record the service, plan and account it ran under`);
+  }
+  if (clip.review.stage === "published") {
+    if (ai.termsReferences.length === 0) {
+      out.push(`${clip.clipId}: published AI-generated asset cites no terms or policy it was checked against`);
+    }
+    if (ai.soundtrack === "unknown") {
+      out.push(`${clip.clipId}: published AI-generated asset has an unidentified soundtrack`);
+    }
+    if (ai.soundtrack !== "none" && !ai.soundtrackRightsNote.trim()) {
+      out.push(`${clip.clipId}: published AI-generated asset has audio with no recorded rights`);
+    }
+  }
   return out;
 }
 

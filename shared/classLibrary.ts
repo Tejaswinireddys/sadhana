@@ -171,6 +171,12 @@ export type ClassSummary = {
   locked: boolean;
   /** Present only when the viewer may watch, and only on the class detail for signed classes. */
   playback: ClassPlayback | null;
+  /**
+   * True when the stored video is not a recording of this class (Mux's public
+   * test clip on the placeholder rows). Playback, poster and chapters are then
+   * withheld, and the page says no approved class video is available yet.
+   */
+  noApprovedVideo: boolean;
   progress: { secondsWatched: number; completed: boolean; updatedAt: string } | null;
 };
 
@@ -272,13 +278,43 @@ export function isClassLocked(row: Pick<ClassRecord, "tier">, viewerPlan: Viewer
  *   given (the class detail). With no signer, or signing unconfigured, the
  *   class stays unplayable rather than falling back to anything public.
  */
+/**
+ * Mux's public demo asset ("Ed with Mux" talking about provisioning, ~4 min).
+ * It was seeded onto the placeholder classes so the player could be built
+ * before filming. It is not yoga and must never play as a class.
+ */
+export const MUX_PUBLIC_TEST_PLAYBACK_ID = "EcHgOK9coz5K4rjSwOkoE7Y7O01201YMIC200RI6lNxnhs";
+
+/** Playback ids known not to be recordings of the class they are attached to. */
+const NOT_CLASS_FOOTAGE: ReadonlySet<string> = new Set([MUX_PUBLIC_TEST_PLAYBACK_ID]);
+
+/** Sentence the placeholder seed used to write into stored descriptions. */
+const LEGACY_PLACEHOLDER_NOTE = "Placeholder class: the video is Mux's public test clip until this class is filmed.";
+export const PLACEHOLDER_CLASS_NOTE = "Placeholder class: no approved class video is available yet.";
+
+/**
+ * Rows seeded before the gate still carry the old sentence in Postgres. It is
+ * rewritten at presentation so a stored row cannot claim a clip that no longer
+ * plays. Only that exact sentence changes; any other description is kept.
+ */
+export function presentedDescription(description: string): string {
+  return description.includes(LEGACY_PLACEHOLDER_NOTE)
+    ? description.replace(LEGACY_PLACEHOLDER_NOTE, PLACEHOLDER_CLASS_NOTE)
+    : description;
+}
+
+export function isNotClassFootage(playbackId: string | null | undefined): boolean {
+  const id = playbackId?.trim();
+  return !!id && NOT_CLASS_FOOTAGE.has(id);
+}
+
 export function classPlayback(
   row: Pick<ClassRecord, "tier" | "muxPlaybackId" | "playbackPolicy">,
   viewerPlan: ViewerPlan,
   sign?: ClassTokenSigner,
 ): ClassPlayback | null {
   const playbackId = row.muxPlaybackId?.trim() || null;
-  if (!playbackId || isClassLocked(row, viewerPlan)) return null;
+  if (!playbackId || isNotClassFootage(playbackId) || isClassLocked(row, viewerPlan)) return null;
   const policy: ClassPlaybackPolicy = row.playbackPolicy === "signed" ? "signed" : "public";
   if (policy === "public") return row.tier === "plus" ? null : { provider: "mux", policy, playbackId };
   const signed = sign?.(playbackId) ?? null;
@@ -328,6 +364,11 @@ function viewerThumbnail(
     return null;
   }
   const playbackId = row.muxPlaybackId?.trim() || null;
+  // The test clip's poster is a man at a desk with the Mux logo, not yoga.
+  if (isNotClassFootage(playbackId)) {
+    const custom = row.thumbnailUrl?.trim() || null;
+    return custom && !custom.includes(playbackId!) && !custom.includes("image.mux.com") ? custom : null;
+  }
   const leaksPlayback = !!playbackId && !!row.thumbnailUrl?.includes(playbackId);
   if (locked && leaksPlayback) return null;
   if (row.thumbnailUrl) return row.thumbnailUrl;
@@ -358,7 +399,7 @@ export function presentClass(
     id: row.id,
     slug: row.slug,
     title: row.title,
-    description: row.description,
+    description: presentedDescription(row.description),
     instructorName: row.instructorName,
     level: row.level,
     durationMinutes: row.durationMinutes,
@@ -370,10 +411,12 @@ export function presentClass(
       options.fillMissingMuxPoster ?? false,
     ),
     tier: row.tier,
-    chapters: storedChapters(row.chapters),
+    // Placeholder chapters describe yoga that the stored clip does not show.
+    chapters: isNotClassFootage(row.muxPlaybackId) ? [] : storedChapters(row.chapters),
     thumbnailTimeSec: typeof row.thumbnailTimeSec === "number" && row.thumbnailTimeSec >= 0 ? row.thumbnailTimeSec : null,
     locked,
     playback: classPlayback(row, viewerPlan, sign),
+    noApprovedVideo: isNotClassFootage(row.muxPlaybackId),
     progress: progress ? { secondsWatched: progress.secondsWatched, completed: progress.completed, updatedAt: progress.updatedAt } : null,
   };
 }

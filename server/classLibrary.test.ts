@@ -1,9 +1,10 @@
-import { test } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
 import express from "express";
 import { MemoryStorage } from "./storage";
 import { registerClassRoutes } from "./classLibrary";
+import { AI_CLASS_DISCLOSURE_RENDERED, approverFrom, isClassVideoApproved, type ClassVideoApprover } from "../shared/classVideoApprovals";
 import {
   MUX_PUBLIC_TEST_PLAYBACK_ID,
   PLACEHOLDER_CLASSES,
@@ -39,7 +40,7 @@ function decodeJwt(token: string) {
 
 type Summary = { slug: string; tier: string; locked: boolean; playback: { playbackId: string } | null; thumbnailUrl: string | null; progress: { secondsWatched: number; completed: boolean } | null };
 
-async function harness({ signing = true, attachSigned = true, fetchImage }: { signing?: boolean; attachSigned?: boolean; fetchImage?: typeof fetch } = {}) {
+async function harness({ signing = true, attachSigned = true, fetchImage, approve = () => true }: { signing?: boolean; attachSigned?: boolean; fetchImage?: typeof fetch; approve?: ClassVideoApprover } = {}) {
   withSigning(signing);
   const store = new MemoryStorage();
   await seedPlaceholderClasses(store, Date.now(), quietWarn);
@@ -60,7 +61,9 @@ async function harness({ signing = true, attachSigned = true, fetchImage }: { si
     req.ownerId = req.userId ? `user:${req.userId}` : req.get("x-owner") || "device-guest";
     next();
   });
-  registerClassRoutes(app, { store, fetchImage });
+  // Existing cases test signing, locking and progress, not approval, so they
+  // approve every video; the fail-closed default is pinned separately below.
+  registerClassRoutes(app, { store, fetchImage, approve });
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -133,7 +136,8 @@ test("guests and free accounts get nothing playable for Plus — list, detail or
           assert.equal(row.playback, null);
         } else {
           assert.equal(row.locked, false);
-          assert.deepEqual(row.playback, { provider: "mux", policy: "public", playbackId: MUX_PUBLIC_TEST_PLAYBACK_ID }, "free classes unaffected");
+          // Free placeholders carry Mux's test clip, which is not yoga: never playable.
+          assert.equal(row.playback, null, "free placeholder classes play nothing");
         }
       }
       for (const slug of plusSlugs) {
@@ -146,9 +150,9 @@ test("guests and free accounts get nothing playable for Plus — list, detail or
         assert.equal(/token|eyJ/.test(detail.text), false, `${slug} leaked a token to ${viewer ?? "guest"}`);
       }
       const free = await h.get(`/api/classes/${freeSlugs[0]}`, viewer);
-      assert.equal(free.body.class.playback.playbackId, MUX_PUBLIC_TEST_PLAYBACK_ID);
-      assert.equal(free.body.class.playback.policy, "public");
-      assert.equal("tokens" in free.body.class.playback, false);
+      // The free placeholder's test clip is withheld for every viewer.
+      assert.equal(free.body.class.playback, null);
+      assert.equal(free.text.includes(MUX_PUBLIC_TEST_PLAYBACK_ID), false);
     }
   } finally { await h.close(); }
 });
@@ -196,7 +200,7 @@ test("a Plus member gets nothing playable when signing is missing or the class i
     assert.equal(res.body.class.playback, null);
     assert.equal(res.text.includes(SIGNED_IDS[plusSlugs[0]]), false);
     const free = await unsigned.get(`/api/classes/${freeSlugs[0]}`, "plus");
-    assert.equal(free.body.class.playback.playbackId, MUX_PUBLIC_TEST_PLAYBACK_ID, "free classes unaffected");
+    assert.equal(free.body.class.playback, null, "the free placeholder plays nothing");
   } finally { await unsigned.close(); }
 
   const h = await harness();
@@ -422,4 +426,59 @@ test("guest progress follows the device into an account and merges collisions", 
   assert.equal((await store.getClassProgress("device-x")).length, 0);
   await store.clearOwnerData("user:9");
   assert.equal((await store.getClassProgress("user:9")).length, 0, "account wipe clears class progress");
+});
+
+describe("class video approval — fail closed", () => {
+  it("plays nothing without a human approval (the shipped list is empty)", async () => {
+    const h = await harness({ approve: isClassVideoApproved });
+    try {
+      for (const slug of [...freeSlugs, ...plusSlugs]) {
+        const { body } = await h.get(`/api/classes/${slug}`, "plus");
+        assert.equal(body.class.playback, null, slug);
+        assert.equal(body.class.noApprovedVideo, true, slug);
+        assert.deepEqual(body.class.chapters, [], slug);
+      }
+      const list = await h.get("/api/classes?pageSize=50", "plus");
+      assert.ok(list.body.items.every((c: Summary) => c.playback === null));
+      for (const slug of plusSlugs) {
+        assert.equal((await h.raw(`/api/classes/${slug}/thumbnail.webp`, "plus")).status, 404, slug);
+      }
+    } finally { await h.close(); }
+  });
+
+  it("plays only the exact slug + playback id a complete approval names", async () => {
+    const slug = plusSlugs[0]!;
+    const approval = {
+      slug,
+      playbackId: SIGNED_IDS[slug]!,
+      approvedBy: "Fixture reviewer",
+      reviewerQualification: "Fixture qualification",
+      approvedOn: "2026-12-17",
+      provenance: { sourceKind: "filmed_instructor" as const, creator: "Fixture", rightsNote: "Fixture release." },
+    };
+    const h = await harness({ approve: approverFrom([approval]) });
+    try {
+      const ok = await h.get(`/api/classes/${slug}`, "plus");
+      assert.ok(ok.body.class.playback, "approved class should play");
+      assert.equal(ok.body.class.noApprovedVideo, false);
+      const other = await h.get(`/api/classes/${plusSlugs[1]}`, "plus");
+      assert.equal(other.body.class.playback, null);
+    } finally { await h.close(); }
+  });
+
+  it("ignores incomplete approvals and a different playback id", () => {
+    const base = {
+      slug: "a", playbackId: "id-1", approvedBy: "R", reviewerQualification: "Q", approvedOn: "2026-12-17",
+      provenance: { sourceKind: "ai_generated" as const, creator: "C", rightsNote: "N" },
+    };
+    assert.equal(approverFrom([base])("a", "id-1"), false, "AI video without a disclosure");
+    // The player cannot show an AI disclosure yet, so even a complete AI row is refused.
+    const withDisclosure = { ...base, provenance: { ...base.provenance, aiDisclosure: "AI-generated trainer" } };
+    assert.equal(AI_CLASS_DISCLOSURE_RENDERED, false);
+    assert.equal(approverFrom([withDisclosure])("a", "id-1"), false, "AI video while disclosure is not rendered");
+    const filmed = { ...base, provenance: { sourceKind: "filmed_instructor" as const, creator: "C", rightsNote: "Release." } };
+    assert.equal(approverFrom([filmed])("a", "id-1"), true);
+    assert.equal(approverFrom([filmed])("a", "id-2"), false, "a re-upload needs a new approval");
+    assert.equal(approverFrom([{ ...filmed, approvedBy: " " }])("a", "id-1"), false);
+  });
 });

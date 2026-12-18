@@ -43,8 +43,9 @@ function publishedClip(over: Partial<InstructorClipManifest> = {}): InstructorCl
     },
     review: {
       stage: "published",
-      reviewer: "A. Reviewer, RYT-500",
+      reviewer: "A. Reviewer",
       reviewedOn: "2026-01-20",
+      reviewerQualification: "Test fixture qualification",
       version: "1.0.0",
     },
     label: "Filmed front view.",
@@ -199,6 +200,85 @@ describe("manifestViolations", () => {
       provenance: { ...publishedClip().provenance, sourceKind: "ai_generated" },
     });
     assert.ok(manifestViolations(clip).some((v) => /does not record what generated it/.test(v)));
+  });
+
+  it("requires the reviewer's stated qualification to publish", () => {
+    const clip = publishedClip({
+      review: { ...publishedClip().review, reviewerQualification: null },
+    });
+    assert.equal(isMovementDemonstration(clip), false);
+    assert.ok(manifestViolations(clip).some((v) => /teaching qualification/.test(v)));
+  });
+
+  describe("synthetic (AI-generated) trainer clips", () => {
+    function aiClip(
+      ai: Partial<NonNullable<InstructorClipManifest["provenance"]["aiGeneration"]>> = {},
+      over: Partial<InstructorClipManifest> = {},
+    ): InstructorClipManifest {
+      return publishedClip({
+        provenance: {
+          sourceKind: "ai_generated",
+          creator: "Sadhana production",
+          capturedOn: "2026-12-17",
+          rights: "internal_render",
+          rightsNote: "Fixture.",
+          generatedWith: "Fixture video model",
+          aiGeneration: {
+            service: "Fixture service",
+            plan: "Fixture plan",
+            accountHolder: "Fixture collaborator",
+            termsReferences: ["https://example.test/terms"],
+            promptRef: "docs/prompts/fixture.md",
+            visibleWatermarkRetained: true,
+            syntheticPerformer: true,
+            soundtrack: "speech_only",
+            soundtrackRightsNote: "Fixture narration rights.",
+            ...ai,
+          },
+        },
+        ...over,
+      });
+    }
+
+    it("accepts a fully recorded, reviewed synthetic clip", () => {
+      assert.deepEqual(manifestViolations(aiClip()), []);
+      assert.equal(isMovementDemonstration(aiClip()), true);
+    });
+
+    it("blocks a clip with no generation record", () => {
+      const base = aiClip();
+      const clip = publishedClip({
+        provenance: { ...base.provenance, aiGeneration: undefined },
+      });
+      assert.ok(manifestViolations(clip).some((v) => /no generation record/.test(v)));
+    });
+
+    it("blocks a clip whose visible watermark was removed, even as a draft", () => {
+      const draft = aiClip(
+        { visibleWatermarkRetained: false },
+        { review: { ...publishedClip().review, stage: "draft" } },
+      );
+      assert.ok(manifestViolations(draft).some((v) => /visible watermark/.test(v)));
+    });
+
+    it("blocks a clip that imitates a real person", () => {
+      assert.ok(
+        manifestViolations(aiClip({ syntheticPerformer: false })).some((v) => /real person/.test(v)),
+      );
+    });
+
+    it("blocks publishing with unknown or uncleared audio", () => {
+      assert.ok(manifestViolations(aiClip({ soundtrack: "unknown" })).some((v) => /unidentified soundtrack/.test(v)));
+      assert.ok(
+        manifestViolations(aiClip({ soundtrack: "speech_and_music", soundtrackRightsNote: " " })).some((v) =>
+          /no recorded rights/.test(v),
+        ),
+      );
+    });
+
+    it("blocks publishing without citing the terms it was checked against", () => {
+      assert.ok(manifestViolations(aiClip({ termsReferences: [] })).some((v) => /cites no terms/.test(v)));
+    });
   });
 
   it("requires licence terms on licensed footage", () => {

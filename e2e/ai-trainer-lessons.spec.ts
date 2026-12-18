@@ -17,55 +17,15 @@ const LESSONS = Object.values(AI_TRAINER_LESSONS);
 
 test.describe("AI trainer pose lessons", () => {
   for (const lesson of LESSONS) {
-    test(`${lesson.english} deep link renders portrait video + English captions`, async ({
-      page,
-    }) => {
+    // Release hold: the clip must not be presented as a lesson. (Previously
+    // this asserted a portrait video with captions on the pose page.)
+    test(`${lesson.english} deep link shows no AI trainer video while held`, async ({ page }) => {
       await page.goto(`/asanas/${lesson.slug}`);
-
       await expect(page.getByTestId("text-asana-english")).toContainText(lesson.english);
-      const section = page.getByTestId("ai-trainer-lesson");
-      await expect(section).toBeVisible();
-      await expect(section).toHaveAttribute("data-aspect", "16/9");
-      await expect(page.getByTestId("ai-trainer-lesson-label")).toHaveText("AI trainer preview");
-
-      const video = section.getByTestId("video-player-element");
-      await expect(video).toBeVisible();
-      await expect(video).toHaveAttribute("controls", "");
-      await expect(video).toHaveAttribute("playsinline", "");
-      await expect(video).toHaveAttribute("poster", lesson.poster);
-      await expect(section).toHaveAttribute("data-fit", "cover-center");
-      await expect(video).toHaveClass(/aspect-video/);
-      await expect(video).toHaveClass(/object-cover/);
-      await expect(video).toHaveClass(/object-center/);
-      await expect(video).not.toHaveClass(/aspect-\[9\/16\]/);
-      // 16:9 frame: wider than tall, so the centered trainer band fills it
-      // instead of sitting inside the slide's beige bars.
-      const box = await video.evaluate((node: HTMLVideoElement) => {
-        const r = node.getBoundingClientRect();
-        return { w: r.width, h: r.height };
-      });
-      expect(box.w).toBeGreaterThan(box.h);
-      expect(box.w).toBeGreaterThan(200);
-      expect(await video.evaluate((node: HTMLVideoElement) => node.autoplay)).toBe(false);
-
-      // Progressive same-origin lesson file (Mux not required for this pilot).
-      await expect
-        .poll(async () => video.evaluate((node: HTMLVideoElement) => node.currentSrc || node.src))
-        .toContain(lesson.mp4);
-
-      await expect
-        .poll(async () =>
-          video.evaluate((node: HTMLVideoElement) => ({
-            w: node.videoWidth,
-            h: node.videoHeight,
-          })),
-        )
-        .toEqual({ w: lesson.width, h: lesson.height });
-
-      const track = video.locator("track");
-      await expect(track).toHaveAttribute("kind", "captions");
-      await expect(track).toHaveAttribute("srclang", "en");
-      await expect(track).toHaveAttribute("src", lesson.captionsVtt);
+      await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
+      await expect(page.getByTestId("ai-trainer-lesson-label")).toHaveCount(0);
+      await expect(page.locator(`video[src="${lesson.mp4}"]`)).toHaveCount(0);
+      await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
     });
 
     test(`${lesson.english} media files are served with Range support`, async ({ request }) => {

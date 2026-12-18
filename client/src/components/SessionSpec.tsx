@@ -41,7 +41,7 @@ export function SessionSpec({
               <span> · </span>
               <span data-spec="format">
                 {preflight.mode === "guided"
-                  ? "Learn — voice, captions, AI video on featured poses"
+                  ? "Learn — synthetic voice, captions, labeled illustrations"
                   : `${preflight.modeLabel}, with captions`}
               </span>
             </>

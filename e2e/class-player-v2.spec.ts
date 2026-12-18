@@ -1,8 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
+import { serveTestOnlyPlayableClass } from "./testOnlyClassFixture";
 
 /**
  * Class player v2: chapters, pose cue, speed, end screen, and Progress.
+ * The real API is fail-closed (no approved class video), so both classes use
+ * the browser-side test-only fixture in testOnlyClassFixture.ts.
  * Mux hosts are blocked and media events are fired on <mux-player> with a
  * stubbed clock (Playwright's Chromium cannot decode H.264). Sessions and the
  * journal are the real API.
@@ -21,15 +24,10 @@ async function seed(page: Page, withChapters = true) {
     localStorage.setItem("sadhana.welcome.seen", "1");
   }, LEGAL_VERSION);
   await page.route(/^https:\/\/([a-z0-9-]+\.)*(mux\.com|litix\.io)\//, (route) => route.abort());
-  if (withChapters) {
-    // The real detail, with chapters added (placeholders have none).
-    await page.route(new RegExp(`/api/classes/${SLUG}$`), async (route) => {
-      const res = await route.fetch();
-      const body = await res.json();
-      body.class.chapters = CHAPTERS;
-      await route.fulfill({ response: res, json: body });
-    });
-  }
+  // The real detail, made playable for this test only, with chapters added
+  // when wanted (placeholders have none).
+  await serveTestOnlyPlayableClass(page, SLUG, withChapters ? { chapters: CHAPTERS } : {});
+  await serveTestOnlyPlayableClass(page, NEXT);
 }
 
 /** Give <mux-player> a controllable clock, then fire media events against it. */

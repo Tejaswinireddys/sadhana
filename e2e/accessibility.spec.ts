@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
+import { serveTestOnlyPlayableClass } from "./testOnlyClassFixture";
 
 /**
  * Automated accessibility checks that keep running.
@@ -55,6 +56,9 @@ async function open(page: Page, target: Target, variant: { width: number; height
     if (dark) localStorage.setItem("sadhana.theme", "dark");
   }, [LEGAL_VERSION, !!target.firstVisit, variant.dark] as const);
   await page.route(/^https:\/\/([a-z0-9-]+\.)*(mux\.com|litix\.io|gstatic\.com)\//, (route) => route.abort());
+  // Player a11y needs a player; the real API is fail-closed, so use the
+  // test-only fixture (browser-side, no footage fetched).
+  if (target.path === `/classes/${FREE_CLASS}`) await serveTestOnlyPlayableClass(page, FREE_CLASS);
   await page.goto(target.path);
   await target.ready(page);
   await page.waitForLoadState("networkidle");

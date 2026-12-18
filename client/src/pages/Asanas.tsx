@@ -16,7 +16,7 @@ import {
   libraryFamilyChipCounts,
   matchesAudience,
 } from "@/lib/asanaLibraryFilters";
-import { hasAiTrainerLesson, AI_TRAINER_LESSON_SLUGS } from "@/data/aiTrainerLessons";
+import { hasAiTrainerLesson, TEACHABLE_AI_TRAINER_SLUGS } from "@/data/aiTrainerLessons";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useProgressiveList } from "@/hooks/useProgressiveList";
 import type { FavoriteAsana, UserProfile } from "@shared/schema";
@@ -139,7 +139,8 @@ export default function Asanas() {
       if (prop === "Needs strap" && !usesProp(a, "strap")) return false;
       if (prop === "Needs wall" && !usesProp(a, "wall")) return false;
       if (favoritesOnly && !favSet.has(a.slug)) return false;
-      if (aiVideoOnly && !hasAiTrainerLesson(a.slug)) return false;
+      // A remembered filter must not empty the library while no clip is teachable.
+      if (aiVideoOnly && TEACHABLE_AI_TRAINER_SLUGS.length > 0 && !hasAiTrainerLesson(a.slug)) return false;
       if (!matchesAudience(a, audience)) return false;
       return true;
     });
@@ -314,6 +315,7 @@ export default function Asanas() {
               </span>
             )}
           </Button>
+          {TEACHABLE_AI_TRAINER_SLUGS.length > 0 && (
           <Button
             type="button"
             variant={aiVideoOnly ? "default" : "outline"}
@@ -325,9 +327,10 @@ export default function Asanas() {
             <Clapperboard className="h-4 w-4" />
             With AI video
             <span className="ml-1 rounded-full bg-background/30 px-1.5 text-xs tabular-nums">
-              {AI_TRAINER_LESSON_SLUGS.length}
+              {TEACHABLE_AI_TRAINER_SLUGS.length}
             </span>
           </Button>
+          )}
           <Badge variant="secondary" className="tabular-nums" data-testid="chip-pose-count">
             {list.length === ASANAS.length
               ? `Showing all ${ASANAS.length}`

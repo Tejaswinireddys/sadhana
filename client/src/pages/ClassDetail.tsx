@@ -585,6 +585,16 @@ function ClassVideoSection({ item, next, onCompleted, onPlayingChange }: {
   item: ClassSummary; next: ClassSummary | null; onCompleted: () => void; onPlayingChange: (playing: boolean) => void;
 }) {
   if (item.locked) return <LockedClass item={item} />;
+  if (item.noApprovedVideo) {
+    return (
+      <div className="rounded-xl border border-card-border bg-card p-6" role="status" data-testid="class-player-no-approved-video">
+        <p className="font-medium text-foreground">No approved class video is available yet.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The length and level above describe the planned class.
+        </p>
+      </div>
+    );
+  }
   if (!item.playback) {
     return (
       <p className="rounded-xl border border-card-border bg-card p-6 text-muted-foreground" data-testid="class-player-unavailable">

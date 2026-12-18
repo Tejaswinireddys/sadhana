@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   classListQuerySchema,
   classPlayback,
+  isNotClassFootage,
+  MUX_PUBLIC_TEST_PLAYBACK_ID,
   closestClassMatches,
   continueWatching,
   currentChapterIndex,
@@ -398,5 +400,49 @@ describe("chapters", () => {
     assert.deepEqual(muxChapters([{ startSec: 0, title: "A" }, { startSec: 60, title: "B" }], 300), [
       { startTime: 0, endTime: 60, value: "A" }, { startTime: 60, endTime: 300, value: "B" },
     ]);
+  });
+});
+
+describe("placeholder classes on Mux's public test clip", () => {
+  // The clip is a Mux staff demo about provisioning, not yoga. Seeing it on a
+  // "10-minute beginner yoga" page is what this pins against.
+  const placeholder = () =>
+    row({
+      slug: "gentle-morning-wake-up",
+      muxPlaybackId: MUX_PUBLIC_TEST_PLAYBACK_ID,
+      thumbnailUrl: null,
+      chapters: [{ startSec: 402, title: "Cat-Cow", poseSlug: "marjaryasana-bitilasana" }],
+    } as Partial<ClassRecord>);
+
+  it("never returns playback, for free or Plus viewers", () => {
+    assert.equal(classPlayback(placeholder(), "free"), null);
+    assert.equal(classPlayback(placeholder(), "plus"), null);
+    assert.equal(isNotClassFootage(MUX_PUBLIC_TEST_PLAYBACK_ID), true);
+    assert.equal(isNotClassFootage("pb-real"), false);
+  });
+
+  it("withholds the Mux poster and yoga chapters, and says it is not filmed", () => {
+    const s = presentClass(placeholder(), "plus", null, undefined, { fillMissingMuxPoster: true });
+    assert.equal(s.playback, null);
+    assert.equal(s.thumbnailUrl, null);
+    assert.deepEqual(s.chapters, []);
+    assert.equal(s.noApprovedVideo, true);
+  });
+
+  it("rewrites the stale test-clip sentence in stored descriptions only", () => {
+    const legacy = "Easy floor work. Placeholder class: the video is Mux's public test clip until this class is filmed.";
+    const s = presentClass(row({ muxPlaybackId: MUX_PUBLIC_TEST_PLAYBACK_ID, description: legacy }), "free");
+    assert.equal(s.description, "Easy floor work. Placeholder class: no approved class video is available yet.");
+    assert.doesNotMatch(s.description, /Mux/);
+    const own = presentClass(row({ description: "A filmed class with Mux-hosted video." }), "free");
+    assert.equal(own.description, "A filmed class with Mux-hosted video.");
+  });
+
+  // Release blocker, not a guarantee: any other id still plays. Class rows have
+  // no provenance or review fields yet, so this cannot prove rights or safety.
+  it("still plays any other playback id (no review gate exists yet)", () => {
+    const s = presentClass(row({ muxPlaybackId: "pb-real" }), "free");
+    assert.equal(s.noApprovedVideo, false);
+    assert.ok(s.playback);
   });
 });

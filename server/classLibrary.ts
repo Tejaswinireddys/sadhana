@@ -18,6 +18,7 @@ import {
   usesSignedThumbnail,
   type ViewerPlan,
 } from "../shared/classLibrary";
+import { isClassVideoApproved, type ClassVideoApprover } from "../shared/classVideoApprovals";
 import { classThumbnailSigningAvailable, signClassPlayback, signClassThumbnail } from "./muxPlayback";
 import { createRateLimiter } from "./security";
 import { storage as defaultStore, type IStorage } from "./storage";
@@ -39,17 +40,39 @@ async function viewerPlan(store: IStorage, req: Request): Promise<ViewerPlan> {
  * Lists never carry a signer: tokens are minted only for the one class a
  * viewer opens, so signed classes show `playback: null` in every listing.
  */
-async function publishedWithProgress(store: IStorage, ownerId: string, plan: ViewerPlan, signedThumbnails: boolean) {
+async function publishedWithProgress(
+  store: IStorage,
+  ownerId: string,
+  plan: ViewerPlan,
+  signedThumbnails: boolean,
+  approve: ClassVideoApprover,
+) {
   const [rows, progress] = await Promise.all([store.listClasses(), store.getClassProgress(ownerId)]);
   const byClass = new Map(progress.map((row) => [row.classId, row]));
   const published = sortClasses(rows.filter((row) => row.published) as ClassRecord[]);
-  return published.map((row) => ({
-    row,
-    summary: presentClass(row, plan, byClass.get(row.id), undefined, {
+  return published.map((row) => {
+    const summary = presentClass(row, plan, byClass.get(row.id), undefined, {
       signedThumbnails,
       fillMissingMuxPoster: true,
-    }),
-  }));
+    });
+    return { row, summary: approve(row.slug, row.muxPlaybackId) ? summary : withheldVideo(summary) };
+  });
+}
+
+/**
+ * Fail closed: a class whose current video has no human approval
+ * (shared/classVideoApprovals.ts) gets no playback, no poster taken from that
+ * video, and no chapters describing it. The stored row is not changed.
+ */
+function withheldVideo(summary: ReturnType<typeof presentClass>): ReturnType<typeof presentClass> {
+  const fromVideo = !!summary.thumbnailUrl && /image\.mux\.com|^\/api\/classes\//.test(summary.thumbnailUrl);
+  return {
+    ...summary,
+    playback: null,
+    noApprovedVideo: true,
+    chapters: [],
+    thumbnailUrl: fromVideo ? null : summary.thumbnailUrl,
+  };
 }
 
 /** Signs one poster frame: `(playbackId, timeSec) → t token | null`. */
@@ -77,14 +100,17 @@ export function registerClassRoutes(app: Express, deps: {
   signThumbnail?: ClassThumbnailSigner;
   thumbnailSigningAvailable?: () => boolean;
   fetchImage?: typeof fetch;
+  /** Injected for tests; production always uses the reviewed approvals list. */
+  approve?: ClassVideoApprover;
 } = {}) {
+  const approve = deps.approve ?? isClassVideoApproved;
   const store = () => deps.store ?? defaultStore;
   const signer = deps.sign ?? defaultSigner;
   const signThumbnail = deps.signThumbnail ?? ((id, time) => signClassThumbnail(id, time));
   const thumbnailsSignable = deps.thumbnailSigningAvailable ?? classThumbnailSigningAvailable;
   const fetchImage = deps.fetchImage ?? fetch;
   const thumbnails = new Map<string, CachedImage>();
-  const published = (req: Request, plan: ViewerPlan) => publishedWithProgress(store(), req.ownerId, plan, thumbnailsSignable());
+  const published = (req: Request, plan: ViewerPlan) => publishedWithProgress(store(), req.ownerId, plan, thumbnailsSignable(), approve);
 
   /**
    * Fetch (or reuse) one poster from Mux. A token is minted only on a cache
@@ -148,7 +174,8 @@ export function registerClassRoutes(app: Express, deps: {
       if (!found) return privateJson(res, { error: "Class not found" }, 404);
       // The class being opened is the only place tokens are minted, and only
       // for a viewer `classPlayback` has already found entitled.
-      const current = { ...found.summary, playback: classPlayback(found.row, plan, signer) };
+      const approved = approve(found.row.slug, found.row.muxPlaybackId);
+      const current = { ...found.summary, playback: approved ? classPlayback(found.row, plan, signer) : null };
       // "Next class" is a card, not a player: it never needs a playback id,
       // so none is sent — a response stays free of any id it does not need.
       const next = nextClassSuggestion(current, all.map(({ summary }) => summary));
@@ -173,6 +200,8 @@ export function registerClassRoutes(app: Express, deps: {
       if (!slug.success) return privateJson(res, { error: "Class not found" }, 404);
       const row = await store().getClassBySlug(slug.data);
       if (!row || !row.published || !usesSignedThumbnail(row as ClassRecord)) return privateJson(res, { error: "Thumbnail not found" }, 404);
+      // A frame of an unapproved video is still that video.
+      if (!approve(row.slug, row.muxPlaybackId)) return privateJson(res, { error: "Thumbnail not found" }, 404);
       const playbackId = row.muxPlaybackId!.trim();
       const timeSec = typeof row.thumbnailTimeSec === "number" && row.thumbnailTimeSec >= 0 ? row.thumbnailTimeSec : null;
       const pending = relayThumbnail(playbackId, timeSec);

@@ -24,6 +24,31 @@ import {
   getGeneratedPoseVideoStatus,
 } from "./geminiVideo";
 import { isSafeSlug } from "./poseMediaManifest";
+import { LOCAL_VIDEO_MODEL_LABEL as LOCAL_WALKTHROUGH_MODEL } from "./localPoseVideo";
+import type { GeminiPoseVideoStatusResponse } from "@shared/geminiSchemas";
+import { timingSafeEqual } from "node:crypto";
+
+/** True only when `GEMINI_VIDEO_ADMIN_KEY` is set and the header matches it. */
+export function hasVideoOperatorKey(header: string | undefined): boolean {
+  const expected = process.env.GEMINI_VIDEO_ADMIN_KEY;
+  if (!expected || !header) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(header);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * What a visitor may see. A clip from a generative video model has had no
+ * instructor, motion or rights review, so it is reported as not ready; only
+ * the local slide walkthrough is shown. Review lives in
+ * client/src/data/instructorMediaManifest.ts, not here.
+ */
+export function publicPoseVideoStatus(
+  status: GeminiPoseVideoStatusResponse,
+): GeminiPoseVideoStatusResponse {
+  if (!status.ready || status.model === LOCAL_WALKTHROUGH_MODEL) return status;
+  return { ...status, ready: false, videoUrl: null, captionsUrl: null, posterUrl: null, hasNarration: false };
+}
 
 export function registerGeminiRoutes(app: Express) {
   app.get("/api/gemini/status", (_req, res) => {
@@ -129,7 +154,7 @@ export function registerGeminiRoutes(app: Express) {
       return res.status(400).json({ error: "Invalid pose slug" });
     }
     res.setHeader("Cache-Control", "private, no-store");
-    return res.json(getGeneratedPoseVideoStatus(slug));
+    return res.json(publicPoseVideoStatus(getGeneratedPoseVideoStatus(slug)));
   });
 
   app.post("/api/gemini/pose-video", async (req, res) => {
@@ -141,8 +166,13 @@ export function registerGeminiRoutes(app: Express) {
       return res.status(400).json({ error: "Invalid pose slug" });
     }
     try {
-      const result = await generateUnderstandablePoseVideo(parsed.data);
-      return res.json(result);
+      // Paid Google video generation is an operator action, not a visitor one:
+      // an anonymous POST must never spend the configured account's quota or
+      // put an unreviewed synthetic clip on a pose page. Without the operator
+      // key every request gets the free local slide walkthrough instead.
+      const operator = hasVideoOperatorKey(req.get("x-media-admin-key"));
+      const result = await generateUnderstandablePoseVideo(parsed.data, { localOnly: !operator });
+      return res.json(operator ? result : publicPoseVideoStatus(result));
     } catch (e) {
       const err = e as Error & { status?: number };
       return res.status(err.status || 502).json({ error: err.message || "Pose video generation failed" });

@@ -9,9 +9,12 @@ import { muxSigningConfigured } from "./muxPlayback";
  * titles and descriptions say these are placeholders, and nothing here claims
  * an instructor taught them.
  */
-export const MUX_PUBLIC_TEST_PLAYBACK_ID = "EcHgOK9coz5K4rjSwOkoE7Y7O01201YMIC200RI6lNxnhs";
+// Defined in shared so classPlayback can refuse it; re-exported for callers here.
+export { MUX_PUBLIC_TEST_PLAYBACK_ID } from "@shared/classLibrary";
+import { MUX_PUBLIC_TEST_PLAYBACK_ID, PLACEHOLDER_CLASS_NOTE } from "@shared/classLibrary";
 
-const PLACEHOLDER_NOTE = "Placeholder class: the video is Mux's public test clip until this class is filmed.";
+// The same sentence presentClass rewrites legacy rows to.
+const PLACEHOLDER_NOTE = PLACEHOLDER_CLASS_NOTE;
 
 /**
  * Chapter markers for the placeholder cut. Filled in only when a row has

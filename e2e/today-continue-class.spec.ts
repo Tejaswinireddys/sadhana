@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
+import { serveTestOnlyPlayableClass } from "./testOnlyClassFixture";
 
 /**
  * Live bug: a signed-in account watched a class (the class page said
@@ -21,6 +22,7 @@ test("a short watch shows up on Today straight away, for a real signed-in accoun
     localStorage.setItem("sadhana.legalAck", JSON.stringify({ version, acceptedAt: new Date().toISOString() }));
   }, LEGAL_VERSION);
   await page.route(/^https:\/\/([a-z0-9-]+\.)*(mux\.com|litix\.io)\//, (route) => route.abort());
+  await serveTestOnlyPlayableClass(page, SLUG); // test-only: real API is fail-closed
 
   const mail = await (await page.request.get("/api/auth/mail-status")).json();
   test.skip(mail.emailEnabled === true, "signup needs email verification on this server");

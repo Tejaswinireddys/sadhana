@@ -74,25 +74,54 @@ export const AI_TRAINER_LESSONS: Record<string, AiTrainerLesson> = Object.fromEn
   (manifest.lessons as ManifestLesson[]).map((row) => [row.slug, lessonFrom(row)]),
 );
 
+/** Slugs whose v3 files ship in the repo (file checks and generator skips). */
 export const AI_TRAINER_LESSON_SLUGS = Object.keys(AI_TRAINER_LESSONS);
 
+/**
+ * Release hold on the v3 clips. While `held`, no surface may play them —
+ * not while teaching, not as a pose-page lesson, not as a library filter.
+ *
+ * Why: their generator, account, prompt and soundtrack are not recorded, no
+ * instructor reviewed them, and commit 52d42a8 re-encoded the files without
+ * the burned-in "AI-generated demonstration" label. Relabelling outside the
+ * frame does not fix that. Every teaching surface falls back to the pose's
+ * labeled still and the explicit "no movement demonstration" state.
+ *
+ * Lifting the hold is a human decision recorded in
+ * docs/media-provenance-and-rights.md, not a code change made to restore a
+ * feature. See mediaProvenanceLedger.ts (`ai-trainer-v3`).
+ */
+export const AI_TRAINER_RELEASE_HOLD = {
+  held: true,
+  reason:
+    "Unknown provenance, no instructor review, and the in-frame AI disclosure was removed from the files.",
+} as const;
+
+/** Lessons a practitioner may actually be shown. Empty while the hold is on. */
+const TEACHABLE_AI_TRAINER_LESSONS: Record<string, AiTrainerLesson> = AI_TRAINER_RELEASE_HOLD.held
+  ? {}
+  : AI_TRAINER_LESSONS;
+
+/** Slugs a practitioner may be shown. Use this for any UI count or filter. */
+export const TEACHABLE_AI_TRAINER_SLUGS = Object.keys(TEACHABLE_AI_TRAINER_LESSONS);
+
 export function aiTrainerLessonFor(slug: string): AiTrainerLesson | undefined {
-  return AI_TRAINER_LESSONS[slug];
+  return TEACHABLE_AI_TRAINER_LESSONS[slug];
 }
 
 export function hasAiTrainerLesson(slug: string): boolean {
-  return Boolean(AI_TRAINER_LESSONS[slug]);
+  return Boolean(TEACHABLE_AI_TRAINER_LESSONS[slug]);
 }
 
 /** One honest sentence for marketing. Names real coverage; does not invent the rest. */
 export function aiTrainerCoverageLine(): string {
-  const lessons = AI_TRAINER_LESSON_SLUGS.map((slug) => AI_TRAINER_LESSONS[slug]!).filter(Boolean);
+  const lessons = TEACHABLE_AI_TRAINER_SLUGS.map((slug) => AI_TRAINER_LESSONS[slug]!).filter(Boolean);
   if (lessons.length === 0) {
-    return "Illustrated poses with a calm voice. AI trainer video is not in the library yet.";
+    return "Each pose is a labeled still with a synthetic voice. No pose has a filmed or instructor-reviewed trainer video yet.";
   }
   const names = lessons.map((lesson) => lesson.english);
   const list = names.length <= 4 ? names.join(", ") : `${names.length} poses`;
-  return `AI trainer video on ${list}. Every other pose stays a labeled still until its video is ready.`;
+  return `An AI-generated trainer preview, not reviewed by an instructor, on ${list}. Every other pose is a labeled still.`;
 }
 
 /**
