@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 type MarketingPoseImageProps = {
   slug: string;
+  english: string;
   alt?: string;
   className?: string;
   priority?: boolean;
@@ -28,6 +29,7 @@ type MarketingPoseImageProps = {
  */
 export function MarketingPoseImage({
   slug,
+  english,
   alt,
   className,
   priority,
@@ -49,7 +51,7 @@ export function MarketingPoseImage({
   if (mismatch) {
     return (
       <div className={shell} data-testid={`marketing-pose-withheld-${slug}`}>
-        <WithheldPoseImage slug={slug} compact={Boolean(thumb)} className={cn("h-full w-full", radius)} />
+        <WithheldPoseImage slug={slug} english={english} compact={Boolean(thumb)} className={cn("h-full w-full", radius)} />
       </div>
     );
   }

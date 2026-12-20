@@ -98,6 +98,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { asanaBySlug } from "@/data/content";
 import { SAMPLE_PRACTICE } from "@/data/samplePractice";
 import { PoseTrainerStage } from "@/components/PoseTrainerStage";
+import { StudioPoseDemo } from "@/components/StudioPoseDemo";
+import { featuredStudioSlugs } from "@/data/studioPoseDemos";
 import { momentumClass } from "@/lib/poseMomentum";
 import { PoseImage } from "@/components/PoseImage";
 import { PoseTipsSheet, PoseTipsTrigger } from "@/components/PoseTipsSheet";
@@ -431,9 +433,10 @@ export default function GuidedSession() {
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [cueIndex, setCueIndex] = useState(0);
   const [tipsOpen, setTipsOpen] = useState(false);
+  const [lessonOpen, setLessonOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   /** Pause, leave confirmation, and coaching help freeze countdown, voice, and advance. */
-  const clockFrozen = guidedClockFrozen(paused, confirmExit, tipsOpen);
+  const clockFrozen = guidedClockFrozen(paused, confirmExit, tipsOpen || lessonOpen);
   const holdSecondsRef = useRef(0);
   const finishedBreaths = useRef(0);
   const exitTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -1525,7 +1528,7 @@ export default function GuidedSession() {
 
   // Hands-free voice commands (opt-in via Settings / voice prefs).
   useEffect(() => {
-    if (!started || finished || !readVoicePrefs().enabled) return;
+    if (!started || finished || lessonOpen || !readVoicePrefs().enabled) return;
     const apply = (cmd: VoiceCommand) => {
       if (cmd === "pause") setPaused(true);
       else if (cmd === "resume") setPaused(false);
@@ -1546,7 +1549,7 @@ export default function GuidedSession() {
     ctrl.start();
     return () => ctrl.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, finished]);
+  }, [started, finished, lessonOpen]);
 
   const leaveCompletedSession = (path: string) => {
     if (
@@ -1586,6 +1589,15 @@ export default function GuidedSession() {
           <h1 className="font-serif text-3xl font-semibold tracking-tight">Practice</h1>
           <p className="text-muted-foreground">Practice now, follow a program, or learn a pose.</p>
         </header>
+
+        {featuredStudioSlugs.length > 0 && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {featuredStudioSlugs.map((slug) => {
+              const pose = asanaBySlug(slug);
+              return pose && <StudioPoseDemo key={slug} variant="featured" slug={slug} english={pose.english} />;
+            })}
+          </div>
+        )}
 
         {/* ── Practice now ─────────────────────────────────────────────── */}
         <section className="space-y-3" aria-labelledby="hub-now-heading" data-testid="hub-practice-now">
@@ -2355,6 +2367,14 @@ export default function GuidedSession() {
             style={{ minHeight: "11rem", maxHeight: "min(58vh, 560px)" }}
             data-testid="guided-stage-crossfade"
           >
+            {current && featuredStudioSlugs.includes(current.slug) && (
+              <StudioPoseDemo
+                variant="session"
+                slug={current.slug}
+                english={current.english}
+                onSessionOpenChange={setLessonOpen}
+              />
+            )}
             {layersForStage.map((layer, i) => {
               const isTop = i === layersForStage.length - 1;
               const live = isTop && current?.slug === layer.slug;

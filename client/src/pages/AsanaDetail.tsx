@@ -13,10 +13,12 @@ import { StepMotion } from "@/components/StepMotion";
 import { VoicePlayer } from "@/components/VoicePlayer";
 import { PoseExplanation, PoseTeachRail } from "@/components/PoseExplanation";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { StudioPoseDemo } from "@/components/StudioPoseDemo";
 import { AiTrainerLesson } from "@/components/AiTrainerLesson";
 import { GeminiPoseGuide } from "@/components/GeminiPoseGuide";
 import { GeminiPoseVideoCard } from "@/components/GeminiPoseVideoCard";
 import { PoseImage } from "@/components/PoseImage";
+import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { aiTrainerLessonFor } from "@/data/aiTrainerLessons";
 import { ScrollRow } from "@/components/ScrollRow";
 import {
@@ -209,6 +211,8 @@ export default function AsanaDetail() {
     );
   }
 
+  const studioDemo = studioPoseDemos.has(asana.slug);
+  const aiLesson = aiTrainerLessonFor(asana.slug);
   const inToday = !!todays.find((x) => x.slug === asana.slug);
   const variation = asana.variations[level];
   const adaptedSteps = stepsForVariation(asana, level);
@@ -282,24 +286,17 @@ export default function AsanaDetail() {
         <ArrowLeft className="h-4 w-4" /> Poses
       </button>
 
-      {(() => {
-        // Pilot AI lessons sit above the interactive pose guide so testers can
-        // play them without scrolling under the sticky Practice bar first.
-        const aiLesson = aiTrainerLessonFor(asana.slug);
-        if (!aiLesson) return null;
-        return (
-          <div className="pb-3" data-testid="ai-trainer-lesson-slot">
-            <AiTrainerLesson lesson={aiLesson} />
-          </div>
-        );
-      })()}
+      {studioDemo ? (
+        <div className="pb-3">
+          <StudioPoseDemo key={asana.slug} slug={asana.slug} english={asana.english} />
+        </div>
+      ) : aiLesson ? (
+        <div className="pb-3" data-testid="ai-trainer-lesson-slot">
+          <AiTrainerLesson lesson={aiLesson} />
+        </div>
+      ) : null}
 
-      {/*
-        Media slot. Today this is the still reference inside the lesson.
-        A reviewed movement demo mounts in the same slot later; generated
-        crossfade clips stay out of teaching. Distinct from the AI trainer
-        preview above — that clip is labeled pilot content, not reviewed.
-      */}
+      {/* Uploaded previews and the timed lesson share a slot below the standalone tutorial. */}
       <div data-testid="pose-media-slot">
         <PoseExplanation slug={asana.slug} level={level} onTrainingChange={setTraining} hero showRail={false} hideSteps
           idleMedia={(fallback) => <VideoPlayer
@@ -614,7 +611,7 @@ export default function AsanaDetail() {
 
       <GeminiPoseGuide slug={asana.slug} english={asana.english} level={level} />
 
-      <GeminiPoseVideoCard slug={asana.slug} english={asana.english} />
+      {!studioDemo && <GeminiPoseVideoCard slug={asana.slug} english={asana.english} />}
 
       {asana.bestFor.length > 0 && (
         <Card className="border-primary/20 shadow-soft" data-testid="card-best-for">

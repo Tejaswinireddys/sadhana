@@ -66,8 +66,8 @@ export const ISSUE_TRACKER_URL = "https://github.com/Tejaswinireddys/sadhana/iss
 const FORMAT = [
   {
     icon: ImageIcon,
-    title: "AI trainer video",
-    body: `Mountain Pose, Downward-Facing Dog, and Warrior II play a short trainer preview. The other illustrations stay stills, and each shape is described in text for screen readers.`,
+    title: "Illustrated pose guides",
+    body: "Follow step-by-step cues alongside still illustrations, with text descriptions for screen readers.",
   },
   {
     icon: Volume2,
@@ -157,6 +157,7 @@ function FeaturedPoseList({
         <li key={`${p.slug}-${i}`} className="flex items-center gap-3 text-sm">
           <PoseImage
             slug={p.slug}
+            english={p.english}
             alt={p.imageAlt || p.english}
             thumb
             priority
@@ -312,7 +313,7 @@ export default function Landing() {
                     <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">How to</span>
                   </div>
                   <div className="mx-auto w-40 py-2">
-                    <PoseImage slug={firstPose.slug} alt={firstPose.imageAlt || firstPose.english} breath={false} shadow={false} priority />
+                    <PoseImage slug={firstPose.slug} english={firstPose.english} alt={firstPose.imageAlt || firstPose.english} breath={false} shadow={false} priority />
                   </div>
                   <div className="space-y-2 px-4 pb-4">
                     <p className="font-serif text-xl">{firstPose.english}</p>

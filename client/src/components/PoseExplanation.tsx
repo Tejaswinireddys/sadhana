@@ -9,7 +9,7 @@
  *
  * Honors voiceEnabled: with voice off the lesson clock still drives the guide.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,7 @@ import {
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import { unlockAudio } from "@/lib/audioUnlock";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
+import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
 import { cn } from "@/lib/utils";
 import { TeachTopicTabs } from "@/components/TeachTopicTabs";
@@ -183,10 +184,10 @@ export function PoseExplanation({
    * "Start" sits below a long page, and tapping a control focuses it — both of
    * which scroll the demonstration off the top, leaving only the cue and the
    * buttons visible. The browser's focus-scroll happens during the click, so
-   * this runs after the commit and then again on the next two frames to land
+   * this runs before paint and then again on the next two frames to land
    * after it rather than racing it.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (keepInView === 0) return;
     let frame = 0;
     const settle = () => stageRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
@@ -342,6 +343,7 @@ export function PoseExplanation({
   };
 
   const training = started && !completed;
+  const hasStudioDemo = studioPoseDemos.has(asana.slug);
   const activeStepNumber = current?.stepNumber ?? null;
   const firstSide = useMemo(
     () => (lesson ? namedSideIn(lesson.steps) : "right"),
@@ -359,7 +361,10 @@ export function PoseExplanation({
       : 1;
 
   const controls = (
-    <div className="flex flex-wrap items-center gap-2" data-testid="lesson-controls">
+    <div
+      className="flex flex-wrap items-center gap-2 max-sm:gap-1 max-sm:[&>button]:min-w-11 max-sm:[&>button]:px-2"
+      data-testid="lesson-controls"
+    >
       <Button
         variant="outline"
         className="min-h-12 min-w-12"
@@ -376,7 +381,7 @@ export function PoseExplanation({
         aria-label="Replay this step"
         data-testid="lesson-replay"
       >
-        <RotateCcw className="mr-1 h-4 w-4" /> Replay
+        <RotateCcw className="h-4 w-4" /> <span className="max-sm:sr-only">Replay</span>
       </Button>
       <Button
         className="min-h-12 flex-1"
@@ -391,7 +396,7 @@ export function PoseExplanation({
         data-testid={`button-pause-demo-${asana.slug}`}
       >
         {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
-        <span className="ml-2">{playing ? "Pause" : "Resume"}</span>
+        <span className="max-[360px]:sr-only">{playing ? "Pause" : "Resume"}</span>
       </Button>
       <Button
         variant="outline"
@@ -409,7 +414,7 @@ export function PoseExplanation({
         aria-label="Exit training"
         data-testid="lesson-exit"
       >
-        <X className="mr-1 h-4 w-4" /> Exit
+        <X className="h-4 w-4" /> <span className="max-sm:sr-only">Exit</span>
       </Button>
     </div>
   );
@@ -450,7 +455,7 @@ export function PoseExplanation({
           // Landscape phones are short: beginner cues (and the static-reference
           // badge) need room under the picture or the controls drop below the
           // fold — keep the stage under ~11rem in landscape.
-          ? "aspect-[3/4] max-h-[min(38vh,18rem)] landscape:max-h-[min(34vh,11rem)] sm:aspect-video"
+          ? "aspect-[3/4] max-h-[min(34vh,18rem)] landscape:max-h-[min(28vh,11rem)] sm:aspect-video"
           : hero
             ? "h-40 w-full sm:aspect-video sm:h-auto sm:max-h-[min(40vh,20rem)]"
             : "aspect-[3/4] max-h-[min(46vh,26rem)] sm:aspect-video",
@@ -526,13 +531,17 @@ export function PoseExplanation({
             media-availability label sitting on it — behind the header.
           */}
           <div
-            className={cn("flex min-w-0 scroll-mt-20 flex-col gap-3", hero && !training && "gap-1.5")}
+            className={cn(
+              "flex min-w-0 scroll-mt-16 flex-col gap-3",
+              hero && !training && "gap-1.5",
+              training && "[@media(max-height:650px)]:gap-1.5",
+            )}
             ref={stageRef}
           >
             {!training && idleMedia ? idleMedia(stage) : stage}
 
             {training && current ? (
-              <div className="space-y-2" data-testid="lesson-live-cue">
+              <div className="space-y-2 [@media(max-height:650px)]:space-y-1 [@media(max-height:650px)]:order-1" data-testid="lesson-live-cue">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span data-testid="lesson-phase">
                     {phaseLabelFor(current.phase)}
@@ -546,7 +555,7 @@ export function PoseExplanation({
                     {formatLessonClock(remaining)} left
                   </span>
                 </div>
-                <p className="text-base font-medium leading-relaxed" data-testid="lesson-cue">
+                <p className="text-base font-medium leading-relaxed [@media(max-height:650px)]:text-sm" data-testid="lesson-cue">
                   {current.cue}
                 </p>
                 {current.breathCue ? (
@@ -567,21 +576,21 @@ export function PoseExplanation({
             {lesson.demo.kind !== "movement" && !hasAiTrainerLesson(asana.slug) ? (
               <p
                 className={cn(
-                  "rounded-lg bg-muted/50 text-xs text-muted-foreground",
+                  "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",
                   hero ? "p-1.5 leading-tight" : "p-2.5",
                 )}
                 data-testid="lesson-media-disclosure"
               >
-                No reviewed movement demonstration exists for {asana.english} yet, so this lesson
-                shows a still reference beside the written cues. It does not show the movement into
-                or out of the pose.
+                {hasStudioDemo
+                  ? "The timed lesson uses an illustration and step-by-step cues. The studio demo plays separately."
+                  : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
               </p>
             ) : null}
 
             {lesson.variationVisualMismatch ? (
               <p
                 className={cn(
-                  "rounded-lg bg-muted/50 text-xs text-muted-foreground",
+                  "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",
                   hero ? "p-1.5 leading-tight" : "p-2.5",
                 )}
                 data-testid="lesson-variation-mismatch"
@@ -607,7 +616,8 @@ export function PoseExplanation({
               hero ? "min-h-11 py-2.5" : "min-h-12 py-6",
             )}
           >
-            <Play className="h-5 w-5 fill-current" /> Start pose lesson
+            <Play className="h-5 w-5 fill-current" />
+            {hasStudioDemo ? "Start timed lesson" : "Start pose lesson"}
           </Button>
         ) : completed ? (
           <div

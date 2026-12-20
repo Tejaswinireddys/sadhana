@@ -4,21 +4,24 @@
  * it rather than showing a picture of a different one — and never invents a
  * replacement photo.
  */
-import { asanaBySlug } from "@/data/content";
+import { peekCatalog } from "@/lib/catalogRegistry";
 import { poseImageMismatch, withheldImageLabel } from "@/data/poseImageAccuracy";
 import { cn } from "@/lib/utils";
 
 export function WithheldPoseImage({
   slug,
+  english: providedName,
   compact = false,
   className,
 }: {
   slug: string;
+  /** Public pages have a snapshot and do not load the full pose catalog. */
+  english?: string;
   /** Thumbnail size: icon only, the description lives in the accessible label. */
   compact?: boolean;
   className?: string;
 }) {
-  const english = asanaBySlug(slug)?.english ?? slug;
+  const english = providedName ?? peekCatalog()?.asanaBySlug(slug)?.english ?? slug;
   const m = poseImageMismatch(slug);
   const label = withheldImageLabel(slug, english);
   const initials = english

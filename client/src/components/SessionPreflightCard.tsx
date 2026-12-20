@@ -11,6 +11,8 @@ import { Fragment } from "react";
 import { countOf } from "@/lib/plural";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StudioPoseDemo } from "@/components/StudioPoseDemo";
+import { featuredStudioSlugs } from "@/data/studioPoseDemos";
 import { PoseImage } from "@/components/PoseImage";
 import { STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
 import { formatHoldLabel } from "@/lib/formatDuration";
@@ -50,6 +52,11 @@ export function SessionPreflightCard({
         </p>
         <p className="text-xs text-muted-foreground">{preflight.intensity.reason}</p>
       </div>
+
+      {featuredStudioSlugs.map((slug) => {
+        const pose = poses.find((item) => item.slug === slug);
+        return pose && <StudioPoseDemo key={slug} variant="featured" slug={slug} english={pose.english} />;
+      })}
 
       {fit && !fit.fits && fit.explanation && (
         <p
@@ -149,7 +156,8 @@ export function SessionPreflightCard({
                 className="h-10 w-10 shrink-0 bg-transparent"
                 sizes="40px"
               />
-              <span className="min-w-0 flex-1 truncate text-sm">{p.english}</span>
+              <span className="min-w-0 flex-1 text-sm">{p.english}</span>
+              <StudioPoseDemo variant="compact" slug={p.slug} english={p.english} />
               <span className="shrink-0 text-xs text-muted-foreground">
                 {formatHoldLabel(p.holdSeconds, p.sides)}
               </span>

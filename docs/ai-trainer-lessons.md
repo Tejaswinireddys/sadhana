@@ -1,14 +1,10 @@
 # AI trainer lessons
 
-Three catalog poses ship a pilot trainer video: Mountain Pose (`tadasana`),
-Warrior II (`virabhadrasana-ii`), and Downward-Facing Dog
-(`adho-mukha-svanasana`). The other poses — and any class moment whose pose
-is not one of these — show that pose's own labelled still. Nothing in the
-app may claim a video that is not in the manifest.
-
-These clips are **not** reviewed movement demonstrations. They stay out of
-`REVIEWED_MOVEMENT_DEMOS` and `instructorMediaManifest`. The player labels
-them "AI trainer preview".
+The v3 pilots for Mountain Pose, Warrior II and Downward-Facing Dog are
+[on release hold](media-provenance-and-rights.md). The files remain on disk.
+`AI_TRAINER_RELEASE_HOLD` keeps them out of the library filters, pose pages,
+guided sessions and class cues. The [studio previews](studio-lessons.md)
+use separate files for local review and do not change the v3 hold.
 
 ## What the files actually are
 
@@ -76,10 +72,5 @@ one you need, per slug:
    period in timestamps (`00:00:01.000`), not a comma.
 4. **Poster**: one JPEG of a representative frame, same pixel size as the
    video.
-5. **Drop the three files in and add the manifest row.** That is the only
-   repo change.
-
-Until that media exists, guided practice, pose pages, and class moments for
-that slug stay on the labelled still. The class player
-(`client/src/lib/classPoseCues.ts`) will swap in the trainer automatically
-when the pose on screen has a lesson.
+5. Log the source and complete the [instructor review and rights checks](media-provenance-and-rights.md)
+   before release. A manifest row alone cannot enable playback.

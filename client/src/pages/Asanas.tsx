@@ -16,6 +16,7 @@ import {
   libraryFamilyChipCounts,
   matchesAudience,
 } from "@/lib/asanaLibraryFilters";
+import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { hasAiTrainerLesson, TEACHABLE_AI_TRAINER_SLUGS } from "@/data/aiTrainerLessons";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useProgressiveList } from "@/hooks/useProgressiveList";
@@ -32,19 +33,12 @@ import {
 } from "@/components/ui/collapsible";
 import { readUrlParam } from "@/lib/hashQuery";
 
-/** Shareable library filter: `/asanas?ai=1` shows only AI-trainer poses. */
-function readAiVideoFilter(): boolean {
-  const raw = (readUrlParam("ai") || "").toLowerCase();
-  return raw === "1" || raw === "true" || raw === "yes";
-}
+type VideoFilter = "ai" | "studio" | null;
 
-function writeAiVideoFilter(on: boolean) {
-  if (typeof window === "undefined") return;
-  const url = new URL(window.location.href);
-  if (on) url.searchParams.set("ai", "1");
-  else url.searchParams.delete("ai");
-  const next = `${url.pathname}${url.search}${url.hash}`;
-  window.history.replaceState(window.history.state, "", next);
+function readVideoFilter(): VideoFilter {
+  if (studioPoseDemos.size && readUrlParam("studio") === "1") return "studio";
+  const raw = (readUrlParam("ai") || "").toLowerCase();
+  return TEACHABLE_AI_TRAINER_SLUGS.length && ["1", "true", "yes"].includes(raw) ? "ai" : null;
 }
 
 const LEVELS = ["All", "Beginner", "Intermediate", "Advanced"] as const;
@@ -76,12 +70,13 @@ export default function Asanas() {
   const [time, setTime] = useState<TimeFilter>("Any time");
   const [prop, setProp] = useState<PropFilter>("Any props");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [aiVideoOnly, setAiVideoOnly] = useState(() => readAiVideoFilter());
+  const [videoFilter, setVideoFilter] = useState(readVideoFilter);
+  const aiVideoOnly = videoFilter === "ai";
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Keep the chip in sync when the practitioner lands with ?ai=1 or edits the bar.
+  // Keep the chip in sync when the practitioner opens a shared video filter.
   useEffect(() => {
-    setAiVideoOnly(readAiVideoFilter());
+    setVideoFilter(readVideoFilter());
   }, [location]);
 
   const { data: favorites = [] } = useQuery<FavoriteAsana[]>({
@@ -139,12 +134,12 @@ export default function Asanas() {
       if (prop === "Needs strap" && !usesProp(a, "strap")) return false;
       if (prop === "Needs wall" && !usesProp(a, "wall")) return false;
       if (favoritesOnly && !favSet.has(a.slug)) return false;
-      // A remembered filter must not empty the library while no clip is teachable.
-      if (aiVideoOnly && TEACHABLE_AI_TRAINER_SLUGS.length > 0 && !hasAiTrainerLesson(a.slug)) return false;
+      if (videoFilter === "studio" && !studioPoseDemos.has(a.slug)) return false;
+      if (videoFilter === "ai" && !hasAiTrainerLesson(a.slug)) return false;
       if (!matchesAudience(a, audience)) return false;
       return true;
     });
-  }, [category, level, time, prop, favoritesOnly, aiVideoOnly, favSet, audience]);
+  }, [category, level, time, prop, favoritesOnly, videoFilter, favSet, audience]);
 
   const { visible, hasMore, loadMore, visibleCount, total } = useProgressiveList(list, 24);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -168,24 +163,25 @@ export default function Asanas() {
     setTime("Any time");
     setProp("Any props");
     setFavoritesOnly(false);
-    setAiVideoOnly(false);
-    writeAiVideoFilter(false);
+    changeVideoFilter(null);
     setAudience(DEFAULT_AUDIENCE_FILTER);
   };
 
-  const toggleAiVideoOnly = () => {
-    setAiVideoOnly((prev) => {
-      const next = !prev;
-      writeAiVideoFilter(next);
-      return next;
-    });
+  const changeVideoFilter = (next: VideoFilter) => {
+    setVideoFilter(next);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("ai");
+    url.searchParams.delete("studio");
+    if (next === "ai") url.searchParams.set("ai", "1");
+    if (next === "studio") url.searchParams.set("studio", "1");
+    window.history.replaceState(window.history.state, "", url);
   };
 
   const activeFilterCount = [
     audience !== "All",
     time !== "Any time",
     prop !== "Any props",
-    aiVideoOnly,
+    videoFilter,
   ].filter(Boolean).length;
 
   const FilterRow = ({
@@ -315,21 +311,37 @@ export default function Asanas() {
               </span>
             )}
           </Button>
+          {studioPoseDemos.size > 0 && (
+            <Button
+              type="button"
+              variant={videoFilter === "studio" ? "default" : "outline"}
+              onClick={() => changeVideoFilter(videoFilter === "studio" ? null : "studio")}
+              className="min-h-11 gap-1.5"
+              aria-pressed={videoFilter === "studio"}
+              data-testid="filter-studio-video"
+            >
+              <Clapperboard className="h-4 w-4" />
+              Studio lessons
+              <span className="ml-1 rounded-full bg-background/30 px-1.5 text-xs tabular-nums">
+                {studioPoseDemos.size}
+              </span>
+            </Button>
+          )}
           {TEACHABLE_AI_TRAINER_SLUGS.length > 0 && (
-          <Button
-            type="button"
-            variant={aiVideoOnly ? "default" : "outline"}
-            onClick={toggleAiVideoOnly}
-            className="min-h-[44px] cursor-pointer gap-1.5 transition-colors duration-200"
-            aria-pressed={aiVideoOnly}
-            data-testid="filter-ai-video"
-          >
-            <Clapperboard className="h-4 w-4" />
-            With AI video
-            <span className="ml-1 rounded-full bg-background/30 px-1.5 text-xs tabular-nums">
-              {TEACHABLE_AI_TRAINER_SLUGS.length}
-            </span>
-          </Button>
+            <Button
+              type="button"
+              variant={aiVideoOnly ? "default" : "outline"}
+              onClick={() => changeVideoFilter(aiVideoOnly ? null : "ai")}
+              className="min-h-[44px] cursor-pointer gap-1.5 transition-colors duration-200"
+              aria-pressed={aiVideoOnly}
+              data-testid="filter-ai-video"
+            >
+              <Clapperboard className="h-4 w-4" />
+              With AI video
+              <span className="ml-1 rounded-full bg-background/30 px-1.5 text-xs tabular-nums">
+                {TEACHABLE_AI_TRAINER_SLUGS.length}
+              </span>
+            </Button>
           )}
           <Badge variant="secondary" className="tabular-nums" data-testid="chip-pose-count">
             {list.length === ASANAS.length
@@ -421,7 +433,7 @@ export default function Asanas() {
             const isFav = favSet.has(a.slug);
             // content-visibility:auto skipped painting the last in-view card
             // (Downward-Facing Dog on the AI grid) and left its gray skeleton.
-            const aboveFold = aiVideoOnly || cardIndex < 6;
+            const aboveFold = !!videoFilter || cardIndex < 6;
             return (
               <Card
                 key={a.slug}
@@ -456,6 +468,15 @@ export default function Asanas() {
                         priority={aboveFold}
                         testId={`asana-thumb-${a.slug}`}
                       />
+                      {studioPoseDemos.has(a.slug) && (
+                        <Badge
+                          className="absolute left-3 top-3 z-[2] gap-1 bg-background/90 text-foreground shadow-soft backdrop-blur"
+                          data-testid={`badge-studio-video-${a.slug}`}
+                        >
+                          <Clapperboard className="h-3.5 w-3.5" aria-hidden />
+                          Studio lesson
+                        </Badge>
+                      )}
                       {hasAiTrainerLesson(a.slug) && (
                         <Badge
                           className="absolute left-3 top-3 z-[2] gap-1 bg-background/90 text-foreground shadow-soft backdrop-blur"

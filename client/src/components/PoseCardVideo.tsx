@@ -15,6 +15,7 @@ import { PoseImage } from "@/components/PoseImage";
 import { attachHls, type HlsAttachHandle } from "@/lib/hlsAttach";
 import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
 import { asanaBySlug } from "@/data/content";
+import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +50,8 @@ export function PoseCardVideo({
   const reduceMotion = useMemo(() => prefersReducedMotion(), []);
   const { data: manifest } = usePoseMedia(slug);
   const media = useMemo(() => manifestToVideoSources(slug, manifest), [slug, manifest]);
-  const showVideo = !!media && hover && !failed && !reduceMotion;
+  // The studio tutorial opens on the pose page. Never preview a different clip here.
+  const showVideo = !!media && hover && !failed && !reduceMotion && !studioPoseDemos.has(slug);
   const resolvedAlt = asanaBySlug(slug)?.imageAlt || alt;
 
   useEffect(() => {
