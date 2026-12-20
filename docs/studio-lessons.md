@@ -1,16 +1,15 @@
-# Studio lessons for local review
+# Standalone pose video previews
 
-Run `npm run dev` to preview these exports. Only the development server serves
-`media/videos/studio/`. Production builds omit the videos and their controls.
-Keep the [release checks](media-provenance-and-rights.md) in place until
-instructor and distribution rights reviews are complete.
+Visitors can open `/asanas?studio=1` from Welcome, Home or Practice and
+select Mountain, Tree, Warrior I, Warrior II or Triangle. Each player
+identifies the synthetic instructor and AI narration and discloses that
+the video has had no instructor review.
 
-The first batch covers Mountain, Tree, Warrior I, Warrior II and Triangle.
-Open `/asanas?studio=1` and select a pose, or choose **Demo** in the
-practice preview. Each lesson plays on demand in a native video player.
-The app serves the MP4, JPEG poster and English WebVTT file from its own
-`/videos/studio/` directory. The user can pause, scrub, replay or turn off
-captions. There is no video provider account or AI service at playback time.
+Development and production serve the files listed in
+`shared/studioPreviews.ts` from `media/videos/studio/` at `/videos/studio/`.
+The media stays outside the client bundle. The server allows range requests
+for seeking and returns JSON 404 for unlisted versions. No video provider
+account or AI service is involved in playback.
 
 Mountain and Tree are available directly on the practice hub. Both use
 the same generated instructor. Tree also uses a 3D rig for the legs.
@@ -68,9 +67,9 @@ The working files are local to `.qa/tree/` and `.qa/motion/`.
 
 The two `vrksasana-v2` MP4s are 1920 × 1080 and 720 × 1280 at 24 fps.
 Both have embedded breath countdowns and share an English WebVTT track.
-Like Mountain, this is an unreviewed standalone video. The practice timer
-and narration pause while the video is open. The source notes do not
-establish legal clearance.
+Like Mountain, this is an unreviewed standalone preview. The player is
+available before practice begins and is absent during timed teaching.
+The source notes do not establish legal clearance.
 
 ## Sources for version 1
 

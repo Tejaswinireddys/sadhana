@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
-import { studioPoseDrafts as studioPoseDemos } from "../client/src/data/studioPoseDrafts";
+import { studioPoseDemos } from "../shared/studioPreviews";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((version) => {
@@ -18,11 +18,19 @@ test("the studio filter shows only tutorials and replaces the AI filter", async 
   await expect(page.getByTestId("filter-studio-video")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-testid^="card-asana-"]')).toHaveCount(studioPoseDemos.size);
   for (const slug of studioPoseDemos.keys()) {
-    await expect(page.getByTestId(`badge-studio-video-${slug}`)).toBeVisible();
-    const thumb = page.getByTestId(`asana-thumb-${slug}`);
-    await thumb.hover();
-    await expect(thumb).toHaveAttribute("data-media", "illustration");
+    const preview = page.getByTestId(`studio-demo-${slug}`);
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText("Unreviewed preview");
+    await expect(preview.locator("img")).toHaveAttribute("src", studioPoseDemos.get(slug)!.poster);
   }
+  await page.getByTestId("studio-demo-trikonasana").click();
+  await expect(page.getByTestId("studio-demo-player")).toHaveAttribute("src", studioPoseDemos.get("trikonasana")!.mp4);
+});
+
+test("Practice links directly to the preview gallery", async ({ page }) => {
+  await page.goto("/guided");
+  await page.getByTestId("hub-all-previews").click();
+  await expect(page.getByTestId("studio-demo-tadasana")).toBeVisible();
 });
 
 for (const [slug, demo] of studioPoseDemos) {
@@ -72,6 +80,8 @@ for (const [slug, demo] of studioPoseDemos) {
     await expect(player).toHaveCount(0);
     await page.getByTestId(`button-watch-demo-${slug}`).click();
     await expect(page.getByTestId("lesson-live-cue")).toBeVisible();
+    await expect(watch).toHaveCount(0);
+    await expect(player).toHaveCount(0);
     await expect(page.getByTestId("pose-lesson-static-reference")).toHaveAttribute("src", new RegExp(slug));
   });
 }
@@ -163,27 +173,14 @@ test("a practice preview can play a tutorial without starting the session", asyn
   await expect(page.getByTestId("button-begin-guided")).toBeVisible();
 });
 
-test("Mountain Pose video freezes guided practice and preserves the pause setting", async ({ page }) => {
+test("timed guided practice offers no studio preview", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/asanas/tadasana");
   await page.getByTestId("button-practice-now-sticky").click();
   await page.getByTestId("premood-skip").click();
   await page.getByTestId("button-begin-guided").click();
   const practice = page.getByTestId("guided-session");
-  const watch = practice.getByTestId("studio-demo-tadasana");
-  const player = page.getByTestId("studio-demo-player");
-  await expect(watch).toBeInViewport();
-  for (const paused of [false, true]) {
-    if (paused) await page.getByTestId("button-pause-guided").click();
-    await watch.click();
-    await expect(practice).toHaveAttribute("data-clock-frozen", "true");
-    const timer = page.getByTestId("guided-countdown");
-    const before = await timer.innerText();
-    await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(1);
-    await expect(page.getByTestId("guided-audio")).toHaveJSProperty("paused", true);
-    expect(await timer.innerText()).toBe(before);
-    await page.keyboard.press("Escape");
-    await expect(player).toHaveCount(0);
-    await expect(practice).toHaveAttribute("data-clock-frozen", String(paused));
-  }
+  await expect(practice).toBeVisible();
+  await expect(page.getByTestId("studio-demo-tadasana")).toHaveCount(0);
+  await expect(page.locator('video[src*="/videos/studio/"]')).toHaveCount(0);
 });

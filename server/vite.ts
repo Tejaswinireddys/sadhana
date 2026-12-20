@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import type { Express } from "express";
 import { createServer as createViteServer, createLogger } from "vite";
 import type { Server } from "node:http";
 import viteConfig from "../vite.config";
@@ -58,8 +58,6 @@ export async function setupVite(server: Server, app: Express) {
 
   // Serve /audio before Vite so missing narrations are JSON 404, not HTML.
   mountStaticMedia(app);
-  // Keep unreviewed studio exports outside the production public directory.
-  app.use("/videos/studio", express.static(path.resolve(import.meta.dirname, "../media/videos/studio")));
 
   app.get(["/", "/welcome"], async (req, res, next) => {
     try {

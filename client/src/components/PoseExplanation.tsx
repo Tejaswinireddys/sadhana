@@ -582,7 +582,7 @@ export function PoseExplanation({
                 data-testid="lesson-media-disclosure"
               >
                 {hasStudioDemo
-                  ? "The timed lesson uses an illustration and step-by-step cues. The studio demo plays separately."
+                  ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
                   : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
               </p>
             ) : null}

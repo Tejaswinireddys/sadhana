@@ -11,6 +11,7 @@ import express, { type Express } from "express";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { studioPoseDemos } from "../shared/studioPreviews";
 import { sendJson404 } from "./json404";
 
 function moduleDir(): string {
@@ -64,6 +65,13 @@ export function mountStaticMedia(app: Express) {
     index: false,
     maxAge: "7d",
   };
+
+  // Serve only the selected previews, even if a renderer leaves other drafts in this folder.
+  const previews = [...studioPoseDemos.values()].flatMap((demo) => [
+    demo.mp4, demo.poster, demo.captions, ...Object.values(demo.portrait ?? {}),
+  ]);
+  app.get(previews, express.static(resolve(process.cwd(), "media"), staticOpts));
+  app.use("/videos/studio", (_req, res) => sendJson404(res, "Preview not found"));
 
   // Runtime neural TTS cache (before the catch-all JSON 404).
   app.use("/audio/tts", express.static(ttsCacheDir(), staticOpts));

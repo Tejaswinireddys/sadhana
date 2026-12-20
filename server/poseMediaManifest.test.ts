@@ -4,6 +4,7 @@ import express from "express";
 import type { Server } from "node:http";
 import { buildPoseMediaManifest, isSafeSlug } from "./poseMediaManifest";
 import { mountStaticMedia } from "./mountStaticMedia";
+import { studioPoseDemos } from "../shared/studioPreviews";
 import { sendJson404 } from "./json404";
 
 async function withServer(
@@ -55,6 +56,23 @@ describe("pose media manifest", () => {
 });
 
 describe("static media + API 404 JSON", () => {
+  it("serves preview videos, captions and posters with byte ranges, excluding old drafts", async () => {
+    await withServer(mountStaticMedia, async (base) => {
+      for (const demo of studioPoseDemos.values()) {
+        for (const url of [demo.mp4, demo.captions, demo.poster, ...Object.values(demo.portrait ?? {})]) {
+          const res = await fetch(base + url, { headers: { Range: "bytes=0-15" } });
+          assert.equal(res.status, 206, url);
+          const type = url.endsWith(".mp4") ? "video/mp4" : url.endsWith(".vtt") ? "text/vtt" : "image/jpeg";
+          assert.ok(res.headers.get("content-type")?.startsWith(type), url);
+          assert.equal((await res.arrayBuffer()).byteLength, 16);
+        }
+      }
+      const missing = await fetch(base + "/videos/studio/tadasana-v1.mp4");
+      assert.equal(missing.status, 404);
+      assert.match(missing.headers.get("content-type") ?? "", /json/);
+    });
+  });
+
   it("missing /audio file returns JSON 404", async () => {
     await withServer(
       (app) => {

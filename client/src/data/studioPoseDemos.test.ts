@@ -4,12 +4,11 @@ import { test } from "node:test";
 import { hasAiTrainerLesson } from "./aiTrainerLessons";
 import { hasMovementDemo } from "./poseDemoAvailability";
 import { asanaBySlug } from "./content";
-import { studioPoseDrafts as studioPoseDemos } from "./studioPoseDrafts";
-import { studioPoseDemos as available, featuredStudioSlugs } from "./studioPoseDemos";
+import { studioPoseDemos, featuredStudioSlugs } from "./studioPoseDemos";
 
-test("unreviewed studio exports stay out of production and the public directory", () => {
-  assert.equal(available.size, 0);
-  assert.deepEqual(featuredStudioSlugs, []);
+test("only the selected standalone previews are available outside the public bundle", () => {
+  assert.equal(studioPoseDemos.size, 5);
+  assert.deepEqual(featuredStudioSlugs, ["tadasana", "vrksasana"]);
   assert.equal(existsSync("client/public/videos/studio"), false);
 });
 

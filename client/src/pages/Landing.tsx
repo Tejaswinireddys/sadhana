@@ -299,6 +299,9 @@ export default function Landing() {
                   </Link>
                 </Button>
               </div>
+              <Link href="/asanas?studio=1" className="inline-flex min-h-11 items-center gap-2 font-medium text-primary hover:underline" data-testid="landing-pose-previews">
+                <Play className="h-4 w-4" aria-hidden /> Watch pose video previews
+              </Link>
               <SessionSpec preflight={samplePreflight} testId="landing-sample-spec" className="text-sm" />
               <p className="text-sm text-muted-foreground">
                 "Find my practice" is five short questions, then a session built from your answers.

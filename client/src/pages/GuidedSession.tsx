@@ -433,10 +433,9 @@ export default function GuidedSession() {
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [cueIndex, setCueIndex] = useState(0);
   const [tipsOpen, setTipsOpen] = useState(false);
-  const [lessonOpen, setLessonOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   /** Pause, leave confirmation, and coaching help freeze countdown, voice, and advance. */
-  const clockFrozen = guidedClockFrozen(paused, confirmExit, tipsOpen || lessonOpen);
+  const clockFrozen = guidedClockFrozen(paused, confirmExit, tipsOpen);
   const holdSecondsRef = useRef(0);
   const finishedBreaths = useRef(0);
   const exitTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -1528,7 +1527,7 @@ export default function GuidedSession() {
 
   // Hands-free voice commands (opt-in via Settings / voice prefs).
   useEffect(() => {
-    if (!started || finished || lessonOpen || !readVoicePrefs().enabled) return;
+    if (!started || finished || !readVoicePrefs().enabled) return;
     const apply = (cmd: VoiceCommand) => {
       if (cmd === "pause") setPaused(true);
       else if (cmd === "resume") setPaused(false);
@@ -1549,7 +1548,7 @@ export default function GuidedSession() {
     ctrl.start();
     return () => ctrl.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, finished, lessonOpen]);
+  }, [started, finished]);
 
   const leaveCompletedSession = (path: string) => {
     if (
@@ -1591,12 +1590,20 @@ export default function GuidedSession() {
         </header>
 
         {featuredStudioSlugs.length > 0 && (
-          <div className="grid gap-3 md:grid-cols-2">
-            {featuredStudioSlugs.map((slug) => {
-              const pose = asanaBySlug(slug);
-              return pose && <StudioPoseDemo key={slug} variant="featured" slug={slug} english={pose.english} />;
-            })}
-          </div>
+          <section className="space-y-2" aria-labelledby="hub-previews">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h2 id="hub-previews" className="font-serif text-2xl">Pose video previews</h2>
+              <Link href="/asanas?studio=1" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" data-testid="hub-all-previews">
+                View all previews
+              </Link>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {featuredStudioSlugs.map((slug) => {
+                const pose = asanaBySlug(slug);
+                return pose && <StudioPoseDemo key={slug} variant="featured" slug={slug} english={pose.english} />;
+              })}
+            </div>
+          </section>
         )}
 
         {/* ── Practice now ─────────────────────────────────────────────── */}
@@ -2367,14 +2374,6 @@ export default function GuidedSession() {
             style={{ minHeight: "11rem", maxHeight: "min(58vh, 560px)" }}
             data-testid="guided-stage-crossfade"
           >
-            {current && featuredStudioSlugs.includes(current.slug) && (
-              <StudioPoseDemo
-                variant="session"
-                slug={current.slug}
-                english={current.english}
-                onSessionOpenChange={setLessonOpen}
-              />
-            )}
             {layersForStage.map((layer, i) => {
               const isTop = i === layersForStage.length - 1;
               const live = isTop && current?.slug === layer.slug;

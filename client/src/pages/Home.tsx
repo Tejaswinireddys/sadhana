@@ -1145,6 +1145,10 @@ export default function Home() {
             Challenges
           </Link>{" "}
           ·{" "}
+          <Link href="/asanas?studio=1" className="text-primary hover:underline" data-testid="home-discover-previews">
+            Pose video previews
+          </Link>{" "}
+          ·{" "}
           <Link href="/builder" className="text-primary hover:underline" data-testid="home-discover-builder">
             Build a sequence
           </Link>

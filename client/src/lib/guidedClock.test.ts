@@ -63,9 +63,9 @@ describe("leave-dialog freeze", () => {
 });
 
 describe("GuidedSession wiring", () => {
-  it("freezes the master tick, narration, and pose video for exit, tips and studio lessons", () => {
+  it("freezes the master tick, narration, and pose video while the leave dialog is open", () => {
     const src = readFileSync(resolve("client/src/pages/GuidedSession.tsx"), "utf8");
-    assert.match(src, /guidedClockFrozen\(paused,\s*confirmExit,\s*tipsOpen\s*\|\|\s*lessonOpen\)/);
+    assert.match(src, /guidedClockFrozen\(paused,\s*confirmExit,\s*tipsOpen\)/);
     assert.match(src, /if \(!started \|\| clockFrozen \|\| finished\) return/);
     assert.match(src, /if \(clockFrozen\) \{/);
     assert.match(src, /speechPlayerRef\.current\?\.setPaused\(clockFrozen\)/);

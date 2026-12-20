@@ -8,12 +8,10 @@ import { formatClock, formatDuration } from "@/lib/formatDuration";
 import { claimPageMedia } from "@/lib/pageMedia";
 
 /** Opening the dialog starts a separate viewing session. Closing it unloads the local MP4. */
-export function StudioPoseDemo({ slug, english, variant = "card", onSessionOpenChange }: {
+export function StudioPoseDemo({ slug, english, variant = "card" }: {
   slug: string;
   english: string;
-  variant?: "card" | "compact" | "featured" | "session";
-  /** Guided practice pauses and restores its own speech, media and timer together. */
-  onSessionOpenChange?: (open: boolean) => void;
+  variant?: "card" | "compact" | "featured";
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [failed, setFailed] = useState(false);
@@ -23,20 +21,15 @@ export function StudioPoseDemo({ slug, english, variant = "card", onSessionOpenC
   const { mp4, captions, poster, seconds, instructor } = demo;
   const film = portrait && demo.portrait ? demo.portrait : { mp4, poster };
   const owner = `studio-demo:${slug}`;
-  const title = `${english} · Sadhana studio lesson`;
-  const claimPlayback = () => {
-    // claimPageMedia cancels speech synthesis, which would lose the paused cue.
-    if (!onSessionOpenChange) claimPageMedia(owner);
-  };
+  const title = `${english} · unreviewed video preview`;
+  const claimPlayback = () => claimPageMedia(owner);
   const triggerClasses = {
     compact: "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1 text-sm font-medium text-primary hover:underline",
     featured: "group flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-soft hover:border-primary/50 sm:gap-5",
-    session: "absolute right-1 top-1 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium text-primary shadow-soft hover:bg-accent",
     card: "group mx-auto block w-full max-w-3xl overflow-hidden rounded-2xl border bg-card text-left shadow-soft focus-visible:ring-2 focus-visible:ring-ring",
   };
   return (
     <Dialog onOpenChange={(open) => {
-      onSessionOpenChange?.(open);
       if (open) {
         setFailed(false);
         // Choose once so rotating the device won't restart a lesson.
@@ -52,7 +45,7 @@ export function StudioPoseDemo({ slug, english, variant = "card", onSessionOpenC
         {variant === "featured" ? (
           <>
             <img src={poster} alt="" width={1920} height={1080}
-              className="h-20 w-16 shrink-0 rounded-xl object-cover object-left sm:h-24 sm:w-[4.8rem]" />
+              className="h-20 w-16 shrink-0 rounded-xl object-cover object-[24%_center] sm:h-24 sm:w-[4.8rem]" />
             <span className="flex-1">
               <span className="block font-serif text-lg font-semibold leading-tight sm:text-xl">Watch {english}</span>
               <span className="mt-1 block text-sm text-muted-foreground">
@@ -63,10 +56,8 @@ export function StudioPoseDemo({ slug, english, variant = "card", onSessionOpenC
               <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden />
             </span>
           </>
-        ) : variant === "session" ? (
-          <><Play className="h-4 w-4 fill-current" aria-hidden /> Video · {formatDuration(seconds)}</>
         ) : variant === "compact" ? (
-          <><Play className="h-4 w-4 fill-current" aria-hidden /> Demo</>
+          <><Play className="h-4 w-4 fill-current" aria-hidden /> Preview</>
         ) : (
           <>
             <span className="relative block aspect-video w-full bg-muted">
@@ -105,7 +96,7 @@ export function StudioPoseDemo({ slug, english, variant = "card", onSessionOpenC
           {english}
         </DialogTitle>
         <DialogDescription className="pr-12">
-          {instructor} · AI narration · {formatDuration(seconds)} · No instructor review yet
+          {instructor} · AI narration · {formatDuration(seconds)} · Video preview · No instructor review yet
         </DialogDescription>
         <video
           aria-label={title}

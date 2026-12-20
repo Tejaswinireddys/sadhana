@@ -14,13 +14,14 @@ Machine-readable versions, pinned by tests:
 - `client/src/data/instructorMediaManifest.ts`: the publish gate for anything
   shown as a movement demonstration
 
-## Local studio previews
+## Standalone studio previews
 
 The [five studio lessons](studio-lessons.md) are separate from the Gemini
 drafts and the earlier AI trainer v3 files. These locally rendered exports
-are versioned under `media/videos/studio/` for development review only.
-The production build excludes them. Instructor review and distribution
-rights clearance remain open for all five.
+are versioned under `media/videos/studio/`. The owner requested public access
+to these five labeled previews outside timed instruction. Instructor review
+and distribution rights clearance remain open for all five. The teaching
+manifest, AI trainer v3 hold and class approval checks are unchanged.
 
 ## What the app shows today
 

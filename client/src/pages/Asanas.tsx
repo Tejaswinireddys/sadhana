@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StudioPoseDemo } from "@/components/StudioPoseDemo";
 import { PoseCardVideo } from "@/components/PoseCardVideo";
 import { EmptyState } from "@/components/EmptyState";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -223,9 +224,11 @@ export default function Asanas() {
     <FadeIn className="space-y-6">
       <header className="space-y-1">
         <h1 className="font-serif text-3xl font-semibold tracking-tight">Poses</h1>
+        {videoFilter === "studio" && <h2 className="text-lg font-semibold">Video previews</h2>}
         <p className="text-muted-foreground">
-          {CATEGORIES.length} families, {ASANAS.length} poses. Tap any card to explore the full
-          guide.
+          {videoFilter === "studio"
+            ? "Tap a video to watch. These AI and 3D previews have not been reviewed by a yoga instructor."
+            : `${CATEGORIES.length} families, ${ASANAS.length} poses. Tap any card to explore the full guide.`}
         </p>
       </header>
 
@@ -321,7 +324,7 @@ export default function Asanas() {
               data-testid="filter-studio-video"
             >
               <Clapperboard className="h-4 w-4" />
-              Studio lessons
+              Video previews
               <span className="ml-1 rounded-full bg-background/30 px-1.5 text-xs tabular-nums">
                 {studioPoseDemos.size}
               </span>
@@ -459,56 +462,65 @@ export default function Asanas() {
                   <Heart className={cn("h-5 w-5", isFav ? "fill-primary text-primary" : "text-muted-foreground")} />
                 </button>
 
-                <Link href={`/asanas/${a.slug}`} className="block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <div>
-                    <div className="relative">
-                      <PoseCardVideo
-                        slug={a.slug}
-                        alt={a.imageAlt}
-                        priority={aboveFold}
-                        testId={`asana-thumb-${a.slug}`}
-                      />
-                      {studioPoseDemos.has(a.slug) && (
-                        <Badge
-                          className="absolute left-3 top-3 z-[2] gap-1 bg-background/90 text-foreground shadow-soft backdrop-blur"
-                          data-testid={`badge-studio-video-${a.slug}`}
-                        >
-                          <Clapperboard className="h-3.5 w-3.5" aria-hidden />
-                          Studio lesson
-                        </Badge>
-                      )}
-                      {hasAiTrainerLesson(a.slug) && (
-                        <Badge
-                          className="absolute left-3 top-3 z-[2] gap-1 bg-background/90 text-foreground shadow-soft backdrop-blur"
-                          data-testid={`badge-ai-video-${a.slug}`}
-                        >
-                          <Clapperboard className="h-3.5 w-3.5" aria-hidden />
-                          AI video
-                        </Badge>
-                      )}
-                    </div>
-                    <CardContent className="space-y-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="font-serif text-lg leading-tight">{a.english}</h3>
-                          <p className="text-sm italic text-muted-foreground">{a.sanskrit}</p>
+                {videoFilter === "studio" ? (
+                  <>
+                    <StudioPoseDemo slug={a.slug} english={a.english} />
+                    <Link href={`/asanas/${a.slug}`} className="flex min-h-11 items-center px-4 text-sm font-medium text-primary hover:underline">
+                      View {a.english} guide
+                    </Link>
+                  </>
+                ) : (
+                  <Link href={`/asanas/${a.slug}`} className="block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <div>
+                      <div className="relative">
+                        <PoseCardVideo
+                          slug={a.slug}
+                          alt={a.imageAlt}
+                          priority={aboveFold}
+                          testId={`asana-thumb-${a.slug}`}
+                        />
+                        {studioPoseDemos.has(a.slug) && (
+                          <Badge
+                            className="absolute left-3 top-3 z-[2] gap-1 bg-background/90 text-foreground shadow-soft backdrop-blur"
+                            data-testid={`badge-studio-video-${a.slug}`}
+                          >
+                            <Clapperboard className="h-3.5 w-3.5" aria-hidden />
+                            Video preview
+                          </Badge>
+                        )}
+                        {hasAiTrainerLesson(a.slug) && (
+                          <Badge
+                            className="absolute left-3 top-3 z-[2] gap-1 bg-background/90 text-foreground shadow-soft backdrop-blur"
+                            data-testid={`badge-ai-video-${a.slug}`}
+                          >
+                            <Clapperboard className="h-3.5 w-3.5" aria-hidden />
+                            AI video
+                          </Badge>
+                        )}
+                      </div>
+                      <CardContent className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="font-serif text-lg leading-tight">{a.english}</h3>
+                            <p className="text-sm italic text-muted-foreground">{a.sanskrit}</p>
+                          </div>
+                          <Badge variant="outline" className={`shrink-0 ${difficultyBadgeClass(a.difficulty)}`}>
+                            {a.difficulty}
+                          </Badge>
                         </div>
-                        <Badge variant="outline" className={`shrink-0 ${difficultyBadgeClass(a.difficulty)}`}>
-                          {a.difficulty}
-                        </Badge>
-                      </div>
-                      {a.bestFor[0] && (
-                        <p className="truncate text-xs text-primary/90" data-testid={`asana-best-for-${a.slug}`}>
-                          Best for · {a.bestFor[0]}
-                        </p>
-                      )}
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{a.category}</span>
-                        <span>Hold {a.hold}</span>
-                      </div>
-                    </CardContent>
-                  </div>
-                </Link>
+                        {a.bestFor[0] && (
+                          <p className="truncate text-xs text-primary/90" data-testid={`asana-best-for-${a.slug}`}>
+                            Best for · {a.bestFor[0]}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>{a.category}</span>
+                          <span>Hold {a.hold}</span>
+                        </div>
+                      </CardContent>
+                    </div>
+                  </Link>
+                )}
               </Card>
             );
           })}

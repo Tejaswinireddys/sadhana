@@ -286,7 +286,7 @@ export default function AsanaDetail() {
         <ArrowLeft className="h-4 w-4" /> Poses
       </button>
 
-      {studioDemo ? (
+      {studioDemo && !training ? (
         <div className="pb-3">
           <StudioPoseDemo key={asana.slug} slug={asana.slug} english={asana.english} />
         </div>
