@@ -114,13 +114,19 @@ export function StudioPoseDemo({ slug, english, variant = "card", embedded = fal
           poster={film.poster}
           data-media-owner={owner}
           onPlay={claimPlayback}
+          onLoadedMetadata={(e) => {
+            // Keep WebVTT cues available for assistive/programmatic inspection without
+            // painting duplicate subtitles over the video's built-in text panel by default.
+            const track = e.currentTarget.textTracks?.[0];
+            if (track && track.mode === "disabled") track.mode = "hidden";
+          }}
           onError={() => setFailed(true)}
           controls
           autoPlay
           playsInline
           data-testid="studio-demo-player"
         >
-          <track kind="captions" label="English" srcLang="en" src={captions} default />
+          <track kind="captions" label="English" srcLang="en" src={captions} />
         </video>
         {failed && (
           <p role="alert" className="text-sm">

@@ -168,7 +168,7 @@ export function PoseLessonStage({
           onError={() => report("error")}
         />
       ) : demo.poster ? (
-        <>
+        <div className="relative h-full w-full px-2 pb-10 pt-9">
           <PoseReferenceImage
             src={demo.poster}
             alt={`${english} — still reference`}
@@ -206,7 +206,7 @@ export function PoseLessonStage({
               />
             </div>
           ) : null}
-        </>
+        </div>
       ) : (
         <div
           className="flex h-full min-h-[10rem] w-full flex-col items-center justify-center gap-2 p-4 text-center"
@@ -269,11 +269,11 @@ export function PoseLessonStage({
       */}
       {!hasMovement && !hasAiTrainerLesson(demo.slug) ? (
         <p
-          className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-background/90 px-2 py-1 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm"
+          className="absolute inset-x-2 top-2 flex items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm backdrop-blur-sm"
           data-testid="pose-lesson-media-label"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
-          <span className="truncate">{STATIC_REFERENCE_LABEL}</span>
+          <span>{STATIC_REFERENCE_LABEL}</span>
         </p>
       ) : null}
 

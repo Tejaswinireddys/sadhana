@@ -21,7 +21,6 @@ import { PoseDemoStage } from "@/components/PoseDemoStage";
 import { PoseHumanStage } from "@/components/PoseHumanStage";
 import { TeachingStepSequence } from "@/components/TeachingStepSequence";
 import { asanaBySlug } from "@/data/content";
-import { hasRigSequence } from "@/data/poseKeyframes";
 import { humanStepSlug, poseHasShapeJourney } from "@/data/poseKeyImages";
 import { poseDemoAvailability, STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
 import {
@@ -32,7 +31,6 @@ import {
   type AiTrainerLesson,
 } from "@/data/aiTrainerLessons";
 import { poseImageCaveat, poseImageShortCaveat } from "@/data/poseImageAccuracy";
-import { poseMediaFor } from "@/data/poseMedia";
 import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
 import type { FocusZone } from "@/lib/poseMoments";
 
@@ -108,7 +106,6 @@ export function PoseTrainerStage({
     [asana, slug, poseKey],
   );
 
-  const useRig = hasRigSequence(slug);
   const { data: manifest } = usePoseMedia(slug);
   const media = useMemo(() => manifestToVideoSources(slug, manifest), [slug, manifest]);
 
@@ -129,8 +126,8 @@ export function PoseTrainerStage({
 
   useEffect(() => {
     if (wantSyncedHowTo || wantPresentation) onModeChange?.("video");
-    else onModeChange?.(useRig ? "3d" : "illustrated");
-  }, [wantPresentation, wantSyncedHowTo, useRig, onModeChange]);
+    else onModeChange?.("illustrated");
+  }, [wantPresentation, wantSyncedHowTo, onModeChange]);
 
   // A step illustration that resolves to another catalog pose is a different
   // body, not a stage of this one. While teaching, stay on this pose.
@@ -139,7 +136,7 @@ export function PoseTrainerStage({
   const safeStepPoseKey = isTeaching && stepPoseIsForeign ? poseKey : stepPoseKey;
   const effectiveStepPose = guideActive ? safeStepPoseKey : poseKey;
   const effectiveMomentum =
-    !useRig && shapeJourney && guideActive && !isTeaching ? momentum ?? "" : "";
+    shapeJourney && guideActive && !isTeaching ? momentum ?? "" : "";
 
   const visual = teachingVisual(slug, demoIsReviewedMovement);
   if (isTeaching && visual === "ai-preview") {
@@ -185,34 +182,6 @@ export function PoseTrainerStage({
           onModeChange?.(mode === "video" ? "video" : "illustrated")
         }
         onVideoUnavailable={() => setVideoBlocked(true)}
-        data-testid={testId}
-      />
-    );
-  }
-
-  if (useRig && !isTeaching) {
-    return (
-      <PoseDemoStage
-        key={`rig-${slug}`}
-        slug={slug}
-        english={english}
-        sanskrit={sanskrit}
-        poseKey={poseKey}
-        media={media ?? poseMediaFor(slug)}
-        prefer3D
-        preferVideo={false}
-        playing={playing}
-        restartToken={restartToken}
-        stepIndex={stepIndex}
-        stepProgress={stepProgress}
-        stepCount={asana?.steps.length ?? 1}
-        stepPoseKey={effectiveStepPose ?? undefined}
-        focusZone={guideActive ? focusZone : null}
-        caption={guideActive ? caption : null}
-        side={side}
-        variant={variant}
-        className={className}
-        onMediaModeChange={(mode) => onModeChange?.(mode === "3d" ? "3d" : "illustrated")}
         data-testid={testId}
       />
     );

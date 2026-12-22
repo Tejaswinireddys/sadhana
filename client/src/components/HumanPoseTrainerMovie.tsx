@@ -67,16 +67,18 @@ export function HumanPoseTrainerMovie({
           Pose reference unavailable. Follow the written instructions.
         </div>
       ) : (
-        <PoseReferenceImage src={posterSrc} alt={accurateImageAlt(slug, poseImageAlt(slug) || english)}
-          width={600} height={1200} loading="lazy" draggable={false}
-          onError={() => setFailedSource(posterSrc)}
-          className="h-full w-full object-contain" />
+        <div className={cn("h-full w-full", captionMode === "visible" && "px-2 pb-8 pt-2")}>
+          <PoseReferenceImage src={posterSrc} alt={accurateImageAlt(slug, poseImageAlt(slug) || english)}
+            width={600} height={1200} loading="lazy" draggable={false}
+            onError={() => setFailedSource(posterSrc)}
+            className="h-full w-full object-contain" />
+        </div>
       )}
       <p
         className={
           captionMode === "sr-only"
             ? "sr-only"
-            : "absolute inset-x-0 bottom-0 truncate bg-background/90 px-2 py-1 text-center text-xs text-muted-foreground"
+            : "absolute inset-x-0 bottom-0 bg-background/90 px-2 py-1 text-center text-xs leading-tight text-muted-foreground"
         }
       >
         {STATIC_REFERENCE_LABEL}

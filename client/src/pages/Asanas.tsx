@@ -226,7 +226,7 @@ export default function Asanas() {
         {videoFilter === "studio" && <h2 className="text-lg font-semibold">Video previews</h2>}
         <p className="text-muted-foreground">
           {videoFilter === "studio"
-            ? "Tap a video to watch. These AI and 3D previews have not been reviewed by a yoga instructor."
+            ? "Tap a video to watch. These AI video previews have not been reviewed by a yoga instructor."
             : `${CATEGORIES.length} families, ${ASANAS.length} poses. Tap any card to explore the full guide.`}
         </p>
       </header>

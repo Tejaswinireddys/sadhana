@@ -45,7 +45,7 @@ export const PREVIEW_STEPS = 1;
 export const GATED_FEATURES = [
   "Step-by-step instructions",
   "Guided voice narration",
-  "The full 3D demonstration",
+  "The full guided walkthrough",
   "Beginner, intermediate and advanced variations",
   "Safety notes and contraindications",
   "Guided sessions, flows and programmes",

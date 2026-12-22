@@ -77,20 +77,30 @@ export const getQueryFn: <T>(options: {
   on401: UnauthorizedBehavior;
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey }) => {
-    const res = adoptDeviceId(
-      await fetch(`${API_BASE}${queryKey.join("/")}`, {
-        headers: deviceHeaders(),
-        credentials: "include",
-      }),
-    );
+  async ({ queryKey, signal }) => {
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    try {
+      const res = adoptDeviceId(
+        await fetch(`${API_BASE}${queryKey.join("/")}`, {
+          headers: deviceHeaders(),
+          credentials: "include",
+          signal: ctrl.signal,
+        }),
+      );
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+        return null;
+      }
+
+      await throwIfResNotOk(res);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({

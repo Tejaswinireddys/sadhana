@@ -10,9 +10,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { PoseSvg } from "@/components/PoseSvg";
-import { PoseFigurine3D } from "@/components/PoseFigurine3D";
-import { PoseStageGL } from "@/components/PoseStageGL";
-import { hasRigSequence } from "@/data/poseKeyframes";
 import { asanaBySlug } from "@/data/content";
 import type { StepMotionKey } from "@/components/StepMotion";
 import type { PoseMediaSources } from "@/data/poseMedia";
@@ -29,10 +26,7 @@ type PoseDemoStageProps = {
   sanskrit: string;
   poseKey: string;
   media: PoseMediaSources;
-  /**
-   * Prefer the 3D figurine stage (default). Set false only when you explicitly
-   * want the looping illustration video instead.
-   */
+  /** Deprecated: 3D stages are disabled; kept optional for prop compatibility. */
   prefer3D?: boolean;
   /** When true and prefer3D is false, attempt video; otherwise force illustration. */
   preferVideo?: boolean;
@@ -100,7 +94,7 @@ export function PoseDemoStage({
   sanskrit,
   poseKey,
   media,
-  prefer3D = true,
+  prefer3D = false,
   preferVideo = true,
   playing = false,
   restartToken = 0,
@@ -132,7 +126,8 @@ export function PoseDemoStage({
 
   const saveData = useMemo(() => prefersReducedData(), []);
   const reduceMotion = useMemo(() => prefersReducedMotion(), []);
-  const use3D = prefer3D;
+  const use3D = false;
+  void prefer3D;
   const useVideo = !use3D && preferVideo && !saveData && !videoFailed;
 
   // Let parents fall back to the illustrated trainer when video is blocked.
@@ -338,49 +333,6 @@ export function PoseDemoStage({
   // keep the poster PNG until the clip is actually playing.
   const showVideoLayer = useVideo && videoReady && playing && !reduceMotion && !videoFailed;
   const showIllustration = !use3D && !showVideoLayer;
-
-  if (use3D && hasRigSequence(slug)) {
-    return (
-      <PoseStageGL
-        slug={slug}
-        english={english}
-        poseKey={poseKey}
-        stepPoseKey={stepPoseKey}
-        focusZone={focusZone}
-        stepMotion={stepMotion}
-        stepIndex={stepIndex}
-        stepProgress={stepProgress}
-        stepCount={stepCount}
-        side={side}
-        playing={playing}
-        variant={variant}
-        posterSrc={media.poster}
-        className={className}
-        data-testid={testId ?? `pose-demo-stage-${slug}`}
-      />
-    );
-  }
-
-  if (use3D) {
-    return (
-      <PoseFigurine3D
-        slug={slug}
-        english={english}
-        poseKey={poseKey}
-        stepPoseKey={stepPoseKey}
-        focusZone={focusZone}
-        stepMotion={stepMotion}
-        stepIndex={stepIndex}
-        stepCount={stepCount}
-        side={side}
-        playing={playing}
-        variant={variant}
-        posterSrc={media.poster}
-        className={className}
-        data-testid={testId ?? `pose-demo-stage-${slug}`}
-      />
-    );
-  }
 
   return (
     <div

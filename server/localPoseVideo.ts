@@ -178,8 +178,9 @@ async function renderSlidePng(
   const mismatch = POSE_IMAGE_MISMATCHES[asana.slug];
 
   const titleLines = wrapLines(slide.title, 26, 2);
-  const bodyLines = wrapLines(slide.body, 40, 6);
-  const footerLines = wrapLines(slide.footer, 56, 2);
+  const bodyLines = wrapLines(slide.body, 40, 5);
+  const breathLines = wrapLines(`Breath: ${asana.breathing}`, 54, 2);
+  const footerLines = wrapLines(slide.footer, 54, 2);
 
   const progressPct =
     slide.totalSteps > 0 ? Math.round((slide.stepIndex / slide.totalSteps) * 100) : 0;
@@ -199,18 +200,24 @@ async function renderSlidePng(
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
     <rect width="${width}" height="${height}" fill="#FAF7F2"/>
     ${withheldBox}
-    <text x="560" y="110" font-family="system-ui, sans-serif" font-size="20" font-weight="600" letter-spacing="1.5" fill="#1F6E5C">${escapeXml(slide.eyebrow.toUpperCase())}</text>
+    <text x="560" y="106" font-family="system-ui, sans-serif" font-size="20" font-weight="600" letter-spacing="1.5" fill="#1F6E5C">${escapeXml(slide.eyebrow.toUpperCase())}</text>
     ${titleLines
       .map(
         (ln, i) =>
-          `<text x="560" y="${168 + i * 48}" font-family="Georgia, serif" font-size="40" font-weight="bold" fill="#1E2421">${escapeXml(ln)}</text>`,
+          `<text x="560" y="${160 + i * 46}" font-family="Georgia, serif" font-size="38" font-weight="bold" fill="#1E2421">${escapeXml(ln)}</text>`,
       )
       .join("")}
-    <line x1="560" y1="242" x2="1190" y2="242" stroke="#E0D8CA" stroke-width="2"/>
+    <line x1="560" y1="228" x2="1190" y2="228" stroke="#E0D8CA" stroke-width="2"/>
     ${bodyLines
       .map(
         (ln, i) =>
-          `<text x="560" y="${305 + i * 44}" font-family="system-ui, sans-serif" font-size="30" fill="#272D2A">${escapeXml(ln)}</text>`,
+          `<text x="560" y="${285 + i * 42}" font-family="system-ui, sans-serif" font-size="29" fill="#272D2A">${escapeXml(ln)}</text>`,
+      )
+      .join("")}
+    ${breathLines
+      .map(
+        (ln, i) =>
+          `<text x="560" y="${510 + i * 26}" font-family="system-ui, sans-serif" font-size="19" fill="#1F6E5C">${escapeXml(ln)}</text>`,
       )
       .join("")}
     <rect x="560" y="576" width="560" height="8" rx="4" fill="#E6DFD3"/>
@@ -218,7 +225,7 @@ async function renderSlidePng(
     ${footerLines
       .map(
         (ln, i) =>
-          `<text x="560" y="${624 + i * 28}" font-family="system-ui, sans-serif" font-size="20" fill="#5B615D">${escapeXml(ln)}</text>`,
+          `<text x="560" y="${622 + i * 28}" font-family="system-ui, sans-serif" font-size="20" fill="#5B615D">${escapeXml(ln)}</text>`,
       )
       .join("")}
   </svg>`;

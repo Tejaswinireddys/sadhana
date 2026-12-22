@@ -76,7 +76,6 @@ export function GeminiPoseVideoCard({
                         src: videoStatus.captionsUrl,
                         srcLang: "en",
                         label: "English step captions",
-                        default: true,
                       },
                     ]
                   : []

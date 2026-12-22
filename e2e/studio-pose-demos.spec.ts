@@ -23,8 +23,8 @@ test("the studio filter shows only tutorials and replaces the AI filter", async 
     await expect(preview).toContainText("Unreviewed preview");
     await expect(preview.locator("img")).toHaveAttribute("src", studioPoseDemos.get(slug)!.poster);
   }
-  await page.getByTestId("studio-demo-trikonasana").click();
-  await expect(page.getByTestId("studio-demo-player")).toHaveAttribute("src", studioPoseDemos.get("trikonasana")!.mp4);
+  await page.getByTestId("studio-demo-tadasana").click();
+  await expect(page.getByTestId("studio-demo-player")).toHaveAttribute("src", studioPoseDemos.get("tadasana")!.mp4);
 });
 
 test("Practice links directly to the preview gallery", async ({ page }) => {
@@ -86,15 +86,13 @@ for (const [slug, demo] of studioPoseDemos) {
   });
 }
 
-test("the Practice hub plays both sides of Tree Pose in widescreen", async ({ page }) => {
+test("Practice links directly to the Mountain Pose preview", async ({ page }) => {
   await page.goto("/guided");
-  await page.getByTestId("featured-demo-vrksasana").click();
+  await page.getByTestId("featured-demo-tadasana").click();
   const player = page.getByTestId("studio-demo-player");
-  await expect(player).toHaveAttribute("src", studioPoseDemos.get("vrksasana")!.mp4);
+  await expect(player).toHaveAttribute("src", studioPoseDemos.get("tadasana")!.mp4);
   await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
-  expect(await player.evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(110, 1);
-  await player.evaluate((v: HTMLVideoElement) => { v.currentTime = 70; });
-  await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(70);
+  expect(await player.evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(60, 1);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("practice-hub")).toBeVisible();
 });

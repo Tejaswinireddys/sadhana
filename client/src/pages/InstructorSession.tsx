@@ -13,6 +13,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { GeminiPoseVideoCard } from "@/components/GeminiPoseVideoCard";
+import { StudioPoseDemo } from "@/components/StudioPoseDemo";
+import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
   INSTRUCTOR_PILOT_MISSING_ASSETS,
@@ -71,6 +81,7 @@ import {
   Captions,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Pause,
   Play,
   Plus,
@@ -1023,10 +1034,57 @@ export default function InstructorSession() {
                 {current.cue}
               </p>
               <p className="text-xs text-muted-foreground landscape:hidden">
-                Props: {currentVariant.props.filter((p) => p !== "none").join(", ") || "none"}
+                Props: {currentVariant.props.filter((p) => p !== "none").join(", ") || "none"} · Breath: {currentPose.breathing}
               </p>
+              {currentVariant.steps.length > 0 ? (
+                <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-2.5 text-xs landscape:hidden" data-testid="instructor-detailed-steps">
+                  <p className="font-medium text-foreground">Step-by-step alignment</p>
+                  <ol className="list-decimal space-y-0.5 pl-4 text-muted-foreground">
+                    {currentVariant.steps.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
+                  {currentVariant.commonMistakes[0] ? (
+                    <p className="pt-0.5 text-[11px] text-muted-foreground">
+                      <span className="font-medium text-foreground">Watch out:</span> {currentVariant.commonMistakes[0]}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 landscape:hidden">
+                {studioPoseDemos.has(currentPose.slug) ? (
+                  <StudioPoseDemo variant="compact" slug={currentPose.slug} english={currentPose.english} />
+                ) : null}
+                <Dialog
+                  onOpenChange={(open) => {
+                    if (open) setClock((c) => pauseClock(c));
+                  }}
+                >
+                  <DialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 gap-1.5"
+                      data-testid="instructor-open-walkthrough"
+                    >
+                      <Clapperboard className="h-4 w-4" aria-hidden />
+                      Narrated video training
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[92dvh] max-w-4xl overflow-y-auto p-4 sm:p-6">
+                    <DialogTitle className="font-serif text-xl">
+                      {currentPose.english} · Narrated video training
+                    </DialogTitle>
+                    <DialogDescription>
+                      Step-by-step illustrated walkthrough with voice guidance and alignment details. Session timer paused.
+                    </DialogDescription>
+                    <GeminiPoseVideoCard slug={currentPose.slug} english={currentPose.english} />
+                  </DialogContent>
+                </Dialog>
+              </div>
               <p
-                className="text-[11px] text-muted-foreground landscape:line-clamp-1"
+                className="text-[11px] leading-snug text-muted-foreground"
                 data-testid="instructor-media-status"
               >
                 {currentVariant.media.label}
@@ -1043,7 +1101,7 @@ export default function InstructorSession() {
             className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 border-t bg-background/95 p-2 backdrop-blur landscape:static landscape:bottom-auto landscape:z-auto landscape:mt-1 landscape:shrink-0 landscape:rounded-xl landscape:border landscape:bg-card landscape:p-1.5 md:static md:bottom-auto md:z-auto md:mt-1 md:rounded-2xl md:border md:bg-card md:p-3"
             data-testid="instructor-controls"
           >
-            <div className="mx-auto flex max-w-3xl flex-nowrap items-center justify-start gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:justify-center lg:gap-2 lg:overflow-visible">
+            <div className="mx-auto flex max-w-4xl flex-nowrap items-center justify-start gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:gap-2 md:overflow-visible landscape:flex-nowrap landscape:justify-start landscape:overflow-x-auto">
               <Button
                 className="min-h-12 min-w-[5.5rem] shrink-0"
                 aria-label={clock.playing ? "Pause" : "Resume"}
