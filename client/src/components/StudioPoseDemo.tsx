@@ -18,6 +18,7 @@ export function StudioPoseDemo({ slug, english, variant = "card", embedded = fal
   const heading = useRef<HTMLHeadingElement>(null);
   const [failed, setFailed] = useState(false);
   const [portrait, setPortrait] = useState(false);
+  const [activeCue, setActiveCue] = useState("");
   const demo = studioPoseDemos.get(slug);
   if (!demo) return null;
   const { mp4, captions, poster, seconds, instructor } = demo;
@@ -37,6 +38,7 @@ export function StudioPoseDemo({ slug, english, variant = "card", embedded = fal
     <Dialog onOpenChange={(open) => {
       if (open) {
         setFailed(false);
+        setActiveCue("");
         // Choose once so rotating the device won't restart a lesson.
         setPortrait(!!demo.portrait && window.matchMedia("(max-width: 639px) and (orientation: portrait)").matches);
         claimPlayback();
@@ -108,7 +110,7 @@ export function StudioPoseDemo({ slug, english, variant = "card", embedded = fal
         <video
           aria-label={title}
           className={portrait
-            ? "mx-auto aspect-[9/16] max-h-[min(75dvh,calc(95dvh-10rem))] min-w-0 max-w-full rounded-lg bg-muted object-contain"
+            ? "mx-auto aspect-[9/16] max-h-[min(75dvh,calc(95dvh-12rem))] min-w-0 max-w-full rounded-lg bg-muted object-contain"
             : "aspect-video max-h-[65dvh] w-full rounded-lg bg-muted object-contain"}
           src={film.mp4}
           poster={film.poster}
@@ -119,6 +121,12 @@ export function StudioPoseDemo({ slug, english, variant = "card", embedded = fal
             // painting duplicate subtitles over the video's built-in text panel by default.
             const track = e.currentTarget.textTracks?.[0];
             if (track && track.mode === "disabled") track.mode = "hidden";
+            const cue = track?.activeCues?.[0] as VTTCue | undefined;
+            if (cue?.text) setActiveCue(cue.text);
+          }}
+          onTimeUpdate={(e) => {
+            const cue = e.currentTarget.textTracks?.[0]?.activeCues?.[0] as VTTCue | undefined;
+            setActiveCue(cue?.text ?? "");
           }}
           onError={() => setFailed(true)}
           controls
@@ -128,6 +136,15 @@ export function StudioPoseDemo({ slug, english, variant = "card", embedded = fal
         >
           <track kind="captions" label="English" srcLang="en" src={captions} />
         </video>
+        {portrait && !failed && (
+          <p
+            className="min-h-10 rounded-md bg-muted/60 px-3 py-2 text-center text-sm font-medium text-foreground"
+            data-testid="studio-demo-portrait-caption"
+            aria-live="polite"
+          >
+            {activeCue || "Follow the breath and posture cues."}
+          </p>
+        )}
         {failed && (
           <p role="alert" className="text-sm">
             This video couldn’t load. Close the player to continue with the written instructions.

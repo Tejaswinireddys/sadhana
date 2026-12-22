@@ -542,3 +542,22 @@ describe("pose video generation is operator-only", () => {
     }
   });
 });
+
+describe("local narrated walkthrough slide layout", () => {
+  it("keeps modification text above the bottom video controls safe zone without truncation", async () => {
+    const { buildLocalSlidesForAsana, buildLocalSlideSvg } = await import("./localPoseVideo");
+    for (const slug of ["ardha-matsyendrasana", "ardha-baddha-padmottanasana"]) {
+      const asana = asanaBySlug(slug);
+      assert.ok(asana);
+      const slides = buildLocalSlidesForAsana(asana, null);
+      const stepSlide = slides.find((s) => s.stepIndex > 0);
+      assert.ok(stepSlide);
+      const svg = buildLocalSlideSvg(asana, stepSlide);
+      const ys = [...svg.matchAll(/<text\b[^>]*\by="(\d+)"/g)].map((m) => Number(m[1]));
+      assert.ok(ys.length > 0);
+      assert.ok(Math.max(...ys) <= 600, `${slug} text y=${Math.max(...ys)} exceeds safe zone`);
+      const lastWord = asana.modifications.trim().split(/\s+/).pop()!;
+      assert.ok(svg.includes(lastWord), `${slug} truncated modification word "${lastWord}"`);
+    }
+  });
+});

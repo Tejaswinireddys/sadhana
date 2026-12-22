@@ -86,7 +86,7 @@ export function ProductDemoVideo({
           setPlaying(false);
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0.05 },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -201,6 +201,14 @@ export function ProductDemoVideo({
           autoPlay={canAutoplay}
           preload={saveData || !inView ? "none" : "auto"}
           aria-label={title}
+          onLoadedMetadata={() => {
+            const el = videoRef.current;
+            if (el && Number.isFinite(el.duration) && el.duration > 0) {
+              setDuration(el.duration);
+            }
+            const track = el?.textTracks?.[0];
+            if (track) track.mode = "hidden";
+          }}
           onLoadedData={() => {
             setReady(true);
             setFailed(false);

@@ -167,77 +167,84 @@ export function buildTimedVttForAsana(asana: Asana, slides: SlideSpec[]): string
   return lines.join("\n");
 }
 
+export function buildLocalSlideSvg(asana: Asana, slide: SlideSpec): string {
+  const width = 1280;
+  const height = 720;
+  const mismatch = POSE_IMAGE_MISMATCHES[asana.slug];
+
+  const titleLines = wrapLines(slide.title, 28, 2);
+  const bodyLines = wrapLines(slide.body, 42, 4);
+  const breathLines = wrapLines(`Breath: ${asana.breathing}`, 64, 2);
+  const footerLines = wrapLines(slide.footer, 64, 3);
+
+  const progressPct =
+    slide.totalSteps > 0 ? Math.round((slide.stepIndex / slide.totalSteps) * 100) : 0;
+  const barWidth = Math.round((630 * progressPct) / 100);
+
+  const withheldBox = mismatch
+    ? `<rect x="64" y="88" width="440" height="460" rx="24" fill="#EFEAE1" stroke="#C8BFB0" stroke-width="2"/>
+       <text x="284" y="168" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="bold" fill="#2F4F46">Written Setup Guide</text>
+       ${wrapLines(mismatch.instructed, 32, 7)
+         .map(
+           (ln, idx) =>
+             `<text x="284" y="${223 + idx * 34}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" fill="#3D3A34">${escapeXml(ln)}</text>`,
+         )
+         .join("")}`
+    : `<rect x="64" y="48" width="440" height="544" rx="28" fill="#F3EFE6" stroke="#E2DACD" stroke-width="2"/>`;
+
+  // Reserve the bottom ~115px of the 720px frame so native <video controls>
+  // overlays never cover the progress bar or modification text.
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+    <rect width="${width}" height="${height}" fill="#FAF7F2"/>
+    ${withheldBox}
+    <text x="560" y="82" font-family="system-ui, sans-serif" font-size="20" font-weight="600" letter-spacing="1.5" fill="#1F6E5C">${escapeXml(slide.eyebrow.toUpperCase())}</text>
+    ${titleLines
+      .map(
+        (ln, i) =>
+          `<text x="560" y="${130 + i * 44}" font-family="Georgia, serif" font-size="36" font-weight="bold" fill="#1E2421">${escapeXml(ln)}</text>`,
+      )
+      .join("")}
+    <line x1="560" y1="194" x2="1190" y2="194" stroke="#E0D8CA" stroke-width="2"/>
+    ${bodyLines
+      .map(
+        (ln, i) =>
+          `<text x="560" y="${248 + i * 38}" font-family="system-ui, sans-serif" font-size="28" fill="#272D2A">${escapeXml(ln)}</text>`,
+      )
+      .join("")}
+    ${breathLines
+      .map(
+        (ln, i) =>
+          `<text x="560" y="${452 + i * 24}" font-family="system-ui, sans-serif" font-size="19" fill="#1F6E5C">${escapeXml(ln)}</text>`,
+      )
+      .join("")}
+    <rect x="560" y="506" width="630" height="8" rx="4" fill="#E6DFD3"/>
+    ${barWidth > 0 ? `<rect x="560" y="506" width="${barWidth}" height="8" rx="4" fill="#1F6E5C"/>` : ""}
+    ${footerLines
+      .map(
+        (ln, i) =>
+          `<text x="560" y="${548 + i * 24}" font-family="system-ui, sans-serif" font-size="19" fill="#5B615D">${escapeXml(ln)}</text>`,
+      )
+      .join("")}
+  </svg>`;
+}
+
 async function renderSlidePng(
   asana: Asana,
   slide: SlideSpec,
   poseImagePath: string | null,
   outPath: string,
 ): Promise<void> {
-  const width = 1280;
-  const height = 720;
   const mismatch = POSE_IMAGE_MISMATCHES[asana.slug];
-
-  const titleLines = wrapLines(slide.title, 26, 2);
-  const bodyLines = wrapLines(slide.body, 40, 5);
-  const breathLines = wrapLines(`Breath: ${asana.breathing}`, 54, 2);
-  const footerLines = wrapLines(slide.footer, 54, 2);
-
-  const progressPct =
-    slide.totalSteps > 0 ? Math.round((slide.stepIndex / slide.totalSteps) * 100) : 0;
-  const barWidth = Math.round((560 * progressPct) / 100);
-
-  const withheldBox = mismatch
-    ? `<rect x="64" y="130" width="440" height="460" rx="24" fill="#EFEAE1" stroke="#C8BFB0" stroke-width="2"/>
-       <text x="284" y="210" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="bold" fill="#2F4F46">Written Setup Guide</text>
-       ${wrapLines(mismatch.instructed, 32, 7)
-         .map(
-           (ln, idx) =>
-             `<text x="284" y="${265 + idx * 34}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" fill="#3D3A34">${escapeXml(ln)}</text>`,
-         )
-         .join("")}`
-    : `<rect x="64" y="64" width="440" height="592" rx="28" fill="#F3EFE6" stroke="#E2DACD" stroke-width="2"/>`;
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-    <rect width="${width}" height="${height}" fill="#FAF7F2"/>
-    ${withheldBox}
-    <text x="560" y="106" font-family="system-ui, sans-serif" font-size="20" font-weight="600" letter-spacing="1.5" fill="#1F6E5C">${escapeXml(slide.eyebrow.toUpperCase())}</text>
-    ${titleLines
-      .map(
-        (ln, i) =>
-          `<text x="560" y="${160 + i * 46}" font-family="Georgia, serif" font-size="38" font-weight="bold" fill="#1E2421">${escapeXml(ln)}</text>`,
-      )
-      .join("")}
-    <line x1="560" y1="228" x2="1190" y2="228" stroke="#E0D8CA" stroke-width="2"/>
-    ${bodyLines
-      .map(
-        (ln, i) =>
-          `<text x="560" y="${285 + i * 42}" font-family="system-ui, sans-serif" font-size="29" fill="#272D2A">${escapeXml(ln)}</text>`,
-      )
-      .join("")}
-    ${breathLines
-      .map(
-        (ln, i) =>
-          `<text x="560" y="${510 + i * 26}" font-family="system-ui, sans-serif" font-size="19" fill="#1F6E5C">${escapeXml(ln)}</text>`,
-      )
-      .join("")}
-    <rect x="560" y="576" width="560" height="8" rx="4" fill="#E6DFD3"/>
-    ${barWidth > 0 ? `<rect x="560" y="576" width="${barWidth}" height="8" rx="4" fill="#1F6E5C"/>` : ""}
-    ${footerLines
-      .map(
-        (ln, i) =>
-          `<text x="560" y="${622 + i * 28}" font-family="system-ui, sans-serif" font-size="20" fill="#5B615D">${escapeXml(ln)}</text>`,
-      )
-      .join("")}
-  </svg>`;
+  const svg = buildLocalSlideSvg(asana, slide);
 
   const base = sharp(Buffer.from(svg));
   if (!mismatch && poseImagePath && nonEmpty(poseImagePath)) {
     const poseBuf = await sharp(poseImagePath)
-      .resize(400, 560, { fit: "contain", background: { r: 243, g: 239, b: 230, alpha: 0 } })
+      .resize(400, 512, { fit: "contain", background: { r: 243, g: 239, b: 230, alpha: 0 } })
       .png()
       .toBuffer();
     await base
-      .composite([{ input: poseBuf, left: 84, top: 80 }])
+      .composite([{ input: poseBuf, left: 84, top: 64 }])
       .png()
       .toFile(outPath);
   } else {
