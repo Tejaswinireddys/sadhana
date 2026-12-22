@@ -1033,11 +1033,11 @@ export default function InstructorSession() {
               <p className="text-sm text-muted-foreground landscape:line-clamp-2 landscape:text-xs" data-testid="instructor-cue">
                 {current.cue}
               </p>
-              <p className="text-xs text-muted-foreground landscape:hidden">
+              <p className="text-xs text-muted-foreground [@media(orientation:landscape)_and_(max-height:500px)]:hidden">
                 Props: {currentVariant.props.filter((p) => p !== "none").join(", ") || "none"} · Breath: {currentPose.breathing}
               </p>
               {currentVariant.steps.length > 0 ? (
-                <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-2.5 text-xs landscape:hidden" data-testid="instructor-detailed-steps">
+                <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-2.5 text-xs [@media(orientation:landscape)_and_(max-height:500px)]:hidden" data-testid="instructor-detailed-steps">
                   <p className="font-medium text-foreground">Step-by-step alignment</p>
                   <ol className="list-decimal space-y-0.5 pl-4 text-muted-foreground">
                     {currentVariant.steps.map((step, i) => (
@@ -1051,7 +1051,7 @@ export default function InstructorSession() {
                   ) : null}
                 </div>
               ) : null}
-              <div className="flex flex-wrap items-center gap-2 landscape:hidden">
+              <div className="flex flex-wrap items-center gap-2 [@media(orientation:landscape)_and_(max-height:500px)]:hidden">
                 {studioPoseDemos.has(currentPose.slug) ? (
                   <StudioPoseDemo variant="compact" slug={currentPose.slug} english={currentPose.english} />
                 ) : null}
@@ -1101,7 +1101,7 @@ export default function InstructorSession() {
             className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 border-t bg-background/95 p-2 backdrop-blur landscape:static landscape:bottom-auto landscape:z-auto landscape:mt-1 landscape:shrink-0 landscape:rounded-xl landscape:border landscape:bg-card landscape:p-1.5 md:static md:bottom-auto md:z-auto md:mt-1 md:rounded-2xl md:border md:bg-card md:p-3"
             data-testid="instructor-controls"
           >
-            <div className="mx-auto flex max-w-4xl flex-nowrap items-center justify-start gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:gap-2 md:overflow-visible landscape:flex-nowrap landscape:justify-start landscape:overflow-x-auto">
+            <div className="mx-auto flex max-w-4xl flex-nowrap items-center justify-start gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:gap-2 md:overflow-visible [@media(orientation:landscape)_and_(max-height:500px)]:flex-nowrap [@media(orientation:landscape)_and_(max-height:500px)]:justify-start [@media(orientation:landscape)_and_(max-height:500px)]:overflow-x-auto">
               <Button
                 className="min-h-12 min-w-[5.5rem] shrink-0"
                 aria-label={clock.playing ? "Pause" : "Resume"}
