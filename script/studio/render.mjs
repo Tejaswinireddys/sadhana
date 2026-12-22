@@ -18,7 +18,7 @@ try {
   const fps = 24;
   for (const slug of process.argv.slice(2)) {
     const duration = slug === "tadasana" ? 30 : 40;
-    const file = dest + "/" + slug + "-v1";
+    const file = dest + "/" + slug + "-v2";
     if (process.env.STILLS) {
       for (const t of process.env.STILLS.split(",")) writeFileSync(source + "/" + slug + "-" + t + ".jpg", await frame(slug, +t));
       continue;

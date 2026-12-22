@@ -8,10 +8,12 @@ import { formatClock, formatDuration } from "@/lib/formatDuration";
 import { claimPageMedia } from "@/lib/pageMedia";
 
 /** Opening the dialog starts a separate viewing session. Closing it unloads the local MP4. */
-export function StudioPoseDemo({ slug, english, variant = "card" }: {
+export function StudioPoseDemo({ slug, english, variant = "card", embedded = false }: {
   slug: string;
   english: string;
   variant?: "card" | "compact" | "featured";
+  /** True when already wrapped inside a Card container (avoids nested border/shadow). */
+  embedded?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [failed, setFailed] = useState(false);
@@ -20,13 +22,16 @@ export function StudioPoseDemo({ slug, english, variant = "card" }: {
   if (!demo) return null;
   const { mp4, captions, poster, seconds, instructor } = demo;
   const film = portrait && demo.portrait ? demo.portrait : { mp4, poster };
+  const featuredPoster = demo.portrait?.poster ?? poster;
   const owner = `studio-demo:${slug}`;
   const title = `${english} · unreviewed video preview`;
   const claimPlayback = () => claimPageMedia(owner);
   const triggerClasses = {
     compact: "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1 text-sm font-medium text-primary hover:underline",
     featured: "group flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-soft hover:border-primary/50 sm:gap-5",
-    card: "group mx-auto block w-full max-w-3xl overflow-hidden rounded-2xl border bg-card text-left shadow-soft focus-visible:ring-2 focus-visible:ring-ring",
+    card: embedded
+      ? "group block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      : "group mx-auto block w-full max-w-3xl overflow-hidden rounded-2xl border bg-card text-left shadow-soft focus-visible:ring-2 focus-visible:ring-ring",
   };
   return (
     <Dialog onOpenChange={(open) => {
@@ -44,8 +49,8 @@ export function StudioPoseDemo({ slug, english, variant = "card" }: {
       >
         {variant === "featured" ? (
           <>
-            <img src={poster} alt="" width={1920} height={1080}
-              className="h-20 w-16 shrink-0 rounded-xl object-cover object-[24%_center] sm:h-24 sm:w-[4.8rem]" />
+            <img src={featuredPoster} alt="" width={1920} height={1080}
+              className="h-20 w-16 shrink-0 rounded-xl object-cover object-[50%_15%] sm:h-24 sm:w-[4.8rem]" />
             <span className="flex-1">
               <span className="block font-serif text-lg font-semibold leading-tight sm:text-xl">Watch {english}</span>
               <span className="mt-1 block text-sm text-muted-foreground">
@@ -60,13 +65,15 @@ export function StudioPoseDemo({ slug, english, variant = "card" }: {
           <><Play className="h-4 w-4 fill-current" aria-hidden /> Preview</>
         ) : (
           <>
-            <span className="relative block aspect-video w-full bg-muted">
+            <span className="relative block aspect-video w-full bg-background">
               <img
                 className="absolute inset-0 h-full w-full object-contain"
                 src={poster}
                 alt=""
                 width={1920}
                 height={1080}
+                loading="eager"
+                decoding="async"
               />
               <span className="absolute bottom-3 right-3 rounded bg-foreground px-2 py-1 text-xs tabular-nums text-background">
                 {formatClock(seconds)}

@@ -182,7 +182,6 @@ export default function Asanas() {
     audience !== "All",
     time !== "Any time",
     prop !== "Any props",
-    videoFilter,
   ].filter(Boolean).length;
 
   const FilterRow = ({
@@ -464,8 +463,11 @@ export default function Asanas() {
 
                 {videoFilter === "studio" ? (
                   <>
-                    <StudioPoseDemo slug={a.slug} english={a.english} />
-                    <Link href={`/asanas/${a.slug}`} className="flex min-h-11 items-center px-4 text-sm font-medium text-primary hover:underline">
+                    <StudioPoseDemo slug={a.slug} english={a.english} embedded />
+                    <Link
+                      href={`/asanas/${a.slug}`}
+                      className="flex min-h-11 items-center border-t border-border/60 px-4 py-1 text-sm font-medium text-primary hover:underline"
+                    >
                       View {a.english} guide
                     </Link>
                   </>

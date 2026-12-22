@@ -15,7 +15,7 @@ function studioPreview(slug: string, seconds: number, { version = 1, instructor 
 export const studioPoseDemos = new Map([
   studioPreview("tadasana", 60, { version: 4, instructor: "AI-generated instructor", portrait: true }),
   studioPreview("vrksasana", 110, { version: 2, instructor: "AI-generated instructor with 3D leg animation", portrait: true }),
-  studioPreview("virabhadrasana-ii", 40),
-  studioPreview("virabhadrasana-i", 40),
-  studioPreview("trikonasana", 40),
+  studioPreview("virabhadrasana-ii", 40, { version: 2 }),
+  studioPreview("virabhadrasana-i", 40, { version: 2 }),
+  studioPreview("trikonasana", 40, { version: 2 }),
 ]);

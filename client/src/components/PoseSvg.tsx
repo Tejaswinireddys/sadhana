@@ -29,8 +29,7 @@ const POSES: Record<string, () => JSX.Element> = {
   "down-dog": () => (
     <>
       <path d="M16 86 L50 34 L84 86" />
-      <circle cx="48" cy="44" r="6" />
-      <path d="M50 40 L50 34" />
+      <circle cx="34" cy="59" r="5.5" />
     </>
   ),
   // One foot on opposite inner thigh, hands overhead
@@ -46,10 +45,10 @@ const POSES: Record<string, () => JSX.Element> = {
   // Lunge, arms out (Warrior II)
   "warrior-2": () => (
     <>
-      <circle cx="46" cy="24" r="6.5" />
-      <line x1="46" y1="30" x2="48" y2="56" />
-      <path d="M18 44 L48 38 L80 44" />
-      <path d="M48 56 L22 88 M48 56 L74 88" />
+      <circle cx="48" cy="24" r="6.5" />
+      <line x1="48" y1="30" x2="48" y2="56" />
+      <path d="M18 40 L48 38 L78 40" />
+      <path d="M48 56 L24 88 M48 56 L70 68 L70 88" />
     </>
   ),
   // Front knee bent, arms up (Warrior I)
@@ -152,14 +151,12 @@ const POSES: Record<string, () => JSX.Element> = {
       <path d="M62 60 L66 84" />
     </>
   ),
-  // Bridge: lying with hips up, knees bent
+  // Bridge: lying with shoulders/head on the mat, hips lifted, knees bent
   bridge: () => (
     <>
-      <path d="M16 80 L34 80" />
-      <path d="M16 80 L16 56" />
-      <path d="M34 80 L52 52 L70 52" />
-      <path d="M70 52 L84 80" />
-      <circle cx="16" cy="50" r="5.5" />
+      <circle cx="19" cy="78" r="5.5" />
+      <path d="M25 82 L34 82 L64 56 L76 86" />
+      <path d="M34 82 L64 82" />
     </>
   ),
   // Wheel / full backbend: hands & feet down, belly arched up
