@@ -30,6 +30,51 @@ import { finalizeGeminiSequence } from "../client/src/lib/yogaTrainer";
 
 delete process.env.DATABASE_URL;
 
+/** Movie duration from the MP4 `mvhd` box. CI runners often lack ffprobe. */
+function mp4DurationSeconds(buf: Buffer): number | null {
+  const walk = (start: number, end: number): number | null => {
+    let offset = start;
+    while (offset + 8 <= end) {
+      let size = buf.readUInt32BE(offset);
+      const type = buf.toString("ascii", offset + 4, offset + 8);
+      let header = 8;
+      if (size === 1) {
+        if (offset + 16 > end) return null;
+        size = Number(buf.readBigUInt64BE(offset + 8));
+        header = 16;
+      } else if (size === 0) {
+        size = end - offset;
+      }
+      if (size < header || offset + size > end) return null;
+      if (type === "mvhd") {
+        const version = buf[offset + header];
+        if (version === 1) {
+          const timescale = buf.readUInt32BE(offset + header + 20);
+          const duration = Number(buf.readBigUInt64BE(offset + header + 24));
+          return timescale > 0 ? duration / timescale : null;
+        }
+        const timescale = buf.readUInt32BE(offset + header + 12);
+        const duration = buf.readUInt32BE(offset + header + 16);
+        return timescale > 0 ? duration / timescale : null;
+      }
+      if (type === "moov" || type === "trak" || type === "mdia") {
+        const found = walk(offset + header, offset + size);
+        if (found != null) return found;
+      }
+      offset += size;
+    }
+    return null;
+  };
+  return walk(0, buf.length);
+}
+
+function lastVttCueEndSeconds(vtt: string): number | null {
+  const matches = [...vtt.matchAll(/-->\s*(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+  const last = matches.at(-1);
+  if (!last) return null;
+  return Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]);
+}
+
 describe("Gemini status & TTS config", () => {
   it("reports local zero-key fallbacks enabled and Vision/TTS disabled when GEMINI_API_KEY is absent", () => {
     const status = geminiStatus({});
@@ -558,7 +603,51 @@ describe("local narrated walkthrough slide layout", () => {
       assert.ok(Math.max(...ys) <= 565, `${slug} text y=${Math.max(...ys)} exceeds safe zone`);
       const lastWord = asana.modifications.trim().split(/\s+/).pop()!;
       assert.ok(svg.includes(lastWord), `${slug} truncated modification word "${lastWord}"`);
+      assert.ok(svg.includes("Picture: catalog illustration"), `${slug} missing catalog-illustration label`);
     }
+  });
+
+  it("keeps a generated walkthrough within a second of its narration", async (t) => {
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const execFileAsync = promisify(execFile);
+    try {
+      await execFileAsync("ffmpeg", ["-version"]);
+      await execFileAsync("ffprobe", ["-version"]);
+    } catch {
+      // CI runners often lack ffmpeg/ffprobe. The bundled-asset check below
+      // still pins every shipped walkthrough to its caption track.
+      t.skip("ffmpeg/ffprobe unavailable");
+      return;
+    }
+    const { generateLocalNarratedPoseVideo } = await import("./localPoseVideo");
+    await generateLocalNarratedPoseVideo("tadasana", { force: true });
+    const probe = async (filePath: string) => {
+      const { stdout } = await execFileAsync("ffprobe", [
+        "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nk=1", filePath,
+      ]);
+      return Number(String(stdout).trim());
+    };
+    const video = await probe(".data/gemini-videos/tadasana.mp4");
+    const voice = await probe("client/public/voice/pose-tadasana.mp3");
+    assert.ok(Math.abs(video - voice) <= 1, `walkthrough ${video}s vs narration ${voice}s`);
+  });
+
+  it("ships bundled walkthroughs that end with their narration", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const slugs = readdirSync("assets/gemini-videos")
+      .filter((name) => name.endsWith(".mp4"))
+      .map((name) => name.replace(/\.mp4$/, ""));
+    assert.equal(slugs.length, 207);
+    const mismatches: string[] = [];
+    for (const slug of slugs) {
+      const video = mp4DurationSeconds(readFileSync(`assets/gemini-videos/${slug}.mp4`));
+      const captions = lastVttCueEndSeconds(readFileSync(`assets/gemini-videos/${slug}.vtt`, "utf8"));
+      if (video == null || captions == null || Math.abs(video - captions) > 1) {
+        mismatches.push(`${slug} video ${video}s captions ${captions}s`);
+      }
+    }
+    assert.deepEqual(mismatches, []);
   });
 
   it("supports tight image frame boxes for landscape and portrait illustrations", async () => {

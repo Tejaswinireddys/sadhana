@@ -19,7 +19,7 @@
  * devDependencies before `node dist/index.cjs`.
  */
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
@@ -78,6 +78,54 @@ function wrapLines(text: string, maxChars = 38, maxLines = 5): string[] {
   }
   if (cur && lines.length < maxLines) lines.push(cur);
   return lines;
+}
+
+async function mediaDurationSeconds(filePath: string): Promise<number | null> {
+  try {
+    const { stdout } = await execFileAsync("ffprobe", [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "default=noprint_wrappers=1:nokey=1",
+      filePath,
+    ]);
+    const seconds = Number(String(stdout).trim());
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Concat image demuxers can leave a silent tail after the narration ends. */
+async function trimVideoToSeconds(mp4Path: string, seconds: number): Promise<void> {
+  const current = await mediaDurationSeconds(mp4Path);
+  if (current == null || current <= seconds + 0.25) return;
+  const trimmed = `${mp4Path}.trim.mp4`;
+  await execFileAsync("ffmpeg", [
+    "-y",
+    "-i",
+    mp4Path,
+    "-t",
+    seconds.toFixed(3),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-tune",
+    "stillimage",
+    "-crf",
+    "24",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    trimmed,
+  ]);
+  renameSync(trimmed, mp4Path);
 }
 
 function readPoseTiming(slug: string): TimingFile | null {
@@ -222,6 +270,7 @@ export function buildLocalSlideSvg(
           `<text x="560" y="${226 + i * 38}" font-family="system-ui, sans-serif" font-size="28" fill="#272D2A">${escapeXml(ln)}</text>`,
       )
       .join("")}
+    <text x="560" y="392" font-family="system-ui, sans-serif" font-size="18" fill="#5B615D">${mismatch ? "Picture withheld — written setup only" : "Picture: catalog illustration"}</text>
     ${breathLines
       .map(
         (ln, i) =>
@@ -318,9 +367,12 @@ export async function generateLocalNarratedPoseVideo(
       concatLines.push(`file '${slidePath.replace(/'/g, "'\\''")}'`);
       concatLines.push(`duration ${slides[i]!.durationSec.toFixed(3)}`);
     }
-    // Repeat last frame per ffmpeg concat demuxer spec
+    // Repeat last frame per ffmpeg concat demuxer spec. A short explicit
+    // duration keeps some ffmpeg builds from holding that frame for seconds
+    // after the narration has ended.
     const lastSlide = join(tmpDir, `slide-${slides.length - 1}.png`);
     concatLines.push(`file '${lastSlide.replace(/'/g, "'\\''")}'`);
+    concatLines.push("duration 0.040");
 
     const concatFile = join(tmpDir, "slides.txt");
     writeFileSync(concatFile, concatLines.join("\n"), "utf-8");
@@ -363,6 +415,11 @@ export async function generateLocalNarratedPoseVideo(
       throw err;
     }
 
+    if (hasVoice) {
+      const voiceSeconds = (await mediaDurationSeconds(voiceMp3)) ?? timing?.duration ?? null;
+      if (voiceSeconds) await trimVideoToSeconds(mp4Path, voiceSeconds);
+    }
+
     // Grab poster from slide 1 (or slide 0 if only 1 slide)
     const posterSource = existsSync(join(tmpDir, "slide-1.png"))
       ? join(tmpDir, "slide-1.png")
@@ -377,7 +434,7 @@ export async function generateLocalNarratedPoseVideo(
         {
           slug,
           model: LOCAL_VIDEO_MODEL_LABEL,
-          durationSeconds: Math.round(slides.reduce((s, x) => s + x.durationSec, 0) * 10) / 10,
+          durationSeconds: Math.round(((await mediaDurationSeconds(mp4Path)) ?? slides.reduce((s, x) => s + x.durationSec, 0)) * 10) / 10,
           hasNarration: hasVoice,
           slideCount: slides.length,
           generatedAt: new Date().toISOString(),

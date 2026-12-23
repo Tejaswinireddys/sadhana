@@ -78,7 +78,7 @@ export function GeminiPoseVideoCard({
                         src: videoStatus.captionsUrl,
                         srcLang: "en",
                         label: "English step captions",
-                        default: true,
+                        default: false,
                       },
                     ]
                   : []
@@ -114,10 +114,12 @@ export function GeminiPoseVideoCard({
               }
             />
             <p className="text-xs text-muted-foreground">
-              Illustrated step slides with a synthetic voice reading each step
-              and English captions. This is not a video of a person
-              demonstrating the pose. Educational preview — follow any caution
-              notes below.
+              Illustrated step slides with a synthetic voice reading each step.
+              The picture is this pose&apos;s catalog illustration, so entry and
+              transition steps still show that same still. This is not a
+              video of a person demonstrating the pose. Turn captions on in the
+              player if you want them; the slide already shows each step.
+              Educational preview — follow any caution notes below.
             </p>
           </div>
         ) : (
