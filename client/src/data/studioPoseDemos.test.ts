@@ -5,15 +5,21 @@ import { hasAiTrainerLesson } from "./aiTrainerLessons";
 import { hasMovementDemo } from "./poseDemoAvailability";
 import { asanaBySlug } from "./content";
 import { studioPoseDemos, featuredStudioSlugs } from "./studioPoseDemos";
+import {
+  MOUNTAIN_POSE_VIDEO_ACCEPTANCE,
+  studioCaptionFailures,
+  studioCaptionsPass,
+} from "@shared/studioVideoAcceptance";
 
-test("only non-3D standalone previews are available outside the public bundle", () => {
-  assert.equal(studioPoseDemos.size, 1);
-  assert.deepEqual(featuredStudioSlugs, ["tadasana"]);
+test("incorrect Mountain Pose v5 stays unpublished until a corrected export passes review", () => {
+  assert.equal(studioPoseDemos.size, 0);
+  assert.deepEqual(featuredStudioSlugs, []);
+  assert.equal(studioPoseDemos.has("tadasana"), false);
   assert.equal(existsSync("client/public/videos/studio"), false);
+  assert.equal(existsSync("media/videos/studio/tadasana-v5.mp4"), true);
 });
 
 test("studio pose previews have distinct tutorials without 3D models, separate from timed instruction", () => {
-  assert.ok(studioPoseDemos.has("tadasana"));
   const videoIds = new Set<string>();
   for (const [slug, demo] of studioPoseDemos) {
     assert.ok(asanaBySlug(slug), slug);
@@ -25,19 +31,23 @@ test("studio pose previews have distinct tutorials without 3D models, separate f
     assert.ok(demo.seconds > 0);
     assert.equal(hasAiTrainerLesson(slug), false, slug);
     assert.equal(hasMovementDemo(slug), false, slug);
+    const captions = readFileSync(`media${demo.captions}`, "utf8");
+    assert.equal(studioCaptionsPass(slug, captions), true, studioCaptionFailures(slug, captions).join("; "));
     videoIds.add(demo.mp4);
   }
   assert.equal(videoIds.size, studioPoseDemos.size);
 });
 
-test("Mountain Pose captions follow all four guided breaths without stepping-back errors", () => {
-  const demo = studioPoseDemos.get("tadasana");
-  assert.ok(demo);
-  assert.equal(demo.seconds, 60);
-  assert.equal(demo.instructor, "AI-generated instructor");
-  const captions = readFileSync(`media${demo.captions}`, "utf8");
-  assert.equal(/step one foot back/i.test(captions), false);
-  const changes = [...captions.matchAll(/^00:00:(\d+)\.000 --> [^\n]+\n(Inhale|Exhale)\./gm)];
-  assert.deepEqual(changes.map(([, start, phase]) => [Number(start), phase]),
-    Array.from({ length: 8 }, (_, index) => [20 + 4 * index, index % 2 ? "Exhale" : "Inhale"]));
+test("Mountain Pose v5 captions fail the locked catalog gate", () => {
+  const captions = readFileSync("media/videos/studio/tadasana-v5.vtt", "utf8");
+  const failures = studioCaptionFailures("tadasana", captions);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.some((line) => /hand on your chest/i.test(line)));
+  assert.ok(failures.some((line) => /float your arms/i.test(line)));
+  assert.ok(failures.some((line) => /open your arms/i.test(line)));
+  assert.equal(studioCaptionsPass("tadasana", captions), false);
+  assert.deepEqual(
+    MOUNTAIN_POSE_VIDEO_ACCEPTANCE.catalogCues,
+    asanaBySlug("tadasana")!.steps.map((step) => step.text),
+  );
 });
