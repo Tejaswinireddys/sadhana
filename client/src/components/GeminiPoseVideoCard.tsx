@@ -16,6 +16,7 @@ export function GeminiPoseVideoCard({
   english: string;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const { data: videoStatus } = useQuery<GeminiPoseVideoStatusResponse>({
     queryKey: [`/api/gemini/pose-video/${slug}`],
@@ -66,6 +67,7 @@ export function GeminiPoseVideoCard({
         {videoStatus?.ready && videoStatus.videoUrl ? (
           <div className="space-y-2">
             <VideoPlayer
+              key={`${slug}-${retryCount}`}
               title={`${english} · Narrated slide walkthrough`}
               videoUrl={videoStatus.videoUrl}
               poster={videoStatus.posterUrl ?? `/poses/${slug}.webp`}
@@ -76,14 +78,39 @@ export function GeminiPoseVideoCard({
                         src: videoStatus.captionsUrl,
                         srcLang: "en",
                         label: "English step captions",
+                        default: true,
                       },
                     ]
                   : []
               }
+              loadingFallback={
+                <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-muted/40">
+                  <img
+                    src={videoStatus.posterUrl ?? `/poses/${slug}.webp`}
+                    alt={`${english} narrated walkthrough preview`}
+                    className="h-full w-full object-contain"
+                  />
+                  <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-sm">
+                    Loading video…
+                  </span>
+                </div>
+              }
               fallback={
-                <p className="text-xs text-muted-foreground">
-                  Video preview could not load in this browser.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 p-3">
+                  <p className="text-xs text-muted-foreground">
+                    Video preview is still loading or couldn&apos;t load right now.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-9"
+                    onClick={() => setRetryCount((n) => n + 1)}
+                    data-testid={`button-retry-gemini-video-${slug}`}
+                  >
+                    Retry video
+                  </Button>
+                </div>
               }
             />
             <p className="text-xs text-muted-foreground">

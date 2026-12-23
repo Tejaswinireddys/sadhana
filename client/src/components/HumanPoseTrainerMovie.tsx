@@ -48,21 +48,23 @@ export type HumanPoseTrainerMovieProps = {
   className?: string;
   /** The lesson stage already shows this label, so the duplicate bar can stay for assistive tech only. */
   captionMode?: "visible" | "sr-only";
+  /** Omit the inner still when a parent stage already renders `pose-lesson-static-reference`. */
+  hideImage?: boolean;
   "data-testid"?: string;
 };
 
 /** Legacy name retained for callers; this is explicitly a still, never a movie. */
 export function HumanPoseTrainerMovie({
-  slug, english, posterSrc, className, captionMode = "visible", "data-testid": testId,
+  slug, english, posterSrc, className, captionMode = "visible", hideImage = false, "data-testid": testId,
 }: HumanPoseTrainerMovieProps) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   if (poseImageWithheld(slug)) {
     return <WithheldPoseImage slug={slug} className={className} />;
   }
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-muted/40", className)}
+    <div className={cn("relative h-full w-full overflow-hidden", !hideImage && "bg-muted/40", className)}
       data-testid={testId ?? `human-trainer-movie-${slug}`} data-media="static_reference">
-      {failedSource === posterSrc ? (
+      {hideImage ? null : failedSource === posterSrc ? (
         <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
           Pose reference unavailable. Follow the written instructions.
         </div>

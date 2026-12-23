@@ -143,21 +143,36 @@ export function PoseLessonStage({
   };
 
   const busy = hasMovement && (state === "loading" || state === "buffering");
+  const showStaticNotice = !hasMovement && !hasAiTrainerLesson(demo.slug);
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-border",
+        "relative flex flex-col overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-border",
         className,
       )}
       data-testid={testId}
       data-demo-kind={demo.kind}
       data-media-state={state}
     >
+      {/*
+        Honest media label — placed in its own header row above the image so it
+        never overlaps the pose figure or lets a sliver of image peek above it.
+      */}
+      {showStaticNotice ? (
+        <p
+          className="mx-2 mt-2 flex shrink-0 items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm"
+          data-testid="pose-lesson-media-label"
+        >
+          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
+          <span>{STATIC_REFERENCE_LABEL}</span>
+        </p>
+      ) : null}
+
       {hasMovement ? (
         <video
           ref={videoRef}
-          className="h-full w-full object-contain"
+          className="min-h-0 w-full flex-1 object-contain"
           playsInline
           muted
           preload="auto"
@@ -168,7 +183,13 @@ export function PoseLessonStage({
           onError={() => report("error")}
         />
       ) : demo.poster ? (
-        <div className="relative h-full w-full px-2 pb-10 pt-9">
+        <div
+          className={cn(
+            "relative min-h-0 w-full flex-1 px-2",
+            caption ? "pb-10" : trainerState ? "pb-10" : "pb-2",
+            showStaticNotice ? "pt-1.5" : "pt-2",
+          )}
+        >
           <PoseReferenceImage
             src={demo.poster}
             alt={`${english} — still reference`}
@@ -179,7 +200,7 @@ export function PoseLessonStage({
           />
           {trainerState ? (
             <div
-              className="absolute inset-0"
+              className="pointer-events-none absolute inset-0"
               data-testid="pose-lesson-human-trainer"
               data-trainer-phase={phase ?? "preview"}
               data-trainer-step={trainerState.stepIndex}
@@ -188,6 +209,7 @@ export function PoseLessonStage({
             >
               <HumanPoseTrainerMovie
                 captionMode="sr-only"
+                hideImage
                 slug={demo.slug}
                 english={english}
                 posterSrc={demo.poster}
@@ -209,7 +231,7 @@ export function PoseLessonStage({
         </div>
       ) : (
         <div
-          className="flex h-full min-h-[10rem] w-full flex-col items-center justify-center gap-2 p-4 text-center"
+          className="flex min-h-[10rem] w-full flex-1 flex-col items-center justify-center gap-2 p-4 text-center"
           data-testid="pose-lesson-no-media"
         >
           <ImageOff className="h-5 w-5 text-muted-foreground" aria-hidden />
@@ -260,21 +282,6 @@ export function PoseLessonStage({
         >
           {caption}
         </div>
-      ) : null}
-
-      {/*
-        Honest media label — always visible when there is no movement demo,
-        except on AI-trainer pilot poses where the playable lesson above already
-        covers the demonstration and this badge would contradict it.
-      */}
-      {!hasMovement && !hasAiTrainerLesson(demo.slug) ? (
-        <p
-          className="absolute inset-x-2 top-2 flex items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm backdrop-blur-sm"
-          data-testid="pose-lesson-media-label"
-        >
-          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
-          <span>{STATIC_REFERENCE_LABEL}</span>
-        </p>
       ) : null}
 
       {!hasMovement && trainerState ? (

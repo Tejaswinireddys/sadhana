@@ -10,6 +10,8 @@ export type VideoPlayerProps = VideoSourceInput & {
   poster?: string;
   captions?: VideoCaption[];
   fallback: ReactNode;
+  /** Optional loading placeholder shown before metadata arrives (defaults to `fallback`). */
+  loadingFallback?: ReactNode;
   /** Wrapper around the video (and loading fallback). */
   className?: string;
   /**
@@ -35,6 +37,7 @@ function PlayableVideo({
   poster,
   captions = [],
   fallback,
+  loadingFallback,
   className,
   videoClassName = DEFAULT_VIDEO_CLASS,
 }: VideoPlayerProps & {
@@ -42,26 +45,39 @@ function PlayableVideo({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const loaded = useRef(false);
+  const disposed = useRef(false);
   const resume = useRef<{ time: number; playing: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const reactId = useId();
   const mediaOwner = `video-player:${reactId}`;
+
+  useEffect(() => {
+    setFailed(false);
+    setReady(false);
+    loaded.current = false;
+  }, [source.url, source.hls]);
+
   useEffect(() => {
     const video = ref.current;
     if (!video || failed) return;
-    const fail = () => setFailed(true);
+    disposed.current = false;
+    const fail = () => {
+      if (!disposed.current) setFailed(true);
+    };
     const timeout = window.setTimeout(() => { if (!loaded.current) fail(); }, 15000);
     const handle = source.hls ? attachHls(video, source.url, { onError: fail }) : null;
     if (!source.hls) { video.src = source.url; video.load(); }
     return () => {
+      disposed.current = true;
       window.clearTimeout(timeout);
       // Refreshing a signed URL must not restart a class or resume a paused video.
       resume.current = { time: video.currentTime, playing: !video.paused };
       video.pause();
       handle?.destroy();
+      // Do not call video.load() after removing src — clearing src + load()
+      // triggers an asynchronous MEDIA_ERR_SRC_NOT_SUPPORTED error event.
       video.removeAttribute("src");
-      video.load();
     };
   }, [source.url, source.hls, failed]);
   // Another surface claimed the page — pause so AI trainer / lesson / Mux do not stack.
@@ -72,7 +88,7 @@ function PlayableVideo({
   if (failed) return <>{fallback}</>;
   return (
     <div className={cn("relative", className)} data-testid="video-player" data-media-kind={ready ? "video" : "image"}>
-      {!ready && <div data-testid="video-poster-fallback">{fallback}</div>}
+      {!ready && <div data-testid="video-poster-fallback">{loadingFallback ?? fallback}</div>}
       <video
         ref={ref}
         controls
@@ -95,7 +111,11 @@ function PlayableVideo({
           loaded.current = true;
           setReady(true);
         }}
-        onError={() => setFailed(true)}
+        onError={() => {
+          const video = ref.current;
+          if (disposed.current || !video?.error) return;
+          setFailed(true);
+        }}
       >
         {captions.map((track) => <track key={`${track.srcLang}:${track.src}`} kind="captions" {...track} />)}
       </video>

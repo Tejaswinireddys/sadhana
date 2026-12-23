@@ -555,9 +555,18 @@ describe("local narrated walkthrough slide layout", () => {
       const svg = buildLocalSlideSvg(asana, stepSlide);
       const ys = [...svg.matchAll(/<text\b[^>]*\by="(\d+)"/g)].map((m) => Number(m[1]));
       assert.ok(ys.length > 0);
-      assert.ok(Math.max(...ys) <= 600, `${slug} text y=${Math.max(...ys)} exceeds safe zone`);
+      assert.ok(Math.max(...ys) <= 565, `${slug} text y=${Math.max(...ys)} exceeds safe zone`);
       const lastWord = asana.modifications.trim().split(/\s+/).pop()!;
       assert.ok(svg.includes(lastWord), `${slug} truncated modification word "${lastWord}"`);
     }
+  });
+
+  it("supports tight image frame boxes for landscape and portrait illustrations", async () => {
+    const { buildLocalSlidesForAsana, buildLocalSlideSvg } = await import("./localPoseVideo");
+    const balasana = asanaBySlug("balasana");
+    assert.ok(balasana);
+    const slides = buildLocalSlidesForAsana(balasana, null);
+    const svg = buildLocalSlideSvg(balasana, slides[0]!, { x: 66, y: 158, width: 436, height: 300 });
+    assert.ok(svg.includes('x="66" y="158" width="436" height="300"'));
   });
 });
