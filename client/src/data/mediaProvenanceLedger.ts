@@ -72,7 +72,10 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
     depictsFilmedPerson: false,
     source: "server/localPoseVideo.ts (model field “local-narrated-walkthrough”), built from the illustrations and narration audio.",
     presentedAs: "“Narrated slide walkthrough” card on the pose page.",
-    openIssues: ["Inherits the illustrations' and narration's open issues"],
+    openIssues: [
+      "Inherits the illustrations' and narration's open issues",
+      "The same catalog illustration is shown on every step, including entry and the other shape of a two-shape practice",
+    ],
     clearedForPublicRelease: false,
   },
   {

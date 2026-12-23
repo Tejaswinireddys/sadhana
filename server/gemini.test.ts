@@ -558,7 +558,49 @@ describe("local narrated walkthrough slide layout", () => {
       assert.ok(Math.max(...ys) <= 565, `${slug} text y=${Math.max(...ys)} exceeds safe zone`);
       const lastWord = asana.modifications.trim().split(/\s+/).pop()!;
       assert.ok(svg.includes(lastWord), `${slug} truncated modification word "${lastWord}"`);
+      assert.ok(svg.includes("Picture: catalog illustration"), `${slug} missing catalog-illustration label`);
     }
+  });
+
+  it("keeps a generated walkthrough within a second of its narration", async () => {
+    const { generateLocalNarratedPoseVideo } = await import("./localPoseVideo");
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const execFileAsync = promisify(execFile);
+    await generateLocalNarratedPoseVideo("tadasana", { force: true });
+    const probe = async (filePath: string) => {
+      const { stdout } = await execFileAsync("ffprobe", [
+        "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nk=1", filePath,
+      ]);
+      return Number(String(stdout).trim());
+    };
+    const video = await probe(".data/gemini-videos/tadasana.mp4");
+    const voice = await probe("client/public/voice/pose-tadasana.mp3");
+    assert.ok(Math.abs(video - voice) <= 1, `walkthrough ${video}s vs narration ${voice}s`);
+  });
+
+  it("ships bundled walkthroughs that end with their narration", async () => {
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const { readdirSync } = await import("node:fs");
+    const execFileAsync = promisify(execFile);
+    const probe = async (filePath: string) => {
+      const { stdout } = await execFileAsync("ffprobe", [
+        "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nk=1", filePath,
+      ]);
+      return Number(String(stdout).trim());
+    };
+    const slugs = readdirSync("assets/gemini-videos")
+      .filter((name) => name.endsWith(".mp4"))
+      .map((name) => name.replace(/\.mp4$/, ""));
+    assert.equal(slugs.length, 207);
+    const mismatches: string[] = [];
+    for (const slug of slugs) {
+      const video = await probe(`assets/gemini-videos/${slug}.mp4`);
+      const voice = await probe(`client/public/voice/pose-${slug}.mp3`);
+      if (!(Math.abs(video - voice) <= 1)) mismatches.push(`${slug} video ${video}s voice ${voice}s`);
+    }
+    assert.deepEqual(mismatches, []);
   });
 
   it("supports tight image frame boxes for landscape and portrait illustrations", async () => {
