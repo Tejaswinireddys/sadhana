@@ -946,7 +946,7 @@ export default function InstructorSession() {
 
       {uiPhase === "practice" && current && currentPose && currentVariant ? (
         <div
-          className="flex min-h-0 flex-1 flex-col gap-2 max-md:pb-[calc(7.5rem+env(safe-area-inset-bottom))] landscape:max-h-none landscape:overflow-hidden landscape:pb-0 md:pb-0"
+          className="flex min-h-0 flex-1 flex-col gap-2 max-md:pb-[calc(7.5rem+env(safe-area-inset-bottom))] landscape:max-h-none landscape:gap-1 landscape:overflow-hidden landscape:pb-0 md:pb-0"
           data-testid="instructor-player"
         >
           {plan.claimsAdapted ? (
@@ -1006,7 +1006,7 @@ export default function InstructorSession() {
               compactLabel
             />
 
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 landscape:min-h-0 landscape:overflow-hidden landscape:py-0">
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 landscape:min-h-0 landscape:justify-start landscape:gap-1 landscape:overflow-y-auto landscape:py-0">
               {captionsOn ? (
                 <div
                   // A long entry cue on a 320px screen used to run past the
@@ -1015,7 +1015,7 @@ export default function InstructorSession() {
                   // 68px = 8px top padding + three 20px lines. `overflow:hidden`
                   // clips at the PADDING box, so sizing this to include the
                   // bottom padding let 8px of a fourth line show through.
-                  className="shrink-0 overflow-hidden rounded-xl bg-foreground px-3 py-2 text-sm leading-5 text-background max-md:max-h-[4.25rem] landscape:max-h-[4.5rem] landscape:px-3 landscape:py-1.5 landscape:text-xs"
+                  className="shrink-0 overflow-hidden rounded-xl bg-foreground px-3 py-2 text-sm leading-5 text-background max-md:max-h-[4.25rem] landscape:max-h-[4.5rem] landscape:px-3 landscape:py-1.5 landscape:text-xs [@media(orientation:landscape)_and_(max-height:500px)]:line-clamp-1 [@media(orientation:landscape)_and_(max-height:500px)]:py-1 [@media(orientation:landscape)_and_(max-height:500px)]:leading-4"
                   data-testid="instructor-caption"
                   aria-live="polite"
                 >
@@ -1030,7 +1030,7 @@ export default function InstructorSession() {
                 </div>
               ) : null}
 
-              <p className="text-sm text-muted-foreground landscape:line-clamp-2 landscape:text-xs" data-testid="instructor-cue">
+              <p className="shrink-0 text-sm text-muted-foreground landscape:line-clamp-2 landscape:text-xs landscape:leading-4" data-testid="instructor-cue">
                 {current.cue}
               </p>
               <p className="text-xs text-muted-foreground [@media(orientation:landscape)_and_(max-height:500px)]:hidden">
@@ -1084,7 +1084,7 @@ export default function InstructorSession() {
                 </Dialog>
               </div>
               <p
-                className="text-[11px] leading-snug text-muted-foreground"
+                className="shrink-0 text-[11px] leading-snug text-muted-foreground [@media(orientation:landscape)_and_(max-height:500px)]:line-clamp-1"
                 data-testid="instructor-media-status"
               >
                 {currentVariant.media.label}
@@ -1098,12 +1098,12 @@ export default function InstructorSession() {
             390x844-class devices.
           */}
           <div
-            className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 border-t bg-background/95 p-2 backdrop-blur landscape:static landscape:bottom-auto landscape:z-auto landscape:mt-1 landscape:shrink-0 landscape:rounded-xl landscape:border landscape:bg-card landscape:p-1.5 md:static md:bottom-auto md:z-auto md:mt-1 md:rounded-2xl md:border md:bg-card md:p-3"
+            className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 border-t bg-background/95 p-2 backdrop-blur landscape:static landscape:bottom-auto landscape:z-auto landscape:mt-1 landscape:shrink-0 landscape:rounded-xl landscape:border landscape:bg-card landscape:p-1.5 md:static md:bottom-auto md:z-auto md:mt-1 md:rounded-2xl md:border md:bg-card md:p-3 [@media(orientation:landscape)_and_(max-height:500px)]:mt-0 [@media(orientation:landscape)_and_(max-height:500px)]:p-1"
             data-testid="instructor-controls"
           >
             <div className="mx-auto flex max-w-4xl flex-nowrap items-center justify-start gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:gap-2 md:overflow-visible [@media(orientation:landscape)_and_(max-height:500px)]:flex-nowrap [@media(orientation:landscape)_and_(max-height:500px)]:justify-start [@media(orientation:landscape)_and_(max-height:500px)]:overflow-x-auto">
               <Button
-                className="min-h-12 min-w-[5.5rem] shrink-0"
+                className="min-h-12 min-w-[5.5rem] shrink-0 [@media(orientation:landscape)_and_(max-height:500px)]:min-h-11"
                 aria-label={clock.playing ? "Pause" : "Resume"}
                 onClick={() => setClock((c) => (c.playing ? pauseClock(c) : resumeClock(c)))}
                 data-testid="instructor-play-pause"
