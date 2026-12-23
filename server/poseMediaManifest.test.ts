@@ -70,6 +70,9 @@ describe("static media + API 404 JSON", () => {
       const missing = await fetch(base + "/videos/studio/tadasana-v1.mp4");
       assert.equal(missing.status, 404);
       assert.match(missing.headers.get("content-type") ?? "", /json/);
+      const rejected = await fetch(base + "/videos/studio/tadasana-v5.mp4");
+      assert.equal(rejected.status, 404);
+      assert.match(rejected.headers.get("content-type") ?? "", /json/);
     });
   });
 

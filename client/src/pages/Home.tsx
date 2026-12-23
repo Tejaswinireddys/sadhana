@@ -36,6 +36,7 @@ import {
   pathwayBySlug,
 } from "@/data/content";
 import { SAMPLE_PRACTICE } from "@/data/samplePractice";
+import { studioPoseDemos } from "@/data/studioPoseDemos";
 import type { Pathway } from "@/data/content";
 import { profileById } from "@/data/profiles";
 import { formatDate, todayISO, type Stats } from "@/lib/sadhana";
@@ -1144,10 +1145,14 @@ export default function Home() {
           <Link href="/challenges" className="text-primary hover:underline" data-testid="home-discover-challenges">
             Challenges
           </Link>{" "}
-          ·{" "}
-          <Link href="/asanas?studio=1" className="text-primary hover:underline" data-testid="home-discover-previews">
-            Pose video previews
-          </Link>{" "}
+          {studioPoseDemos.size > 0 && (
+            <>
+              ·{" "}
+              <Link href="/asanas?studio=1" className="text-primary hover:underline" data-testid="home-discover-previews">
+                Pose video previews
+              </Link>{" "}
+            </>
+          )}
           ·{" "}
           <Link href="/builder" className="text-primary hover:underline" data-testid="home-discover-builder">
             Build a sequence

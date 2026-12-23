@@ -70,7 +70,9 @@ export function mountStaticMedia(app: Express) {
   const previews = [...studioPoseDemos.values()].flatMap((demo) => [
     demo.mp4, demo.poster, demo.captions, ...Object.values(demo.portrait ?? {}),
   ]);
-  app.get(previews, express.static(resolve(process.cwd(), "media"), staticOpts));
+  if (previews.length > 0) {
+    app.get(previews, express.static(resolve(process.cwd(), "media"), staticOpts));
+  }
   app.use("/videos/studio", (_req, res) => sendJson404(res, "Preview not found"));
 
   // Runtime neural TTS cache (before the catch-all JSON 404).

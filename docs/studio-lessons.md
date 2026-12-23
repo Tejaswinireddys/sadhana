@@ -1,127 +1,75 @@
 # Standalone pose video previews
 
-Visitors can open `/asanas?studio=1` from Welcome, Home or Practice and
-select Mountain, Tree, Warrior I, Warrior II or Triangle. Each player
-identifies the synthetic instructor and AI narration and discloses that
-the video has had no instructor review.
+Standalone studio videos sit outside timed teaching. A clip is public only
+when it is listed in `shared/studioPreviews.ts`. Unlisted files under
+`/videos/studio/` return JSON 404.
 
-Development and production serve the files listed in
-`shared/studioPreviews.ts` from `media/videos/studio/` at `/videos/studio/`.
-The media stays outside the client bundle. The server allows range requests
-for seeking and returns JSON 404 for unlisted versions. No video provider
-account or AI service is involved in playback.
+The teaching surfaces stay on the pose illustration, labelled as a still.
+`REVIEWED_MOVEMENT_DEMOS` stays empty until a named reviewer publishes a
+real movement demonstration.
 
-Mountain and Tree are available directly on the practice hub. Both use
-the same generated instructor. Tree also uses a 3D rig for the legs.
-The other three lessons use a 3D character. The videos
-use fixed timing, independent of guided practice and the selected variation.
-They have had no instructor review. Keep them separate from
-`REVIEWED_MOVEMENT_DEMOS` and the published instructor media manifest.
-Before treating them as validated instruction, have a qualified yoga
-instructor check the movement, verbal cues and accessibility of each pose.
+## Current public set
 
-## Mountain Pose, version 4
+No studio preview is public. Mountain Pose `tadasana-v5` remains on disk as
+a rejected draft.
 
-The first 20 seconds show the instructor stepping back one foot at a time,
-centering her weight and finding an upright stance. From 0:20 to 0:52 she
-stays planted for four breaths of four seconds in and four seconds out.
-She opens and lowers her arms on breaths one and three. Side views show
-the smaller movement of the chest on breaths two and four. At 0:52 she
-shifts her weight and steps forward to finish. The breath guide is part
-of the video and remains visible with subtitles disabled. English WebVTT
-provides the spoken instructions.
+Live review of `tadasana-v5` found:
 
-The character references were AI-generated for Sadhana. The motion was
-generated locally with [LTX-Video 2B distilled, April 2025](https://huggingface.co/Lightricks/LTX-Video/blob/main/ltxv-2b-0.9.6-distilled-04-25.safetensors).
-The edit uses multiple angles, slow motion and optical flow interpolation.
-The entry uses the step-out shot in reverse. Both arm openings use the
-same take, played backwards for the lowering motion. The instructor is upscaled from
-lower-resolution sources. The landscape video is 1920 × 1080. Phones
-in portrait orientation open a 720 × 1280 edit with the breath guide below
-the instructor. Both run at 24 frames per second and share the same audio
-and captions. The player chooses the source when the dialog opens so a
-rotation preserves playback position. The AI voice is the same
-Kokoro voice described below. No YouTube footage, Artlist trial material,
-third-party class recording or music is included.
+- The first and last frames show one foot lifted while the caption says to
+  stand tall or keep the weight even.
+- Side and torso shots crop the feet for much of the breath section.
+- Palms do not clearly face forward.
+- Captions invent cues the catalog does not teach: opening the arms,
+  floating the arms, and resting one hand on the chest.
+- The body lags the caption. At about 0:41 the cue says to rest a hand on
+  the chest while both arms are still open.
 
-The source clips, model license and local generation scripts are under
-`.qa/motion/`. The edit, narration, export and timing checks are under
-`.qa/lesson4/`. Those working directories are local only. Mountain Pose uses
-two MP4s, two JPEG posters and one WebVTT file named `tadasana-v4*`.
-These source notes do not provide legal clearance for distribution.
+Recutting the same footage cannot fix those pose errors. The next Mountain
+export has to be a new version.
 
-## Tree Pose, version 2
+## Locked Mountain Pose video details
 
-The 110-second lesson starts in Mountain Pose. It mirrors the viewer,
-first balancing on the left foot from 0:20 to 0:50 and then on the right
-from 1:10 to 1:40. Each hold has three breaths, five seconds in and five
-seconds out. The instructor returns to standing between sides and at the end.
+Catalog steps, from `tadasana` in `client/src/data/content.ts`:
 
-The local edit combines motion from LTX-Video, including the Mountain
-instructor's face, with a new bilateral animation of the leg rig from
-version 1. The planted ankle is fixed while the hips shift and the other
-foot moves to the calf. Short upper-body sequences repeat in the forward
-direction. The edit uses optical flow, upscaling and animated weight shifts.
-The pose and breathing motion are simulated. The voice is Kokoro as below.
-The working files are local to `.qa/tree/` and `.qa/motion/`.
+1. Stand at the top of your mat, feet together or hip-width apart, weight
+   even across both feet.
+2. Engage the thighs, lift the kneecaps gently, and lengthen the tailbone
+   down.
+3. Roll the shoulders back and down, arms relaxed alongside the body,
+   palms facing forward.
+4. Crown of the head reaches upward; soften the face and breathe steadily.
 
-The two `vrksasana-v2` MP4s are 1920 × 1080 and 720 × 1280 at 24 fps.
-Both have embedded breath countdowns and share an English WebVTT track.
-Like Mountain, this is an unreviewed standalone preview. The player is
-available before practice begins and is absent during timed teaching.
-The source notes do not establish legal clearance.
+A replacement clip may be listed only when all of these are true:
 
-## Sources for version 1
+- Both feet stay planted and fully in frame for the whole clip, including
+  the first and last frames.
+- The stance is feet together or hip-width apart, never mid-stride.
+- Palms face forward with the arms relaxed alongside the body.
+- Spoken words, burned-in text and captions stay inside the four catalog
+  steps. No arm-opening sequence and no hand-on-chest cue.
+- The body matches the cue on screen at that timestamp.
+- The clip starts and ends in the finished Mountain shape.
+- Landscape and portrait edits show the same pose, feet included.
+- `studioCaptionsPass("tadasana", captions)` returns true.
 
-- The character is the [Priya character file](https://github.com/syntithenai/open-yoga-poses/blob/36b699fb4c7b05d707094539077a7270bc07f11e/characters/hd/priya.glb)
-  from Open Yoga Poses. The project identifies its character meshes as
-  [CC0](https://github.com/syntithenai/open-yoga-poses/blob/36b699fb4c7b05d707094539077a7270bc07f11e/ATTRIBUTION.md).
-  See the [scope of its licenses](https://github.com/syntithenai/open-yoga-poses/blob/36b699fb4c7b05d707094539077a7270bc07f11e/LICENSE)
-  and [CC0 terms](https://creativecommons.org/publicdomain/zero/1.0/).
-  Only the character file was used. All pose trajectories and timings
-  were written here, independently of the project's licensed pose library.
-  The renderer supplies the clothing colors, hair, lighting and studio art.
-- The English narration uses the stock `af_heart` voice of
-  [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M), whose
-  model card lists Apache 2.0 weights and training data credits.
-  [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) runs locally.
-  The app distributes rendered audio only. No custom voice cloning, music,
-  recorded classes or third-party video clips were used.
-- The scripts, movement and artwork are in `script/studio/`. These notes
-  record source declarations for these five videos and do not constitute
-  legal clearance of any asset or the app.
+The automatic caption gate lives in `shared/studioVideoAcceptance.ts`.
+Framing, foot contact, palm direction and cue/body sync still need a visual
+review of the actual frames.
 
-## Rebuild version 1
+## Next poses
 
-Run from the repo root with the project's JS packages installed, Python
-3.11, Chrome and FFmpeg with libx264. The render uses the Metal backend on
-macOS. Use the following inputs under the ignored `.qa/studio/` directory.
+Do not start Tree, Warrior I, Warrior II, Triangle or any later pose until
+Mountain Pose has a published clip that passes the checklist above. Each
+later pose needs its own catalog-locked cue list and the same framing and
+sync checks before it is added to `studioPoseDemos`.
 
-```sh
-mkdir -p .qa/studio
-curl -fL https://raw.githubusercontent.com/syntithenai/open-yoga-poses/36b699fb4c7b05d707094539077a7270bc07f11e/characters/hd/priya.glb -o .qa/studio/priya.glb
-for file in kokoro-v1.0.onnx voices-v1.0.bin; do
-  curl -fL "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$file" -o ".qa/studio/$file"
-done
-shasum -a 256 .qa/studio/{priya.glb,kokoro-v1.0.onnx,voices-v1.0.bin}
-```
+## Playback rules that stay in force
 
-| Input | SHA-256 |
-| --- | --- |
-| priya.glb | 235ec97893dd160a891e33c278b38481b4cc98f987b2f65fe7affef770ef50d0 |
-| kokoro-v1.0.onnx | 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5 |
-| voices-v1.0.bin | bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d |
+- Identify the synthetic instructor and AI narration.
+- Disclose that the video has no instructor review.
+- Keep the player off the timed practice clock.
+- Serve only listed files from `media/videos/studio/`.
+- Keep 3D demos unpublished.
 
-```sh
-python3.11 -m venv .qa/studio/tts
-.qa/studio/tts/bin/pip install kokoro-onnx==0.6.1 soundfile==0.14.0 onnxruntime==1.32.0
-.qa/studio/tts/bin/python script/studio/narrate.py
-STILLS=0,7,13,19,32 node script/studio/render.mjs vrksasana virabhadrasana-i virabhadrasana-ii trikonasana
-node script/studio/render.mjs tadasana vrksasana virabhadrasana-i virabhadrasana-ii trikonasana
-```
-
-The stills go into `.qa/studio/`. Check the transitions, both sides, foot
-contact and framing before encoding. The final render writes versioned
-files under `media/videos/studio/`. Check duration, 1920×1080
-resolution, H.264 and AAC with ffprobe. Run the studio browser tests
-against the resulting assets. Bump the path revision for replacements.
+Development and production serve the listed files at `/videos/studio/`.
+The media stays outside the client bundle. Range requests work for seeking.
