@@ -172,6 +172,48 @@ test("favicon.ico is a real icon file with 16, 32 and 48 px images", () => {
   }
 });
 
+test("GET /index.html redirects to / so the raw origin placeholder is never served", async () => {
+  const h = await harness();
+  try {
+    const res = await h.get("/index.html");
+    assert.equal(res.status, 301);
+  } finally { await h.close(); }
+});
+
+test("GET / sets Vary: Cookie because the shell depends on cookies", async () => {
+  const dist = fixtureDist();
+  const app = express();
+  serveStatic(app, dist);
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  try {
+    const res = await fetch(`${base}/`);
+    const vary = res.headers.get("vary") ?? "";
+    assert.match(vary, /Cookie/i);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => { fs.rmSync(dist, { recursive: true, force: true }); resolve(); }));
+  }
+});
+
+test("GET /kids is the kids page, not a directory redirect", async () => {
+  const dist = fixtureDist();
+  fs.mkdirSync(path.join(dist, "kids"));
+  fs.writeFileSync(path.join(dist, "kids", "_hero.webp"), "x");
+  const app = express();
+  serveStatic(app, dist);
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  try {
+    const res = await fetch(`${base}/kids`, { redirect: "manual" });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") ?? "", /^text\/html/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => { fs.rmSync(dist, { recursive: true, force: true }); resolve(); }));
+  }
+});
+
 test("GET /favicon.ico serves the icon itself, not the app shell", async () => {
   const h = await harness();
   try {

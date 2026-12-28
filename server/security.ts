@@ -143,7 +143,7 @@ export function applySecurityHeaders(_req: Request, res: Response, next: NextFun
   // HSTS only when the request arrived over TLS (or via a terminating proxy).
   const proto = _req.get("x-forwarded-proto") ?? _req.protocol;
   if (proto === "https") {
-    res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
   next();
 }

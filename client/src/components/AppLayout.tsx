@@ -470,7 +470,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   flips to the user's name. */}
               {authLoading ? (
                 <span className="flex min-w-0 flex-1 items-center gap-2" data-testid="sidebar-account-loading">
-                  <span className="sr-only">Account (loading)</span>
+                  <span className="sr-only">Account</span>
                   <span aria-hidden className="h-3 w-24 rounded bg-muted" />
                 </span>
               ) : (

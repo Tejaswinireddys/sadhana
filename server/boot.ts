@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { initStorage, pool, storage } from "./storage";
 import { publishedClassPaths, sitemapXml } from "./classPages";
-import { mountSecurity, redactForLog } from "./security";
+import { mountSecurity } from "./security";
 import { registerPlatformApi } from "./platformApi";
 import { registerPushRoutes, startPushScheduler } from "./push";
 import {
@@ -226,23 +226,14 @@ export async function bootServer(options: BootOptions = {}): Promise<BootedServe
   app.use((req, res, next) => {
     const start = Date.now();
     const path = req.path;
-    let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-    const originalResJson = res.json;
-    res.json = function (bodyJson, ...args) {
-      capturedJsonResponse = bodyJson;
-      return originalResJson.apply(res, [bodyJson, ...args]);
-    };
 
     res.on("finish", () => {
       const duration = Date.now() - start;
       if (path.startsWith("/api")) {
-        let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-        if (capturedJsonResponse) {
-          logLine += ` :: ${JSON.stringify(redactForLog(capturedJsonResponse))}`;
-        }
-
-        log(logLine);
+        // Method, path, status and timing are enough to debug traffic. Response
+        // bodies used to be appended here and leaked journal notes, emails and
+        // session payloads into the host logs.
+        log(`${req.method} ${path} ${res.statusCode} in ${duration}ms`);
       }
     });
 

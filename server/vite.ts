@@ -59,11 +59,16 @@ export async function setupVite(server: Server, app: Express) {
   // Serve /audio before Vite so missing narrations are JSON 404, not HTML.
   mountStaticMedia(app);
 
+  app.get("/index.html", (_req, res) => {
+    res.redirect(301, "/");
+  });
+
   app.get(["/", "/welcome"], async (req, res, next) => {
     try {
       const welcome = servesWelcomeHtml(req.path, req.headers.cookie);
       const clientTemplate = path.resolve(import.meta.dirname, "..", "client", welcome ? "welcome.html" : "index.html");
       const template = await fs.promises.readFile(clientTemplate, "utf-8");
+      if (req.path === "/") res.vary("Cookie");
       res.status(200).set({ "Content-Type": "text/html", "X-Sadhana-Shell": welcome ? "welcome" : "app" }).end(await vite.transformIndexHtml(req.originalUrl, brandPublicHtml(template, publicAppOrigin(), req.path)));
     } catch (error) { next(error); }
   });

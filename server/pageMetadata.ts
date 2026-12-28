@@ -13,7 +13,12 @@ const PAGES: Record<string, { title: string; description: string }> = {
   "/privacy": { title: "Privacy · Sadhana", description: "How Sadhana stores practice data and how to export or delete it." },
   "/terms": { title: "Terms · Sadhana", description: "Terms for using Sadhana." },
   "/health-disclaimer": { title: "Health disclaimer · Sadhana", description: "Understand the limits of educational yoga guidance before practicing." },
+  "/account": { title: "Account · Sadhana", description: "Sign in, manage your Sadhana account, and export or delete your practice data." },
+  "/plus": { title: "Sadhana Plus · Plans", description: "Sadhana Plus plans, billing and membership details." },
+  "/start": { title: "Find your plan · Sadhana", description: "Answer a few questions and get a guided yoga session that fits your time and experience." },
 };
+/** Paths whose HTML canonical is a different URL, so they do not belong in the sitemap. */
+const SITEMAP_EXCLUDE = new Set(["/welcome"]);
 export function pageMetadata(pathname: string) {
   if (PAGES[pathname]) return PAGES[pathname];
   const slug = pathname.startsWith("/asanas/") ? pathname.slice(8) : "";
@@ -22,5 +27,5 @@ export function pageMetadata(pathname: string) {
   return null;
 }
 export function publicSitemapPaths(): string[] {
-  return [...Object.keys(PAGES), ...ASANAS.map((p) => `/asanas/${p.slug}`)];
+  return [...Object.keys(PAGES).filter((path) => !SITEMAP_EXCLUDE.has(path)), ...ASANAS.map((p) => `/asanas/${p.slug}`)];
 }

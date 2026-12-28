@@ -24,6 +24,15 @@ export type PoseMediaRow = {
 const memory = new Map<string, PoseMediaRow>();
 let seedLoaded = false;
 
+/** Public pose-media lookups hit Postgres on every request; a short TTL cuts that. */
+const PLAYBACK_CACHE_MS = 60_000;
+const playbackCache = new Map<string, { expiresAt: number; row: PoseMediaRow | null }>();
+
+export function invalidatePosePlaybackCache(slug?: string) {
+  if (slug) playbackCache.delete(slug);
+  else playbackCache.clear();
+}
+
 function seedPath(): string {
   return resolve(process.cwd(), ".data", "pose-stream-ids.json");
 }
@@ -111,6 +120,16 @@ export async function getPosePlayback(
   slug: string,
 ): Promise<PoseMediaRow | null> {
   await ready();
+  const cached = playbackCache.get(slug);
+  if (cached && cached.expiresAt > Date.now()) return cached.row;
+  const row = await readPosePlayback(slug);
+  playbackCache.set(slug, { expiresAt: Date.now() + PLAYBACK_CACHE_MS, row });
+  return row;
+}
+
+async function readPosePlayback(
+  slug: string,
+): Promise<PoseMediaRow | null> {
   if (pool) {
     try {
       const r = await pool.query<{
@@ -165,6 +184,7 @@ export async function upsertPosePlayback(
     updatedAt: new Date().toISOString(),
   };
   memory.set(slug, row);
+  invalidatePosePlaybackCache(slug);
 
   if (pool) {
     await pool.query(

@@ -89,4 +89,10 @@ describe("guided PoseHumanStage shows the static-reference label once", () => {
     const human = readFileSync(resolve("client/src/components/PoseHumanStage.tsx"), "utf8");
     assert.match(human, /captionMode=\{referenceNote \? "sr-only" : "visible"\}/);
   });
+
+  it("does not paint a second copy of the still-image label", () => {
+    const movie = readFileSync(resolve("client/src/components/HumanPoseTrainerMovie.tsx"), "utf8");
+    assert.match(movie, /captionMode === "visible"/);
+    assert.doesNotMatch(movie, /captionMode === "sr-only"\s*\?\s*"sr-only"/);
+  });
 });

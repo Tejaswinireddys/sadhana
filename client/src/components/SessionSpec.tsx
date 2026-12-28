@@ -21,7 +21,7 @@ export function SessionSpec({
   showFormat?: boolean;
 }) {
   return (
-    <div className={cn("space-y-1 text-xs text-muted-foreground", className)} data-testid={testId}>
+    <div className={cn("space-y-1 text-sm text-muted-foreground", className)} data-testid={testId}>
       <p className="flex flex-wrap items-center gap-y-0.5 whitespace-pre-wrap">
         <Clock className="mr-1.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <span data-spec="duration">{durationPhrase(preflight)}</span>
