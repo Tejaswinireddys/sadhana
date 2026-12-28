@@ -119,7 +119,7 @@ warm. Confirm that plan in the Render dashboard after deploy — a free instance
 sleeps after about 15 minutes without traffic, and the first visit then waits
 on Render's own "Application loading" screen for up to a minute before any
 HTML arrives. The app cannot draw a page during that wait. Once the process
-answers, the shell shows "Waking the studio" until React mounts.
+answers, the shell shows a short loading state until React mounts.
 
 **Before sharing the product publicly, the web service must be paid /
 always-on.** A free instance that you must keep is less bad if something pings

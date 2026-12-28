@@ -1538,6 +1538,46 @@ export let pool: Pool | null = null;
 export let storage: IStorage;
 export let usingMemoryStore = false;
 
+/**
+ * TLS for hosted Postgres. Neon certificates chain to a public CA, so Node's
+ * trust store can verify them. `sslmode` is stripped from the URL because
+ * node-postgres lets that query param override the `ssl` object — including
+ * the old `rejectUnauthorized: false` that skipped verification.
+ *
+ * Local Postgres (CI, docker) stays unencrypted. Set DATABASE_CA_CERT when a
+ * host uses a private CA. DATABASE_SSL_REJECT_UNAUTHORIZED=false is an
+ * emergency escape hatch only.
+ */
+export function postgresPoolConfig(connectionString: string): {
+  connectionString: string;
+  ssl: false | { rejectUnauthorized: boolean; ca?: string };
+} {
+  let parsed: URL | null = null;
+  try {
+    parsed = new URL(connectionString);
+  } catch {
+    parsed = null;
+  }
+  const host = parsed?.hostname ?? "";
+  const local = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const sslmode = parsed?.searchParams.get("sslmode") ?? "";
+  let cleaned = connectionString;
+  if (parsed) {
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("uselibpqcompat");
+    cleaned = parsed.toString();
+  }
+  if (local || sslmode === "disable") return { connectionString: cleaned, ssl: false };
+  if (process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "false") {
+    return { connectionString: cleaned, ssl: { rejectUnauthorized: false } };
+  }
+  const ca = process.env.DATABASE_CA_CERT?.trim();
+  return {
+    connectionString: cleaned,
+    ssl: ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true },
+  };
+}
+
 export function initStorage(): { usingMemory: boolean } {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -1545,10 +1585,7 @@ export function initStorage(): { usingMemory: boolean } {
     usingMemoryStore = true;
     return { usingMemory: true };
   }
-  pool = new Pool({
-    connectionString: url,
-    ssl: { rejectUnauthorized: false },
-  });
+  pool = new Pool(postgresPoolConfig(url));
   storage = new DatabaseStorage(drizzle(pool));
   usingMemoryStore = false;
   return { usingMemory: false };

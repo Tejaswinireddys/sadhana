@@ -7,7 +7,8 @@ test("the app shell shows a spinner before React replaces the root", () => {
   assert.match(html, /id="boot-splash"/);
   assert.match(html, /role="status"/);
   assert.match(html, /Loading…/);
-  assert.match(html, /Waking the studio/);
+  assert.match(html, /Still loading/);
+  assert.doesNotMatch(html, /sleeping host/);
 });
 
 test("readiness and liveness probes stay separate", () => {

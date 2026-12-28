@@ -171,9 +171,9 @@ function FeaturedPoseList({
           />
           <span className="min-w-0 flex-1">
             <span className="block line-clamp-2 leading-snug">{p.english}</span>
-            <span className="block truncate text-xs text-muted-foreground">{p.modifications}</span>
+            <span className="block truncate text-sm text-muted-foreground">{p.modifications}</span>
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground">{formatHoldLabel(p.holdSeconds)}</span>
+          <span className="shrink-0 text-sm text-muted-foreground">{formatHoldLabel(p.holdSeconds)}</span>
         </li>
       ))}
     </ol>

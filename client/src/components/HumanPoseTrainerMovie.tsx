@@ -46,7 +46,7 @@ export type HumanPoseTrainerMovieProps = {
   coachBadge?: string | null;
   cameraView?: TrainerCameraShot;
   className?: string;
-  /** The lesson stage already shows this label, so the duplicate bar can stay for assistive tech only. */
+  /** The parent stage already shows this label, so the movie must not repeat it. */
   captionMode?: "visible" | "sr-only";
   /** Omit the inner still when a parent stage already renders `pose-lesson-static-reference`. */
   hideImage?: boolean;
@@ -76,15 +76,11 @@ export function HumanPoseTrainerMovie({
             className="h-full w-full object-contain" />
         </div>
       )}
-      <p
-        className={
-          captionMode === "sr-only"
-            ? "sr-only"
-            : "absolute inset-x-0 bottom-0 bg-background/90 px-2 py-1 text-center text-xs leading-tight text-muted-foreground"
-        }
-      >
-        {STATIC_REFERENCE_LABEL}
-      </p>
+      {captionMode === "visible" ? (
+        <p className="absolute inset-x-0 bottom-0 bg-background/90 px-2 py-1 text-center text-xs leading-tight text-muted-foreground">
+          {STATIC_REFERENCE_LABEL}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -515,7 +515,7 @@ export default function Asanas() {
                             Best for · {a.bestFor[0]}
                           </p>
                         )}
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <div className="flex items-center justify-between text-sm text-muted-foreground">
                           <span>{a.category}</span>
                           <span>Hold {a.hold}</span>
                         </div>

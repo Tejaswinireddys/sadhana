@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { asanaBySlug } from "./content.ts";
+import { buildSessionPreflight } from "../lib/sessionPreflight.ts";
 import {
   QUICK_SESSIONS,
   preSessionSummary,
@@ -28,6 +29,19 @@ describe("mood-session duration on the confirm screen", () => {
       }),
       `I'm tired · 4 poses · ${label} · Learn — voice, captions, and AI trainer video when this pose has one.`,
     );
+  });
+
+  it("keeps I'm low energy at Beginner so the title matches the queue", () => {
+    const low = QUICK_SESSIONS.find((q) => q.id === "low-energy");
+    assert.ok(low);
+    const poses = low.poses.map((p) => {
+      const asana = asanaBySlug(p.slug);
+      assert.ok(asana, p.slug);
+      return { ...asana!, holdSeconds: p.holdSeconds };
+    });
+    const preflight = buildSessionPreflight({ poses });
+    assert.equal(preflight.difficulty.level, "Beginner");
+    assert.notEqual(preflight.intensity.level, "Strong");
   });
 
   it("uses the same derived minutes on every hub card and its session meta", () => {

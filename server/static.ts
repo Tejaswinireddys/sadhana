@@ -18,6 +18,7 @@ const ONE_DAY_SECONDS = 86_400;
 const POSE_IMAGE_SECONDS = 604_800;
 const FONT_EXT = /\.(woff2?|ttf|otf|eot)$/i;
 const IMAGE_EXT = /\.(webp|png|jpe?g|svg)$/i;
+const MEDIA_EXT = /\.(mp4|webm|m3u8|vtt)$/i;
 
 /**
  * Cache-Control for a file served from dist/public, given its path relative to
@@ -42,6 +43,14 @@ export function staticCacheControl(relativePath: string): string | undefined {
     return `public, max-age=${POSE_IMAGE_SECONDS}`;
   }
   if (IMAGE_EXT.test(normalized)) return `public, max-age=${ONE_DAY_SECONDS}`;
+  // Pose clips and captions keep stable names, so a week is long enough to
+  // spare repeat visits without pinning a replaced file for a year.
+  if (
+    MEDIA_EXT.test(normalized) &&
+    (normalized.startsWith("videos/") || normalized.startsWith("captions/"))
+  ) {
+    return `public, max-age=${POSE_IMAGE_SECONDS}`;
+  }
   return undefined;
 }
 
@@ -180,8 +189,17 @@ export function serveStatic(
   const welcomePath = path.resolve(distPath, "welcome.html");
   const sendSpaHtml = (req: express.Request, res: express.Response, pathname: string, status = 200, page?: PageHead | null) => {
     const isWelcome = servesWelcomeHtml(pathname, req.headers.cookie);
+    // `/` serves welcome.html or index.html from the same URL depending on cookies.
+    if (pathname === "/") res.vary("Cookie");
     sendBrandedHtml(res, isWelcome ? welcomePath : indexPath, status, pathname, page);
   };
+
+  // The built index.html still contains __PUBLIC_APP_ORIGIN__; only branded
+  // responses may leave the server. Bookmarks and crawlers that hit the file
+  // directly are sent to `/`.
+  app.get("/index.html", (_req, res) => {
+    res.redirect(301, "/");
+  });
 
   app.get("/robots.txt", (_req, res) => {
     res.status(200).type("text/plain").send(robotsTxt(publicAppOrigin()));
@@ -194,6 +212,9 @@ export function serveStatic(
     express.static(distPath, {
       index: false,
       fallthrough: true,
+      // `/kids` is a client route. The `kids/` image folder would otherwise
+      // 301 it to `/kids/`, which is not the canonical URL.
+      redirect: false,
       setHeaders(res, filePath) {
         const cacheControl = staticCacheControl(path.relative(distPath, filePath));
         if (cacheControl) res.setHeader("Cache-Control", cacheControl);

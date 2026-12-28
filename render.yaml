@@ -11,6 +11,9 @@ services:
     # Keep this plan so /healthz, Stripe webhooks, and the first Home visit
     # reach the product instead of hosting logs.
     plan: starter
+    # Deploy only after GitHub CI checks on the linked branch pass.
+    # Valid Blueprint values: commit | checksPass | off (render.com/docs/blueprint-spec).
+    autoDeployTrigger: checksPass
     buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
     startCommand: node dist/index.cjs
     envVars:

@@ -936,8 +936,15 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
     if (!isSafeSlug(slug)) {
       return res.status(400).json({ error: "Invalid pose slug" });
     }
-    res.setHeader("Cache-Control", "private, no-store");
-    res.json(await buildAuthorizedMedia(slug, req.userId));
+    const media = await buildAuthorizedMedia(slug, req.userId);
+    // Signed manifests carry a short-lived token and must not be stored.
+    // Public pose media is the same for every viewer.
+    if (media.video?.playbackPolicy === "signed") {
+      res.setHeader("Cache-Control", "private, no-store");
+    } else {
+      res.setHeader("Cache-Control", "public, max-age=60");
+    }
+    res.json(media);
   });
 
   app.get("/api/classes/:slug/media", async (req, res, next) => {

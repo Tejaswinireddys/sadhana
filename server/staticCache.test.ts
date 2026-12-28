@@ -41,4 +41,14 @@ describe("staticCacheControl", () => {
     assert.equal(staticCacheControl("robots.txt"), "no-store");
     assert.equal(staticCacheControl("manifest.webmanifest"), undefined);
   });
+
+  it("caches pose videos and captions for a week", () => {
+    for (const file of [
+      "videos/poses/tadasana.mp4",
+      "videos/poses/tadasana.webm",
+      "captions/poses/tadasana.vtt",
+    ]) {
+      assert.equal(staticCacheControl(file), "public, max-age=604800", file);
+    }
+  });
 });
