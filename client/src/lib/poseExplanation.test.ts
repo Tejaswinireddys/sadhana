@@ -72,9 +72,11 @@ describe("pose-specific feel + step cues", () => {
   });
 
   it("keeps step-motion graphics decorative so they cannot contradict the step", () => {
-    const detail = readFileSync(resolve("client/src/pages/AsanaDetail.tsx"), "utf8");
-    assert.match(detail, /decorative/);
-    assert.match(detail, /aria-hidden/);
+    const howTo = readFileSync(resolve("client/src/components/PosePracticeGuide.tsx"), "utf8");
+    // The written how-to stays text-only so stick figures cannot contradict a
+    // live-action still or a beginner variation.
+    assert.doesNotMatch(howTo, /StepMotion/);
+    assert.match(howTo, /pose-how-to-complete/);
     const motion = readFileSync(resolve("client/src/components/StepMotion.tsx"), "utf8");
     assert.match(motion, /decorative \? "presentation"/);
   });
