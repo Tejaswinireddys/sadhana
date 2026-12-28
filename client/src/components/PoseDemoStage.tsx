@@ -16,6 +16,11 @@ import type { PoseMediaSources } from "@/data/poseMedia";
 import type { FocusZone } from "@/lib/poseMoments";
 import { shouldSeekVideo, videoTimeForNarration } from "@/lib/videoNarrationSync";
 import { attachHls, type HlsAttachHandle } from "@/lib/hlsAttach";
+import {
+  LIVE_ACTION_PREVIEW_LABEL,
+  isLiveActionPoseMedia,
+  liveActionClipShouldLoop,
+} from "@/data/liveActionPoseMedia";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 export type { FocusZone };
@@ -362,7 +367,7 @@ export function PoseDemoStage({
             poster={media.poster}
             playsInline
             muted
-            loop={!syncToVoice}
+            loop={!syncToVoice && liveActionClipShouldLoop(slug)}
             preload={saveData ? "none" : media.hls ? "metadata" : "auto"}
             aria-label={alt}
             onLoadedData={() => setVideoReady(true)}
@@ -463,6 +468,15 @@ export function PoseDemoStage({
             {caption}
           </p>
         </div>
+      ) : null}
+
+      {showVideoLayer && isLiveActionPoseMedia(slug) ? (
+        <span
+          className="absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+          data-testid={`pose-demo-ai-preview-${slug}`}
+        >
+          {LIVE_ACTION_PREVIEW_LABEL}
+        </span>
       ) : null}
 
       {preferVideo && videoFailed && variant === "detail" && (

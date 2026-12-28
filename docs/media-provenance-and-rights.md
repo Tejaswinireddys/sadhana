@@ -30,8 +30,8 @@ No media in the app shows a real, filmed person teaching. In particular:
 
 | Family | What it actually is | Shown as |
 | --- | --- | --- |
-| Pose illustrations (207) | Drawn stills. Generator not recorded for most files | Reference images; labelled static reference while teaching |
-| `videos/poses/*` (207) | ~5 s crossfades of 2–3 stills, often opening on a different pose | Idle decoration only; refused while teaching |
+| Pose illustrations (207) | Drawn stills for most poses. Eight starter/featured slugs use a photorealistic studio still | Reference images; labelled static reference while teaching |
+| `videos/poses/*` (207) | ~5 s crossfades of 2–3 stills, often opening on a different pose. Eight slugs now ship ~6 s photorealistic studio clips instead | Idle decoration only; refused while teaching. Live-action clips labelled “AI-generated preview” |
 | `assets/gemini-videos/*` | Local narrated slideshows (illustration + step text + synthetic voice) | "Narrated slide walkthrough" card (copy corrected in this change) |
 | `videos/ai-trainer/*-v3` (3 poses) | Photoreal **synthetic** trainer on a slide. Generator not in repo | **On release hold**: not played anywhere (see below). Files kept |
 | Narration MP3s | edge-tts, voice `en-US-JennyNeural` | Coaching voice |

@@ -18,6 +18,11 @@ import { AlertTriangle, ImageOff, Loader2, UserCheck } from "lucide-react";
 import type { PoseDemoAvailability } from "@/data/poseDemoAvailability";
 import { STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
+import {
+  LIVE_ACTION_STILL_HEIGHT,
+  LIVE_ACTION_STILL_WIDTH,
+  isLiveActionPoseMedia,
+} from "@/data/liveActionPoseMedia";
 import { resolveTrainerStageState } from "@/data/poseKeyframes";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
 import type { LessonPhase, VariationLevel } from "@/lib/poseLesson";
@@ -194,8 +199,8 @@ export function PoseLessonStage({
             src={demo.poster}
             alt={`${english} — still reference`}
             className="h-full w-full object-contain"
-            width={600}
-            height={1200}
+            width={isLiveActionPoseMedia(demo.slug) ? LIVE_ACTION_STILL_WIDTH : 600}
+            height={isLiveActionPoseMedia(demo.slug) ? LIVE_ACTION_STILL_HEIGHT : 1200}
             data-testid="pose-lesson-static-reference"
           />
           {trainerState ? (

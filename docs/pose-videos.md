@@ -72,6 +72,13 @@ appear in `POSE_VIDEOS_READY`, and ship narration under
 `client/public/voice/pose-{slug}.mp3`. Unit tests enforce video + audio coverage
 and a minimum HD width sample.
 
+**Live-action replacements (8 slugs):** `tadasana`, `uttanasana`, `savasana`,
+`urdhva-hastasana`, `vrksasana`, `virabhadrasana-ii`, `balasana`, and
+`salamba-balasana` ship photorealistic 720×1280 studio clips and matching
+stills. `script/gen-pose-videos.ts` skips these slugs so `--force` cannot
+overwrite them. They are labelled “AI-generated preview”, play once, and are
+still refused while teaching until a reviewed movement demonstration exists.
+
 **Presentation UI:** idle pose detail, asana library cards, Trainer composed
 lists, Search results, and guided transition/idle moments play the looping
 journey clip via `PoseTrainerStage` / `PoseCardVideo`.

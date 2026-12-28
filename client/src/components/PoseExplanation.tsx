@@ -32,6 +32,7 @@ import { unlockAudio } from "@/lib/audioUnlock";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
 import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
+import { isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
 import { cn } from "@/lib/utils";
 import { TeachTopicTabs } from "@/components/TeachTopicTabs";
 import type { Preferences } from "@shared/schema";
@@ -583,7 +584,9 @@ export function PoseExplanation({
               >
                 {hasStudioDemo
                   ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
-                  : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
+                  : isLiveActionPoseMedia(asana.slug)
+                    ? `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows an AI-generated still reference beside the written cues. It does not show the movement into or out of the pose.`
+                    : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
               </p>
             ) : null}
 

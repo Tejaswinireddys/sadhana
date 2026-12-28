@@ -154,11 +154,41 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/** Live-action replacements are 720×1280; the rest of each family stays put. */
+const LIVE_ACTION_POSE_SLUGS = new Set([
+  "tadasana",
+  "uttanasana",
+  "savasana",
+  "urdhva-hastasana",
+  "vrksasana",
+  "virabhadrasana-ii",
+  "balasana",
+  "salamba-balasana",
+]);
+
+function expectedSizeFor(
+  family: MediaFamily,
+  slug?: string,
+): { width: number; height: number } {
+  if (
+    slug &&
+    LIVE_ACTION_POSE_SLUGS.has(slug) &&
+    (family === "catalog-png" ||
+      family === "catalog-webp" ||
+      family === "decorative-mp4" ||
+      family === "decorative-webm")
+  ) {
+    return { width: 720, height: 1280 };
+  }
+  return EXPECTED_SIZE[family];
+}
+
 export function inspectAsset(input: {
   spec: FamilySpec;
   exists: boolean;
   bytes: number;
   probe: ProbeResult | null;
+  slug?: string;
 }): string[] {
   const issues: string[] = [];
   const { spec, exists, bytes, probe } = input;
@@ -185,7 +215,7 @@ export function inspectAsset(input: {
     issues.push("corrupt or unreadable (no video frame size)");
     return issues;
   }
-  const expected = EXPECTED_SIZE[spec.family];
+  const expected = expectedSizeFor(spec.family, input.slug);
   if (probe.width !== expected.width || probe.height !== expected.height) {
     issues.push(
       `resolution ${probe.width}×${probe.height} differs from ${expected.width}×${expected.height}`,
@@ -486,7 +516,7 @@ export async function scanPoseMedia(root: string, poses: PoseRecord[]): Promise<
     const exists = existsSync(abs);
     const bytes = exists ? statSync(abs).size : 0;
     const probe = exists && bytes > 0 ? await probeMedia(abs) : null;
-    const issues = inspectAsset({ spec, exists, bytes, probe });
+    const issues = inspectAsset({ spec, exists, bytes, probe, slug: pose.slug });
     const report: AssetReport = {
       family: spec.family,
       label: spec.label,

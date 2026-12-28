@@ -17,6 +17,7 @@
  */
 import type { Asana, Variation } from "@/data/content";
 import { asanaBySlug } from "@/data/content";
+import { isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
 import {
   isDynamicPractice,
   poseDemoAvailability,
@@ -767,7 +768,8 @@ export function variationVisualMismatchFor(
       description,
     );
   if (!changesTheShape) return null;
-  return `The base illustration shows ${asana.english} in its standard shape, not the ${level} variation described here${
+  const picture = isLiveActionPoseMedia(asana.slug) ? "base still" : "base illustration";
+  return `The ${picture} shows ${asana.english} in its standard shape, not the ${level} variation described here${
     props.length ? ` (${props.join(", ")})` : ""
   }. The stage trainer guide adjusts for your selected ${level} modification — follow the setup cues.`;
 }

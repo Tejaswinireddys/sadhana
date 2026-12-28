@@ -19,6 +19,7 @@
 import { readdir, mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { supineThumb, THUMB_INSET_PX } from "../client/src/lib/poseThumbFrame.ts";
+import { isLiveActionPoseMedia } from "../client/src/data/liveActionPoseMedia.ts";
 
 const SRC_DIR = path.resolve("client/public/poses");
 const OUT_DIR = path.join(SRC_DIR, "thumbs");
@@ -137,12 +138,33 @@ async function main() {
     // so that one is turned to lie across the frame first.
     const inner = SIZE - INSET * 2;
     let opened = sharp(src);
-    if (supineThumb(slug)) opened = opened.rotate(-90);
-    const knocked = await knockOutPaper(opened);
-    const pipeline = sharp(knocked)
+    // Photographic stills already fill a studio frame. Paper knockout and the
+    // savasana rotate are for cream-paper drawings; applying them here eats
+    // the room or stands Corpse Pose back up.
+    const photographic = isLiveActionPoseMedia(slug);
+    if (!photographic && supineThumb(slug)) opened = opened.rotate(-90);
+    if (photographic && slug === "savasana") {
+      // The studio still is 9:16 with the body in the lower half. Containing
+      // the full frame in a square makes Corpse Pose read as a standing strip.
+      const meta = await sharp(src).metadata();
+      const width = meta.width ?? 720;
+      const height = meta.height ?? 1280;
+      const side = Math.min(width, height);
+      opened = sharp(src).extract({
+        left: 0,
+        top: Math.max(0, height - side),
+        width: side,
+        height: side,
+      });
+    }
+    const knocked = photographic ? await opened.png().toBuffer() : await knockOutPaper(opened);
+    let pipeline = sharp(knocked);
+    if (!photographic) {
       // Crop the empty margin so the figure fills the box instead of floating
       // in whitespace. This is what makes a 64px thumbnail readable.
-      .trim({ threshold: TRIM_THRESHOLD })
+      pipeline = pipeline.trim({ threshold: TRIM_THRESHOLD });
+    }
+    pipeline = pipeline
       .resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .extend({
         top: INSET,
@@ -155,7 +177,7 @@ async function main() {
     if (regenPng) {
       await pipeline
         .clone()
-        .png({ compressionLevel: 9, palette: true })
+        .png(photographic ? { compressionLevel: 9 } : { compressionLevel: 9, palette: true })
         .toFile(outPng);
     }
     if (regenWebp) {

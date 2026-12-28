@@ -13,6 +13,11 @@ import { useCallback, useState } from "react";
 import { PoseSvg } from "@/components/PoseSvg";
 import { asanaBySlug } from "@/data/content";
 import { resolvePoseImageSources } from "@/lib/poseImageSources";
+import {
+  LIVE_ACTION_STILL_HEIGHT,
+  LIVE_ACTION_STILL_WIDTH,
+  isLiveActionPoseMedia,
+} from "@/data/liveActionPoseMedia";
 import { accurateImageAlt, poseImageWithheld } from "@/data/poseImageAccuracy";
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
 import { cn } from "@/lib/utils";
@@ -145,8 +150,8 @@ export function PoseImage({
           src={webpSrc}
           alt=""
           aria-hidden
-          width={600}
-          height={1200}
+          width={isLiveActionPoseMedia(slug) ? LIVE_ACTION_STILL_WIDTH : 600}
+          height={isLiveActionPoseMedia(slug) ? LIVE_ACTION_STILL_HEIGHT : 1200}
           className={cn(
             "pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl",
             rounded,
@@ -166,8 +171,20 @@ export function PoseImage({
             ref={attachImg}
             src={src}
             alt={resolvedAlt}
-            width={thumbAvailable ? 160 : 600}
-            height={thumbAvailable ? 160 : 1200}
+            width={
+              thumbAvailable
+                ? 160
+                : isLiveActionPoseMedia(slug)
+                  ? LIVE_ACTION_STILL_WIDTH
+                  : 600
+            }
+            height={
+              thumbAvailable
+                ? 160
+                : isLiveActionPoseMedia(slug)
+                  ? LIVE_ACTION_STILL_HEIGHT
+                  : 1200
+            }
             sizes={sizes}
             loading={eager ? "eager" : "lazy"}
             decoding="async"

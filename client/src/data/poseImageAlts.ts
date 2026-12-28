@@ -4,8 +4,8 @@
  */
 
 export const POSE_IMAGE_ALT: Record<string, string> = {
-  tadasana: "Standing tall, feet together, arms at the sides, palms facing forward.",
-  vrksasana: "Standing on one leg, the other foot pressed to the inner thigh, arms reaching overhead",
+  tadasana: "Standing tall on a mat, feet about hip-width apart, arms relaxed at the sides, palms facing the thighs.",
+  vrksasana: "Standing on one leg, the other foot pressed to the inner thigh, palms together at the chest",
   "virabhadrasana-ii": "Standing in a wide lunge, front knee bent, arms stretched to the sides at shoulder height",
   "virabhadrasana-i": "Standing in a lunge, back foot angled, both arms reaching straight overhead, chest lifted",
   trikonasana: "Standing in a wide stance, torso tilted over the front leg, one hand down, the other reaching up",

@@ -11,6 +11,7 @@
 export type MediaFamilyId =
   | "pose-illustrations"
   | "pose-crossfade-clips"
+  | "pose-live-action-clips"
   | "narrated-slide-walkthroughs"
   | "ai-trainer-v3"
   | "pose-narration-audio"
@@ -39,14 +40,16 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
   {
     id: "pose-illustrations",
     paths: ["client/public/poses/*.png|webp", "client/public/poses/thumbs/"],
-    whatItIs: "Still illustrations of a drawn practitioner, one per catalog pose.",
+    whatItIs:
+      "Still illustrations of a drawn practitioner for most catalog poses. Eight starter/featured slugs now use a photorealistic studio still matching the live-action clip.",
     depictsFilmedPerson: false,
     source:
-      "Not recorded for most files. script/gen-pose-gemini.ts can regenerate some with a Gemini image model via GEMINI_API_KEY.",
+      "Not recorded for most files. script/gen-pose-gemini.ts can regenerate some with a Gemini image model via GEMINI_API_KEY. Live-action stills: generator not recorded in this repo.",
     presentedAs: "Pose reference images; labelled static reference while teaching.",
     openIssues: [
       "Generator, account, plan and date are not recorded per image",
       "Some images are reviewed as not matching their instructions (poseImageAccuracy.ts)",
+      "Live-action stills look like a real person; whether the performer resembles an identifiable person has not been checked",
     ],
     clearedForPublicRelease: false,
   },
@@ -54,13 +57,39 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
     id: "pose-crossfade-clips",
     paths: ["client/public/videos/poses/{slug}.mp4|webm"],
     whatItIs:
-      "~5 s crossfades between 2–3 stills. For most poses the first still is a different pose picked by category.",
+      "~5 s crossfades between 2–3 stills. For most poses the first still is a different pose picked by category. Eight slugs now ship live-action clips instead (see pose-live-action-clips).",
     depictsFilmedPerson: false,
     source: "script/gen-pose-videos.ts (ffmpeg, from the illustrations above).",
     presentedAs: "Looping decoration on idle pose pages, cards and search; refused while teaching.",
     openIssues: [
       "Inherits the illustrations' unrecorded provenance",
       "docs/pose-videos.md calls these “HD how-to video”; they are not movement demonstrations",
+    ],
+    clearedForPublicRelease: false,
+  },
+  {
+    id: "pose-live-action-clips",
+    paths: [
+      "client/public/videos/poses/tadasana.mp4|webm",
+      "client/public/videos/poses/uttanasana.mp4|webm",
+      "client/public/videos/poses/savasana.mp4|webm",
+      "client/public/videos/poses/urdhva-hastasana.mp4|webm",
+      "client/public/videos/poses/vrksasana.mp4|webm",
+      "client/public/videos/poses/virabhadrasana-ii.mp4|webm",
+      "client/public/videos/poses/balasana.mp4|webm",
+      "client/public/videos/poses/salamba-balasana.mp4|webm",
+    ],
+    whatItIs:
+      "About 6 s, 720×1280, silent photorealistic clips of one instructor entering or holding a pose in a minimalist studio. Same person and outfit across the eight files.",
+    depictsFilmedPerson: false,
+    source: "Not recorded. Delivered as sadhana-real-poses with a manifest dated 2026-12-28.",
+    presentedAs:
+      "Decorative preview labelled “AI-generated preview”; plays once and holds the last frame. Teaching still uses the matching still, labelled as not a movement demonstration.",
+    openIssues: [
+      "Generator, account, plan, prompt and terms are not recorded",
+      "Whether the performer resembles a real person has not been checked",
+      "No qualified teacher's review on record, so the clips are not used as instruction",
+      "Most clips open on a setup shape and finish in the named pose, so they are not seamless loops",
     ],
     clearedForPublicRelease: false,
   },

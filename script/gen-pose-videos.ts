@@ -23,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASANAS, type Asana } from "../client/src/data/content.ts";
 import { humanStepSlug } from "../client/src/data/poseKeyImages.ts";
+import { isLiveActionPoseMedia } from "../client/src/data/liveActionPoseMedia.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -270,6 +271,12 @@ async function main() {
   const { ok, failed } = await mapPool(asanas, args.concurrency, async (asana, index) => {
     const webm = path.join(OUT_DIR, `${asana.slug}.webm`);
     const mp4 = path.join(OUT_DIR, `${asana.slug}.mp4`);
+    // Live-action replacements must survive --force; regenerating would put
+    // the illustration crossfade back over the studio clip.
+    if (isLiveActionPoseMedia(asana.slug)) {
+      skipped++;
+      return;
+    }
     const need = args.force || !(await fileNonEmpty(webm)) || (!args.skipMp4 && !(await fileNonEmpty(mp4)));
     if (!need) {
       skipped++;
