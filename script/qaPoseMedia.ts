@@ -200,8 +200,17 @@ export function inspectAsset(input: {
     issues.push("0-byte");
     return issues;
   }
-  if (bytes > spec.maxBytes) {
-    issues.push(`too large for mobile (${formatBytes(bytes)} > ${formatBytes(spec.maxBytes)})`);
+  const starterSequence =
+    Boolean(input.slug) &&
+    (input.slug === "tadasana" || input.slug === "uttanasana" || input.slug === "savasana") &&
+    (spec.family === "decorative-mp4" || spec.family === "decorative-webm");
+  const maxBytes = starterSequence
+    ? spec.family === "decorative-mp4"
+      ? 4_000_000
+      : 2_000_000
+    : spec.maxBytes;
+  if (bytes > maxBytes) {
+    issues.push(`too large for mobile (${formatBytes(bytes)} > ${formatBytes(maxBytes)})`);
   }
   if (!probe) {
     issues.push("not probed");

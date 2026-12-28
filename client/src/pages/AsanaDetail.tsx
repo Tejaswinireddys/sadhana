@@ -33,6 +33,10 @@ import { buildPoseExplanation } from "@/lib/poseExplanation";
 import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
+import {
+  LIVE_ACTION_PREVIEW_LABEL,
+  isStarterFullSequencePose,
+} from "@/data/liveActionPoseMedia";
 import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
 import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
@@ -291,15 +295,53 @@ export default function AsanaDetail() {
       {/* Uploaded previews and the timed lesson share a slot below the standalone tutorial. */}
       <div data-testid="pose-media-slot">
         <PoseExplanation slug={asana.slug} level={level} onTrainingChange={setTraining} hero showRail={false} hideSteps
-          idleMedia={(fallback) => <VideoPlayer
-            title={`${asana.english} video preview`}
-            playbackPolicy={poseMedia?.video?.playbackPolicy}
-            videoUrl={poseMedia?.video?.playbackPolicy === "signed" ? poseMedia.video.hls : asana.videoUrl || ((poseMedia?.video?.provider === "mux" || poseMedia?.video?.playbackId) ? poseMedia.video.hls || poseMedia.video.mp4 : undefined)}
-            playbackId={asana.playbackId || ((poseMedia?.video?.provider === "mux" || poseMedia?.video?.playbackId) ? poseMedia.video.playbackId : undefined)}
-            poster={`/poses/${asana.slug}.webp`}
-            captions={(poseMedia?.video?.provider === "mux" || poseMedia?.video?.playbackId) && poseMedia.video.captions ? [{ src: poseMedia.video.captions, srcLang: "en", label: "English", default: true }] : []}
-            fallback={fallback}
-          />}
+          idleMedia={(fallback) => {
+            const starterPreview = isStarterFullSequencePose(asana.slug);
+            const streamPreview =
+              poseMedia?.video?.provider === "mux" || Boolean(poseMedia?.video?.playbackId);
+            const videoUrl =
+              poseMedia?.video?.playbackPolicy === "signed"
+                ? poseMedia.video.hls
+                : asana.videoUrl ||
+                  (streamPreview
+                    ? poseMedia?.video?.hls || poseMedia?.video?.mp4
+                    : starterPreview
+                      ? poseMedia?.video?.mp4 || `/videos/poses/${asana.slug}.mp4`
+                      : undefined);
+            const captionsSrc =
+              poseMedia?.video?.captions ||
+              (starterPreview ? `/captions/poses/${asana.slug}.vtt` : null);
+            return (
+              <div className="relative">
+                <VideoPlayer
+                  title={`${asana.english} video preview`}
+                  playbackPolicy={poseMedia?.video?.playbackPolicy}
+                  videoUrl={videoUrl ?? undefined}
+                  playbackId={asana.playbackId || (streamPreview ? poseMedia?.video?.playbackId : undefined)}
+                  poster={`/poses/${asana.slug}.webp`}
+                  captions={
+                    captionsSrc && (streamPreview || starterPreview)
+                      ? [{ src: captionsSrc, srcLang: "en", label: "English", default: true }]
+                      : []
+                  }
+                  videoClassName={
+                    starterPreview
+                      ? "mx-auto aspect-[9/16] max-h-[70vh] w-full max-w-sm rounded-xl bg-card object-contain"
+                      : undefined
+                  }
+                  fallback={fallback}
+                />
+                {starterPreview ? (
+                  <span
+                    className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+                    data-testid={`pose-page-ai-preview-${asana.slug}`}
+                  >
+                    {LIVE_ACTION_PREVIEW_LABEL}
+                  </span>
+                ) : null}
+              </div>
+            );
+          }}
         />
       </div>
 

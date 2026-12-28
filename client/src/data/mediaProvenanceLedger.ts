@@ -80,15 +80,16 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
       "client/public/videos/poses/salamba-balasana.mp4|webm",
     ],
     whatItIs:
-      "About 6 s, 720×1280, silent photorealistic clips of one instructor entering or holding a pose in a minimalist studio. Same person and outfit across the eight files.",
+      "720×1280 silent photorealistic clips of one instructor in a minimalist studio. The three starter poses (tadasana, uttanasana, savasana) are ~60 s full sequences; the other five remain ~6 s entry clips. Same person and outfit across the eight files.",
     depictsFilmedPerson: false,
-    source: "Not recorded. Delivered as sadhana-real-poses with a manifest dated 2026-12-28.",
+    source:
+      "Not recorded. Six-second set delivered as sadhana-real-poses; 60 s starter set delivered as sadhana-starter-60s with a manifest dated 2026-12-28.",
     presentedAs:
-      "Decorative preview labelled “AI-generated preview”; plays once and holds the last frame. Teaching still uses the matching still, labelled as not a movement demonstration.",
+      "Preview labelled “AI-generated preview”; plays once and holds the last frame. The three starter sequences may play in the guided starter player, locked to the matching voiceover. They are not reviewed movement demonstrations.",
     openIssues: [
       "Generator, account, plan, prompt and terms are not recorded",
       "Whether the performer resembles a real person has not been checked",
-      "No qualified teacher's review on record, so the clips are not used as instruction",
+      "No qualified teacher's review on record, so the clips are not treated as reviewed instruction",
       "Most clips open on a setup shape and finish in the named pose, so they are not seamless loops",
     ],
     clearedForPublicRelease: false,
@@ -129,7 +130,8 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
     paths: ["client/public/voice/pose-*.mp3", "client/public/voice/timings/"],
     whatItIs: "Synthetic female voice reading each pose's steps.",
     depictsFilmedPerson: false,
-    source: "script/gen-missing-voices.py and regen-pose-narration.py use edge-tts (voice en-US-JennyNeural).",
+    source:
+      "script/gen-missing-voices.py and regen-pose-narration.py use edge-tts (voice en-US-JennyNeural). The three starter MP3s (tadasana, uttanasana, savasana) were delivered as edge-tts en-US-AriaNeural at rate -6% with the 60 s starter package.",
     presentedAs: "Coaching voice in guided sessions and pose lessons.",
     openIssues: [
       "edge-tts is an unofficial client for Microsoft's online read-aloud voice; whether commercial redistribution of its output is permitted is unresolved",

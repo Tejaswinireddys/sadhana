@@ -117,7 +117,7 @@ export function hasAiTrainerLesson(slug: string): boolean {
 export function aiTrainerCoverageLine(): string {
   const lessons = TEACHABLE_AI_TRAINER_SLUGS.map((slug) => AI_TRAINER_LESSONS[slug]!).filter(Boolean);
   if (lessons.length === 0) {
-    return "Each pose is a labeled still with a synthetic voice. No pose has a filmed or instructor-reviewed trainer video yet.";
+    return "Most poses are a labeled still with a synthetic voice. The 6-minute starter practice plays AI-generated live-action previews for Mountain Pose, Standing Forward Fold, and Corpse Pose. No pose has a filmed or instructor-reviewed trainer video yet.";
   }
   const names = lessons.map((lesson) => lesson.english);
   const list = names.length <= 4 ? names.join(", ") : `${names.length} poses`;

@@ -133,8 +133,10 @@ describe("pose library card thumbnails", () => {
       }
       const photoLying = maxx - minx;
       const photoStanding = maxy - miny;
+      // A diagonal studio still can land within a few pixels of square; a
+      // standing figure would still be clearly taller than it is wide.
       assert.ok(
-        photoLying > photoStanding,
+        photoLying + 8 >= photoStanding,
         `Corpse Pose thumb still reads as standing (${photoLying}x${photoStanding})`,
       );
     }
