@@ -111,7 +111,11 @@ The app is set up for one-click deploy on Render.
 3. On [Render](https://render.com), click **New → Blueprint** and point it at
    your fork. Render will read `render.yaml` and provision the web service.
 4. When prompted, set the `DATABASE_URL` environment variable to your
-   Postgres connection string.
+   Postgres connection string. Hosted Postgres uses TLS. The default does
+   not reject a self-signed certificate chain, so Render can boot without
+   an extra env var. Set `DATABASE_CA_CERT` (or
+   `DATABASE_SSL_REJECT_UNAUTHORIZED=true`) when you want strict
+   certificate verification.
 5. First boot creates all tables automatically.
 
 The Blueprint in `render.yaml` requests Render **Starter** so the instance stays

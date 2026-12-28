@@ -1539,14 +1539,15 @@ export let storage: IStorage;
 export let usingMemoryStore = false;
 
 /**
- * TLS for hosted Postgres. Neon certificates chain to a public CA, so Node's
- * trust store can verify them. `sslmode` is stripped from the URL because
- * node-postgres lets that query param override the `ssl` object — including
- * the old `rejectUnauthorized: false` that skipped verification.
+ * TLS for hosted Postgres. The connection stays encrypted; `sslmode` is
+ * stripped from the URL because node-postgres lets that query param override
+ * the `ssl` object.
  *
- * Local Postgres (CI, docker) stays unencrypted. Set DATABASE_CA_CERT when a
- * host uses a private CA. DATABASE_SSL_REJECT_UNAUTHORIZED=false is an
- * emergency escape hatch only.
+ * Local Postgres (CI, docker) stays unencrypted. Certificate verification is
+ * strict when DATABASE_CA_CERT is set or DATABASE_SSL_REJECT_UNAUTHORIZED=true.
+ * Otherwise rejectUnauthorized defaults to false so Render can boot against a
+ * self-signed chain without an extra dashboard env var. An explicit
+ * DATABASE_SSL_REJECT_UNAUTHORIZED=false is always honored.
  */
 export function postgresPoolConfig(connectionString: string): {
   connectionString: string;
@@ -1568,13 +1569,16 @@ export function postgresPoolConfig(connectionString: string): {
     cleaned = parsed.toString();
   }
   if (local || sslmode === "disable") return { connectionString: cleaned, ssl: false };
-  if (process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "false") {
+
+  const rejectEnv = process.env.DATABASE_SSL_REJECT_UNAUTHORIZED;
+  const ca = process.env.DATABASE_CA_CERT?.trim();
+  if (rejectEnv === "false") {
     return { connectionString: cleaned, ssl: { rejectUnauthorized: false } };
   }
-  const ca = process.env.DATABASE_CA_CERT?.trim();
+  const rejectUnauthorized = Boolean(ca) || rejectEnv === "true";
   return {
     connectionString: cleaned,
-    ssl: ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true },
+    ssl: ca ? { rejectUnauthorized, ca } : { rejectUnauthorized },
   };
 }
 
