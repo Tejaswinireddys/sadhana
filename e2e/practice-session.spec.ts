@@ -115,19 +115,18 @@ test.describe("the player fits a phone", () => {
     });
   }
 
-  test("teaching shows this pose, labelled as a static reference", async ({ page }) => {
+  test("teaching shows this pose as a labelled AI-generated preview", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openTiredPreflight(page);
     await page.getByTestId("button-begin-guided").click();
     await page.waitForTimeout(7000);
     await expect(page.getByTestId("text-current-pose")).toContainText("Supported Child's Pose");
-    // No generated clip may stand in for a demonstration.
-    await expect(page.locator('[data-testid="guided-hero"] video')).toHaveCount(0);
-    // The still is labelled honestly. Custom illustrations replaced the two
-    // mismatched drawings, so the note is the generic static-reference line
-    // (STATIC_REFERENCE_LABEL), not an "illustration withheld" caveat.
-    await expect(page.getByTestId("pose-human-note-salamba-balasana")).toContainText(
-      "Still image only. This is not a movement demonstration.",
+    // Supported Child's Pose now ships a 60s live-action preview authored with
+    // its voiceover. It may play labelled as an AI-generated preview; it is
+    // still not a reviewed movement demonstration.
+    await expect(page.locator('[data-testid="guided-hero"] video')).toHaveCount(1);
+    await expect(page.getByTestId("pose-demo-ai-preview-salamba-balasana")).toContainText(
+      "AI-generated preview",
     );
   });
 });

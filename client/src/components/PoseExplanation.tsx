@@ -32,7 +32,7 @@ import { unlockAudio } from "@/lib/audioUnlock";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
 import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
-import { isLiveActionPoseMedia, isStarterFullSequencePose } from "@/data/liveActionPoseMedia";
+import { isFullSequencePose, isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
 import { cn } from "@/lib/utils";
 import { TeachTopicTabs } from "@/components/TeachTopicTabs";
 import type { Preferences } from "@shared/schema";
@@ -584,7 +584,7 @@ export function PoseExplanation({
               >
                 {hasStudioDemo
                   ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
-                  : isStarterFullSequencePose(asana.slug) && !training
+                  : isFullSequencePose(asana.slug) && !training
                     ? `This page plays an AI-generated 60-second preview of ${asana.english} with captions. It is not a reviewed movement demonstration. The timed lesson still uses a labelled still.`
                     : isLiveActionPoseMedia(asana.slug)
                       ? `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows an AI-generated still reference beside the written cues. It does not show the movement into or out of the pose.`
@@ -592,7 +592,7 @@ export function PoseExplanation({
               </p>
             ) : null}
 
-            {lesson.variationVisualMismatch && !(isStarterFullSequencePose(asana.slug) && !training) ? (
+            {lesson.variationVisualMismatch && !(isFullSequencePose(asana.slug) && !training) ? (
               <p
                 className={cn(
                   "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",

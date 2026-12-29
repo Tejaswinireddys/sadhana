@@ -19,7 +19,7 @@ import { attachHls, type HlsAttachHandle } from "@/lib/hlsAttach";
 import {
   LIVE_ACTION_PREVIEW_LABEL,
   isLiveActionPoseMedia,
-  isStarterFullSequencePose,
+  isFullSequencePose,
   liveActionClipShouldLoop,
 } from "@/data/liveActionPoseMedia";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -290,7 +290,7 @@ export function PoseDemoStage({
     const dur = v.duration;
     if (!isFinite(dur) || dur <= 0) return;
     const progress = reduceMotion ? 1 : stepProgress;
-    const followClock = lockToNarrationClock || isStarterFullSequencePose(slug);
+    const followClock = lockToNarrationClock || isFullSequencePose(slug);
     const target = videoTimeForNarration(
       followClock
         ? {
@@ -399,8 +399,8 @@ export function PoseDemoStage({
             {!media.hls && media.mp4 ? <source src={media.mp4} type="video/mp4" /> : null}
             {/* Idle previews can show the clip's own WebVTT. When a spoken
                 caption overlay is already on screen, hide the native track so
-                the two texts cannot disagree. Starter 60s clips use captions
-                timed to the same clock as the voiceover. */}
+                the two texts cannot disagree. Full-sequence 60s clips use
+                captions timed to the same clock as the voiceover. */}
             {media.captions && !(syncToVoice && caption) ? (
               <track kind="captions" src={media.captions} srcLang="en" label="English" default />
             ) : null}

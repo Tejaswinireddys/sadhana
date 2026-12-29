@@ -35,7 +35,7 @@ import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import {
   LIVE_ACTION_PREVIEW_LABEL,
-  isStarterFullSequencePose,
+  isFullSequencePose,
 } from "@/data/liveActionPoseMedia";
 import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
@@ -296,7 +296,7 @@ export default function AsanaDetail() {
       <div data-testid="pose-media-slot">
         <PoseExplanation slug={asana.slug} level={level} onTrainingChange={setTraining} hero showRail={false} hideSteps
           idleMedia={(fallback) => {
-            const starterPreview = isStarterFullSequencePose(asana.slug);
+            const starterPreview = isFullSequencePose(asana.slug);
             const streamPreview =
               poseMedia?.video?.provider === "mux" || Boolean(poseMedia?.video?.playbackId);
             const videoUrl =
