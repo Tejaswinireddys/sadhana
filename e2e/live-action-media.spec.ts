@@ -20,11 +20,16 @@ test.describe("live-action stills and guided lesson video", () => {
 
     for (const slug of LIVE_ACTION_POSE_SLUGS) {
       const card = page.getByTestId(`asana-thumb-${slug}`);
-      for (let i = 0; i < 12 && (await card.count()) === 0; i++) {
-        const more = page.getByRole("button", { name: /Show more poses/ });
-        if (!(await more.isVisible().catch(() => false))) break;
-        await more.click();
-      }
+      await expect
+        .poll(async () => {
+          if ((await card.count()) > 0) return true;
+          const more = page.getByTestId("button-load-more-poses");
+          if (await more.count()) {
+            await more.evaluate((el: HTMLButtonElement) => el.click());
+          }
+          return (await card.count()) > 0;
+        })
+        .toBe(true);
       await card.scrollIntoViewIfNeeded();
       await expect(card).toBeVisible();
       const urls = await card.evaluate((el) => {
