@@ -52,7 +52,7 @@ test.describe("the practice image stays usable on a small screen", () => {
       // Supported Child's Pose opens this session; its mismatched illustration
       // is withheld, and the description that replaces it must be as usable.
       const media = page
-        .locator('[data-testid="guided-hero"] img, [data-testid="guided-hero"] [data-testid^="pose-image-withheld-"]')
+        .locator('[data-testid="guided-hero"] video, [data-testid="guided-hero"] img, [data-testid="guided-hero"] [data-testid^="pose-image-withheld-"]')
         .first();
       const imgBox = await media.boundingBox();
       expect(imgBox!.height, "pose media shrank to a thumbnail").toBeGreaterThanOrEqual(
@@ -86,9 +86,13 @@ test.describe("accurate illustrations replace previously withheld poses", () => 
 
     await page.getByTestId("button-begin-guided").click();
     await page.waitForTimeout(1500);
-    const heroImg = page.locator('[data-testid="guided-hero"] img[src*="salamba-balasana"]').first();
-    await expect(heroImg).toBeVisible();
-    await expect.poll(async () => heroImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const hero = page.getByTestId("guided-hero");
+    const heroVideo = hero.locator("video");
+    const heroImg = hero.locator('img[src*="salamba-balasana"]').first();
+    await expect(heroVideo.or(heroImg).first()).toBeVisible();
+    if (await heroImg.isVisible().catch(() => false)) {
+      await expect.poll(async () => heroImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
   });
 });
 

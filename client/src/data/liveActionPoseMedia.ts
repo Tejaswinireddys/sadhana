@@ -7,11 +7,10 @@
  * demonstrations: `REVIEWED_MOVEMENT_DEMOS` stays empty. The generator,
  * account, and rights are not recorded in this repo — see mediaProvenanceLedger.
  *
- * The three starter-practice slugs ship ~60s full-sequence clips with matching
- * neural voiceovers and WebVTT. Those may play in the guided starter player,
- * locked to the narration clock, and stay labelled as AI-generated previews.
- * The other five live-action clips are still ~6s entry journeys and stay off
- * the teaching path.
+ * All eight live-action slugs ship ~60s full-sequence clips with matching
+ * neural voiceovers and WebVTT. Those may play on the pose page and in the
+ * guided player, locked to the narration clock, and stay labelled as
+ * AI-generated previews. They are not reviewed movement demonstrations.
  *
  * Most of these clips open on a standing or kneeling setup and finish in the
  * named pose, so a loop jump-cuts back to the setup. Players play them once
@@ -36,8 +35,17 @@ export const STARTER_FULL_SEQUENCE_SLUGS = ["tadasana", "uttanasana", "savasana"
 
 export type StarterFullSequenceSlug = (typeof STARTER_FULL_SEQUENCE_SLUGS)[number];
 
+/**
+ * Every live-action slug now ships a ~60s clip authored with its voiceover
+ * and captions. Pose pages and the guided player follow that spoken clock.
+ */
+export const FULL_SEQUENCE_POSE_SLUGS = LIVE_ACTION_POSE_SLUGS;
+
+export type FullSequencePoseSlug = LiveActionPoseSlug;
+
 const LIVE_ACTION_POSE_SET = new Set<string>(LIVE_ACTION_POSE_SLUGS);
 const STARTER_FULL_SEQUENCE_SET = new Set<string>(STARTER_FULL_SEQUENCE_SLUGS);
+const FULL_SEQUENCE_POSE_SET = new Set<string>(FULL_SEQUENCE_POSE_SLUGS);
 
 /** Honest consumer-facing label. Never "reviewed" or "filmed instructor". */
 export const LIVE_ACTION_PREVIEW_LABEL = "AI-generated preview";
@@ -52,6 +60,11 @@ export function isLiveActionPoseMedia(slug: string): boolean {
 /** True for the three starter clips that match a ~60s voiceover and captions. */
 export function isStarterFullSequencePose(slug: string): boolean {
   return STARTER_FULL_SEQUENCE_SET.has(slug);
+}
+
+/** True for any live-action clip authored as a ~60s sequence with matching voice. */
+export function isFullSequencePose(slug: string): boolean {
+  return FULL_SEQUENCE_POSE_SET.has(slug);
 }
 
 /**

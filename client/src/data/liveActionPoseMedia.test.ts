@@ -11,9 +11,12 @@ import {
   liveActionClipShouldLoop,
   isStarterFullSequencePose,
   STARTER_FULL_SEQUENCE_SLUGS,
+  isFullSequencePose,
+  FULL_SEQUENCE_POSE_SLUGS,
 } from "./liveActionPoseMedia.ts";
 import { hasMovementDemo, poseDemoAvailability } from "./poseDemoAvailability.ts";
 import { REVIEWED_MOVEMENT_DEMOS } from "./poseDemoAvailability.ts";
+import { asanaBySlug } from "./content.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -113,6 +116,14 @@ describe("live-action pose media", () => {
     assert.deepEqual([...STARTER_FULL_SEQUENCE_SLUGS], ["tadasana", "uttanasana", "savasana"]);
     for (const slug of STARTER_FULL_SEQUENCE_SLUGS) {
       assert.equal(isStarterFullSequencePose(slug), true, slug);
+    }
+    assert.equal(isStarterFullSequencePose("vrksasana"), false);
+  });
+
+  it("ships ~60s live-action sequences with matching voiceovers and captions", () => {
+    assert.deepEqual([...FULL_SEQUENCE_POSE_SLUGS], [...LIVE_ACTION_POSE_SLUGS]);
+    for (const slug of FULL_SEQUENCE_POSE_SLUGS) {
+      assert.equal(isFullSequencePose(slug), true, slug);
       assert.equal(hasMovementDemo(slug), false, slug);
       const mp4 = path.join(ROOT, `client/public/videos/poses/${slug}.mp4`);
       const webm = path.join(ROOT, `client/public/videos/poses/${slug}.webm`);
@@ -134,13 +145,14 @@ describe("live-action pose media", () => {
         steps: unknown[];
         cues: { t: number; text: string }[];
       };
-      assert.equal(timing.steps.length, 4, `${slug} catalog timing windows`);
+      const catalogSteps = asanaBySlug(slug)?.steps.length ?? 0;
+      assert.equal(timing.steps.length, catalogSteps, `${slug} catalog timing windows`);
       assert.equal(timing.cues.length, 8, `${slug} spoken cues`);
       assert.ok(timing.cues.every((cue) => cue.text.trim().length > 0), `${slug} cue text`);
       if (audioDur != null) {
         assert.ok(Math.abs(timing.duration - audioDur) < 0.05, `${slug} timing duration`);
       }
     }
-    assert.equal(isStarterFullSequencePose("vrksasana"), false);
+    assert.equal(isFullSequencePose("adho-mukha-svanasana"), false);
   });
 });

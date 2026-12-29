@@ -80,12 +80,12 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
       "client/public/videos/poses/salamba-balasana.mp4|webm",
     ],
     whatItIs:
-      "720×1280 silent photorealistic clips of one instructor in a minimalist studio. The three starter poses (tadasana, uttanasana, savasana) are ~60 s full sequences; the other five remain ~6 s entry clips. Same person and outfit across the eight files.",
+      "720×1280 silent photorealistic clips of one instructor in a minimalist studio. All eight starter and featured poses are ~60 s full sequences. Same person and outfit across the eight files.",
     depictsFilmedPerson: false,
     source:
-      "Not recorded. Six-second set delivered as sadhana-real-poses; 60 s starter set delivered as sadhana-starter-60s with a manifest dated 2026-12-28.",
+      "Not recorded. Six-second set delivered as sadhana-real-poses; 60 s starter set delivered as sadhana-starter-60s with a manifest dated 2026-12-28; 60 s featured set delivered as sadhana-batch2 with manifests dated 2026-12-29.",
     presentedAs:
-      "Preview labelled “AI-generated preview”; plays once and holds the last frame. The three starter sequences may play in the guided starter player, locked to the matching voiceover. They are not reviewed movement demonstrations.",
+      "Preview labelled “AI-generated preview”; plays once and holds the last frame. The eight full sequences may play on the pose page and in the guided player, locked to the matching voiceover. They are not reviewed movement demonstrations.",
     openIssues: [
       "Generator, account, plan, prompt and terms are not recorded",
       "Whether the performer resembles a real person has not been checked",
@@ -131,7 +131,7 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
     whatItIs: "Synthetic female voice reading each pose's steps.",
     depictsFilmedPerson: false,
     source:
-      "script/gen-missing-voices.py and regen-pose-narration.py use edge-tts (voice en-US-JennyNeural). The three starter MP3s (tadasana, uttanasana, savasana) were delivered as edge-tts en-US-AriaNeural at rate -6% with the 60 s starter package.",
+      "script/gen-missing-voices.py and regen-pose-narration.py use edge-tts (voice en-US-JennyNeural). The eight starter and featured MP3s were delivered as edge-tts en-US-AriaNeural at rate -6% with the 60 s packages.",
     presentedAs: "Coaching voice in guided sessions and pose lessons.",
     openIssues: [
       "edge-tts is an unofficial client for Microsoft's online read-aloud voice; whether commercial redistribution of its output is permitted is unresolved",

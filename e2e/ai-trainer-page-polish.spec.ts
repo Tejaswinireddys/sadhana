@@ -19,10 +19,10 @@ test.describe("AI trainer page polish (clips on release hold)", () => {
       await page.goto(`/asanas/${slug}`);
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
-      if (slug === "tadasana") {
-        // Idle Mountain now plays the 60s starter preview; the labelled still
+      if (slug === "tadasana" || slug === "virabhadrasana-ii") {
+        // Idle live-action pages play the 60s preview; the labelled still
         // returns once the timed lesson starts.
-        await expect(page.getByTestId("pose-page-ai-preview-tadasana")).toBeVisible();
+        await expect(page.getByTestId(`pose-page-ai-preview-${slug}`)).toBeVisible();
         await expect(
           page.getByTestId("pose-media-slot").getByTestId("video-player-element"),
         ).toBeVisible();

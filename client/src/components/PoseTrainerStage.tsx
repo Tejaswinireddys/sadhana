@@ -10,9 +10,9 @@
  * Restorative opens on sukhasana, which is why the first instruction of
  * Supported Child's Pose showed someone sitting cross-legged. Teaching falls
  * back to this pose's own illustration, labelled as a static reference, until
- * a reviewed movement demo exists (`poseDemoAvailability`). The three starter
- * full-sequence clips may play as labelled AI-generated previews, locked to
- * their matching voiceover.
+ * a reviewed movement demo exists (`poseDemoAvailability`). The eight
+ * live-action full-sequence clips may play as labelled AI-generated previews,
+ * locked to their matching voiceover.
  *
  * The same rule applies to the per-step illustration: a step whose pose key
  * maps to another catalog slug is ignored while teaching, so Warrior I's cues
@@ -25,7 +25,7 @@ import { TeachingStepSequence } from "@/components/TeachingStepSequence";
 import { asanaBySlug } from "@/data/content";
 import { humanStepSlug, poseHasShapeJourney } from "@/data/poseKeyImages";
 import { poseDemoAvailability, STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
-import { isStarterFullSequencePose } from "@/data/liveActionPoseMedia";
+import { isFullSequencePose } from "@/data/liveActionPoseMedia";
 import {
   AI_TRAINER_WINDOW,
   aiTrainerLessonFor,
@@ -117,29 +117,29 @@ export function PoseTrainerStage({
   /** Only a reviewed clip may be presented as instruction. */
   const demoIsReviewedMovement = poseDemoAvailability(slug).kind === "movement";
   /**
-   * Starter full-sequence clips are still AI-generated previews, not reviewed
-   * demonstrations. They may play in the guided starter player because the
-   * 60s video, voiceover, and captions were authored together.
+   * Full-sequence clips are still AI-generated previews, not reviewed
+   * demonstrations. They may play in the guided player because the 60s
+   * video, voiceover, and captions were authored together.
    */
-  const starterSequence = isStarterFullSequencePose(slug);
+  const fullSequence = isFullSequencePose(slug);
   const clipAllowed =
-    Boolean(media) && (!isTeaching || demoIsReviewedMovement || starterSequence);
+    Boolean(media) && (!isTeaching || demoIsReviewedMovement || fullSequence);
 
   /**
-   * Starter practice clips must not free-play during "Get ready": that
+   * Full-sequence clips must not free-play during "Get ready": that
    * advanced the picture a few seconds, then jumped back when narration
    * started. Hold the first frame until the spoken clock begins.
    */
-  const starterPracticeHold = starterSequence && isTeaching;
+  const fullSequencePracticeHold = fullSequence && isTeaching;
   /** Looping presentation video whenever we are not mid-cue teaching. */
   const wantPresentation =
-    clipAllowed && !guideActive && !videoBlocked && !starterPracticeHold;
+    clipAllowed && !guideActive && !videoBlocked && !fullSequencePracticeHold;
   /** How-to clip scrubbed to the spoken cue during instruction / training. */
   const wantSyncedHowTo =
     clipAllowed &&
     !videoBlocked &&
     syncVideoToVoice &&
-    (guideActive || starterPracticeHold);
+    (guideActive || fullSequencePracticeHold);
 
   useEffect(() => {
     setVideoBlocked(false);
@@ -188,7 +188,7 @@ export function PoseTrainerStage({
         playing={wantSyncedHowTo ? playing : true}
         restartToken={restartToken}
         syncToVoice={wantSyncedHowTo}
-        lockToNarrationClock={starterSequence}
+        lockToNarrationClock={fullSequence}
         narrationTime={narrationTime}
         narrationDuration={narrationDuration}
         stepIndex={stepIndex}

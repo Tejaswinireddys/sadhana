@@ -202,7 +202,7 @@ export function inspectAsset(input: {
   }
   const starterSequence =
     Boolean(input.slug) &&
-    (input.slug === "tadasana" || input.slug === "uttanasana" || input.slug === "savasana") &&
+    LIVE_ACTION_POSE_SLUGS.has(input.slug!) &&
     (spec.family === "decorative-mp4" || spec.family === "decorative-webm");
   const maxBytes = starterSequence
     ? spec.family === "decorative-mp4"

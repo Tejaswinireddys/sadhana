@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("teaching step sequence for still poses", () => {
-  test("guided player sequences Child's Pose steps without a fake video", async ({ page }) => {
+  test("guided player plays the Supported Child's Pose 60s preview", async ({ page }) => {
     await page.goto("/guided");
     await page.getByTestId("button-hub-begin-tired").click();
     await expect(page.getByTestId("session-preflight")).toBeVisible();
@@ -22,32 +22,26 @@ test.describe("teaching step sequence for still poses", () => {
     const stage = page.getByTestId("guided-stage-crossfade");
     await expect(stage).toBeVisible({ timeout: 20000 });
 
-    // First pose of "I'm tired" is Supported Child's Pose — still teaching path.
-    const sequence = stage.locator("[data-teaching-sequence='steps']");
-    await expect(sequence).toBeVisible({ timeout: 20000 });
-    await expect(sequence).toHaveAttribute("data-step-count", /\d+/);
-    await expect(page.getByTestId("teaching-step-counter")).toBeVisible();
-    // Supported Child's Pose withholds its illustration; other stills show the image.
-    const figure = page.getByTestId("teaching-step-image").or(
-      page.locator('[data-testid^="pose-image-withheld-"]'),
-    );
-    await expect(figure.first()).toBeVisible();
+    // First pose of "I'm tired" is Supported Child's Pose. Its 60s live-action
+    // clip may play as a labelled AI-generated preview, locked to the voiceover.
+    // Progressive playback uses <source> children, so the video element has no src.
     await expect(page.locator("[data-testid='ai-trainer-practice-video']")).toHaveCount(0);
-    // Must not play a generated montage clip while teaching.
-    await expect(stage.locator("video[src*='/videos/poses/']")).toHaveCount(0);
+    await expect(page.getByTestId("pose-demo-video-salamba-balasana")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId("pose-demo-ai-preview-salamba-balasana")).toContainText(
+      "AI-generated preview",
+    );
   });
 
-  test("reduced motion finishes the sequence immediately", async ({ page }) => {
+  test("reduced motion keeps the labelled still instead of playing the clip", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/guided");
     await page.getByTestId("button-hub-begin-tired").click();
     await page.getByTestId("button-begin-guided").click();
 
-    const sequence = page.locator("[data-teaching-sequence='steps']");
-    await expect(sequence).toBeVisible({ timeout: 20000 });
-    await expect(sequence).toHaveAttribute("data-reduce-motion", "1");
-    const count = Number(await sequence.getAttribute("data-step-count"));
-    expect(count).toBeGreaterThan(0);
-    await expect(sequence).toHaveAttribute("data-step", String(count - 1));
+    const stage = page.getByTestId("guided-stage-crossfade");
+    await expect(stage).toBeVisible({ timeout: 20000 });
+    // Reduced motion never paints the video layer, so teaching stays on the still.
+    await expect(stage.locator("video")).toHaveCount(1);
+    await expect(page.getByTestId("pose-demo-poster-salamba-balasana")).toBeVisible();
   });
 });

@@ -62,6 +62,15 @@ test.describe("pose lesson — media honesty", () => {
       // guide; that clip is on release hold, so every pose discloses.
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
+      if (pose.slug === "virabhadrasana-ii" || pose.slug === "vrksasana") {
+        // Idle Tree and Warrior II now play the 60s live-action preview; the
+        // labelled still returns once the timed lesson starts.
+        await expect(page.getByTestId(`pose-page-ai-preview-${pose.slug}`)).toBeVisible();
+        await expect(page.getByTestId("lesson-media-disclosure")).toContainText(
+          "60-second preview",
+        );
+        await page.getByTestId(`button-watch-demo-${pose.slug}`).click();
+      }
       await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
         "Still image only. This is not a movement demonstration.",
       );
