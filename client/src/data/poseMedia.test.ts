@@ -76,7 +76,10 @@ describe("pose trainer demo media", () => {
   });
 
   it("ships HD demo video for catalog poses", () => {
-    const sample = ["tadasana", "vrksasana", "adho-mukha-svanasana"];
+    // Live-action replacements for tadasana / vrksasana are 720×1280. Keep the
+    // HD floor on a remaining illustration-crossfade clip, and pin the new
+    // portrait size on the live-action files in liveActionPoseMedia.test.ts.
+    const sample = ["adho-mukha-svanasana", "bhujangasana", "anjaneyasana"];
     for (const slug of sample) {
       const rel = `client/public/videos/poses/${slug}.mp4`;
       assert.ok(nonEmpty(rel), `${slug} mp4 missing`);

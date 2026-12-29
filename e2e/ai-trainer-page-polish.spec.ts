@@ -19,9 +19,21 @@ test.describe("AI trainer page polish (clips on release hold)", () => {
       await page.goto(`/asanas/${slug}`);
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
-      await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
-        "Still image only. This is not a movement demonstration.",
-      );
+      if (slug === "tadasana") {
+        // Idle Mountain now plays the 60s starter preview; the labelled still
+        // returns once the timed lesson starts.
+        await expect(page.getByTestId("pose-page-ai-preview-tadasana")).toBeVisible();
+        await expect(
+          page.getByTestId("pose-media-slot").getByTestId("video-player-element"),
+        ).toBeVisible();
+        await expect(page.getByTestId("lesson-media-disclosure")).toContainText(
+          "60-second preview",
+        );
+      } else {
+        await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
+          "Still image only. This is not a movement demonstration.",
+        );
+      }
     });
   }
 

@@ -68,7 +68,7 @@ const FORMAT = [
   {
     icon: ImageIcon,
     title: "Illustrated pose guides",
-    body: "Follow step-by-step cues alongside still illustrations, with text descriptions for screen readers.",
+    body: "Follow step-by-step cues alongside illustrated pose guides. The 6-minute starter practice also plays AI-generated live-action previews, with text descriptions for screen readers.",
   },
   {
     icon: Volume2,

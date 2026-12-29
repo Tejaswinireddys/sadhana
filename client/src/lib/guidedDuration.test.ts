@@ -27,7 +27,7 @@ describe("guided duration", () => {
 
   it("uses the recorded Mountain MP3 length for preview and playback", () => {
     const recorded = narrationSecondsFor("tadasana");
-    assert.ok(recorded > 60, `expected recorded Mountain narration, got ${recorded}`);
+    assert.ok(recorded > 55, `expected recorded Mountain narration, got ${recorded}`);
     const poses = [{ holdSeconds: 5, slug: "tadasana", stepCount: 4 }];
     const preview = guidedSessionSeconds(poses);
     assert.equal(preview, TRANSITION_SECONDS + Math.round(recorded) + 5);

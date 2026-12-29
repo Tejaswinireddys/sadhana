@@ -56,6 +56,16 @@ describe("videoTimeForNarration", () => {
     assert.equal(t, 4);
   });
 
+  it("keeps a starter clip on the spoken second instead of stretching it", () => {
+    const t = videoTimeForNarration({
+      videoDuration: 60,
+      narrationTime: 52.6,
+      narrationDuration: 57.835,
+      lockToNarrationClock: true,
+    });
+    assert.equal(t, 52.6);
+  });
+
   it("returns 0 for missing / invalid duration", () => {
     assert.equal(videoTimeForNarration({ videoDuration: 0, stepCount: 3 }), 0);
     assert.equal(videoTimeForNarration({ videoDuration: NaN, stepCount: 3 }), 0);

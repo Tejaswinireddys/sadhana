@@ -13,6 +13,12 @@ export type VideoNarrationSyncInput = {
   /** Fallback when step windows are unavailable: whole-clip proportional. */
   narrationTime?: number;
   narrationDuration?: number;
+  /**
+   * Starter 60s clips were authored against the matching voiceover, so the
+   * playhead follows narration seconds 1:1 instead of stretching 57.8s of
+   * speech across a 60s picture.
+   */
+  lockToNarrationClock?: boolean;
 };
 
 /** Leave a tiny tail so `ended` / loop-edge events do not fire while scrubbing. */
@@ -34,6 +40,12 @@ export function videoTimeForNarration(input: VideoNarrationSyncInput): number {
   const duration = input.videoDuration;
   if (!isFinite(duration) || duration <= 0) return 0;
 
+  const nd = input.narrationDuration ?? 0;
+  const nt = input.narrationTime ?? 0;
+  if (input.lockToNarrationClock && isFinite(nt)) {
+    return clampVideoTime(Math.max(0, nt), duration);
+  }
+
   const n = Math.max(1, Math.floor(input.stepCount ?? 0) || 1);
   const hasSteps = (input.stepCount ?? 0) >= 1 || input.stepIndex != null;
 
@@ -45,8 +57,6 @@ export function videoTimeForNarration(input: VideoNarrationSyncInput): number {
     return clampVideoTime(start + p * (end - start), duration);
   }
 
-  const nd = input.narrationDuration ?? 0;
-  const nt = input.narrationTime ?? 0;
   if (isFinite(nd) && nd > 0 && isFinite(nt)) {
     return clampVideoTime((Math.max(0, nt) / nd) * duration, duration);
   }

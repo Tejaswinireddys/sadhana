@@ -72,9 +72,25 @@ appear in `POSE_VIDEOS_READY`, and ship narration under
 `client/public/voice/pose-{slug}.mp3`. Unit tests enforce video + audio coverage
 and a minimum HD width sample.
 
+**Live-action replacements (8 slugs):** `tadasana`, `uttanasana`, `savasana`,
+`urdhva-hastasana`, `vrksasana`, `virabhadrasana-ii`, `balasana`, and
+`salamba-balasana` ship photorealistic 720×1280 studio clips and matching
+stills. `script/gen-pose-videos.ts` skips these slugs so `--force` cannot
+overwrite them. They are labelled “AI-generated preview” and play once.
+
+The three starter-practice poses (`tadasana`, `uttanasana`, `savasana`) now
+ship ~60 s full-sequence clips, ~58–60 s neural voiceovers
+(`client/public/voice/pose-{slug}.mp3`), and synced WebVTT
+(`client/public/captions/poses/{slug}.vtt`). Cue times live in
+`client/public/voice/timings/{slug}.timing.json`. The guided starter player
+may play those clips locked to the narration clock. They are still not
+reviewed movement demonstrations. The other five live-action clips remain
+~6 s and stay off the teaching path.
+
 **Presentation UI:** idle pose detail, asana library cards, Trainer composed
 lists, Search results, and guided transition/idle moments play the looping
-journey clip via `PoseTrainerStage` / `PoseCardVideo`.
+journey clip via `PoseTrainerStage` / `PoseCardVideo`. The three starter pose
+pages play the local 60 s clip with WebVTT captions in the idle preview slot.
 
 **Teaching UI:** once step-by-step training or a guided hold/instruction is
 active, `PoseTrainerStage` keeps the how-to clip on screen and **scrubs it to

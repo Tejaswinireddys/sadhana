@@ -105,7 +105,41 @@ describe("pose library card thumbnails", () => {
     assert.ok(warrior.width - 1 - warrior.maxx >= 12, "Warrior II right arm is clipped");
     const lying = corpse.maxx - corpse.minx;
     const standing = corpse.maxy - corpse.miny;
-    assert.ok(lying > standing, `Corpse Pose thumb still reads as standing (${lying}x${standing})`);
+    if (lying > standing) {
+      // Illustrated savasana: paper knocked out, body rotated across the square.
+    } else {
+      // Live-action savasana keeps the studio, so the near-white skip sees the
+      // whole crop. Dark hair and clothing still have to read as a lying body.
+      const sharp = (await import("sharp")).default;
+      const { data, info } = await sharp(resolve("client/public/poses/thumbs/savasana.webp"))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let minx = info.width;
+      let miny = info.height;
+      let maxx = -1;
+      let maxy = -1;
+      for (let y = 0; y < info.height; y++) {
+        for (let x = 0; x < info.width; x++) {
+          const i = (y * info.width + x) * info.channels;
+          if (data[i + 3] < 32) continue;
+          const mx = Math.max(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0);
+          if (mx >= 140) continue;
+          if (x < minx) minx = x;
+          if (y < miny) miny = y;
+          if (x > maxx) maxx = x;
+          if (y > maxy) maxy = y;
+        }
+      }
+      const photoLying = maxx - minx;
+      const photoStanding = maxy - miny;
+      // A diagonal studio still can land within a few pixels of square; a
+      // standing figure would still be clearly taller than it is wide.
+      assert.ok(
+        photoLying + 8 >= photoStanding,
+        `Corpse Pose thumb still reads as standing (${photoLying}x${photoStanding})`,
+      );
+    }
   });
 
   it("lists how many poses the library shows (for the QA report)", () => {

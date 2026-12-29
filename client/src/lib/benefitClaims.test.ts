@@ -54,7 +54,9 @@ describe("benefit claims are flagged, not invented", () => {
     const viparita = ASANAS.find((a) => a.slug === "viparita-karani")!;
     assert.equal(poseHasUnreviewedClaims(viparita), true);
     const detail = readFileSync(resolve("client/src/pages/AsanaDetail.tsx"), "utf8");
-    assert.match(detail, /poseHasUnreviewedClaims\(asana\)/);
-    assert.match(detail, /data-testid="benefit-review-note"/);
+    const guide = readFileSync(resolve("client/src/components/PosePracticeGuide.tsx"), "utf8");
+    assert.match(detail, /PoseWhyUsageCard/);
+    assert.match(guide, /poseHasUnreviewedClaims\(asana\)/);
+    assert.match(guide, /data-testid="benefit-review-note"/);
   });
 });

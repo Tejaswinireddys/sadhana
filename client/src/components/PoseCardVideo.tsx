@@ -17,6 +17,11 @@ import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
 import { asanaBySlug } from "@/data/content";
 import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
+import {
+  LIVE_ACTION_PREVIEW_LABEL,
+  isLiveActionPoseMedia,
+  liveActionClipShouldLoop,
+} from "@/data/liveActionPoseMedia";
 import { cn } from "@/lib/utils";
 
 function prefersReducedMotion(): boolean {
@@ -139,7 +144,7 @@ export function PoseCardVideo({
           )}
           playsInline
           muted
-          loop
+          loop={liveActionClipShouldLoop(slug)}
           preload="auto"
           aria-hidden
           onLoadedData={() => setVideoReady(true)}
@@ -150,6 +155,14 @@ export function PoseCardVideo({
           {!media?.hls && media?.mp4 ? <source src={media.mp4} type="video/mp4" /> : null}
         </video>
       )}
+      {showVideo && videoReady && isLiveActionPoseMedia(slug) ? (
+        <span
+          className="pointer-events-none absolute left-2 top-2 z-[2] rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+          data-testid={`pose-card-ai-preview-${slug}`}
+        >
+          {LIVE_ACTION_PREVIEW_LABEL}
+        </span>
+      ) : null}
     </div>
   );
 }

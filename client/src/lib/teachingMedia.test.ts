@@ -42,11 +42,16 @@ describe("generated clips are not demonstrations", () => {
 describe("the teaching stage enforces that", () => {
   const src = readFileSync(resolve("client/src/components/PoseTrainerStage.tsx"), "utf8");
 
-  it("only plays a clip when it is a reviewed movement demonstration", () => {
+  it("only plays a clip when it is a reviewed movement demonstration or a starter full-sequence preview", () => {
     assert.match(src, /poseDemoAvailability\(slug\)\.kind === "movement"/);
-    assert.match(src, /clipAllowed = Boolean\(media\) && \(!isTeaching \|\| demoIsReviewedMovement\)/);
-    assert.match(src, /wantPresentation = clipAllowed/);
-    assert.match(src, /wantSyncedHowTo = clipAllowed/);
+    assert.match(src, /isStarterFullSequencePose\(slug\)/);
+    assert.match(
+      src,
+      /clipAllowed =\s*Boolean\(media\) && \(!isTeaching \|\| demoIsReviewedMovement \|\| starterSequence\)/,
+    );
+    assert.match(src, /wantPresentation =/);
+    assert.match(src, /wantSyncedHowTo =/);
+    assert.match(src, /starterPracticeHold/);
   });
 
   it("treats the guided player as a teaching surface", () => {

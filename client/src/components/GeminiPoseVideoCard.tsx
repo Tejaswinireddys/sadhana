@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { GeminiPoseVideoStatusResponse } from "@shared/geminiSchemas";
+import { isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
 import { Clapperboard, Sparkles } from "lucide-react";
 
 export function GeminiPoseVideoCard({
@@ -114,8 +115,8 @@ export function GeminiPoseVideoCard({
               }
             />
             <p className="text-xs text-muted-foreground">
-              Illustrated step slides with a synthetic voice reading each step.
-              The picture is this pose&apos;s catalog illustration, so entry and
+              Still step slides with a synthetic voice reading each step.
+              The picture is this pose&apos;s catalog {isLiveActionPoseMedia(slug) ? "still" : "illustration"}, so entry and
               transition steps still show that same still. This is not a
               video of a person demonstrating the pose. Turn captions on in the
               player if you want them; the slide already shows each step.
@@ -126,7 +127,7 @@ export function GeminiPoseVideoCard({
           <div className="space-y-2.5">
             <p className="text-xs leading-snug text-muted-foreground">
               Build a narrated slide walkthrough for{" "}
-              <strong>{english}</strong>: the pose illustration and its steps,
+              <strong>{english}</strong>: the pose {isLiveActionPoseMedia(slug) ? "still" : "illustration"} and its steps,
               read aloud by a synthetic voice, with on-screen captions. It does
               not show a person moving.
             </p>

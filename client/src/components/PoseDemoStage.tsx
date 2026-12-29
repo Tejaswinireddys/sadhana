@@ -16,6 +16,12 @@ import type { PoseMediaSources } from "@/data/poseMedia";
 import type { FocusZone } from "@/lib/poseMoments";
 import { shouldSeekVideo, videoTimeForNarration } from "@/lib/videoNarrationSync";
 import { attachHls, type HlsAttachHandle } from "@/lib/hlsAttach";
+import {
+  LIVE_ACTION_PREVIEW_LABEL,
+  isLiveActionPoseMedia,
+  isStarterFullSequencePose,
+  liveActionClipShouldLoop,
+} from "@/data/liveActionPoseMedia";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 export type { FocusZone };
@@ -45,6 +51,11 @@ type PoseDemoStageProps = {
    * Used during guided instruction / pose training.
    */
   syncToVoice?: boolean;
+  /**
+   * Scrub the clip to the narration clock instead of equal step slices.
+   * Used for the 60s starter sequences, whose video and voice were timed together.
+   */
+  lockToNarrationClock?: boolean;
   /** Seconds into the narration (audio.currentTime or silent elapsed). */
   narrationTime?: number;
   /** Decoded narration length (or silent window). */
@@ -99,6 +110,7 @@ export function PoseDemoStage({
   playing = false,
   restartToken = 0,
   syncToVoice = false,
+  lockToNarrationClock = false,
   narrationTime = 0,
   narrationDuration = 0,
   focusZone = null,
@@ -278,14 +290,24 @@ export function PoseDemoStage({
     const dur = v.duration;
     if (!isFinite(dur) || dur <= 0) return;
     const progress = reduceMotion ? 1 : stepProgress;
-    const target = videoTimeForNarration({
-      videoDuration: dur,
-      stepIndex,
-      stepProgress: progress,
-      stepCount,
-      narrationTime,
-      narrationDuration,
-    });
+    const followClock = lockToNarrationClock || isStarterFullSequencePose(slug);
+    const target = videoTimeForNarration(
+      followClock
+        ? {
+            videoDuration: dur,
+            narrationTime,
+            narrationDuration,
+            lockToNarrationClock: true,
+          }
+        : {
+            videoDuration: dur,
+            stepIndex,
+            stepProgress: progress,
+            stepCount,
+            narrationTime,
+            narrationDuration,
+          },
+    );
     if (shouldSeekVideo(v.currentTime, target)) {
       try {
         v.currentTime = target;
@@ -305,6 +327,7 @@ export function PoseDemoStage({
     narrationDuration,
     reduceMotion,
     slug,
+    lockToNarrationClock,
   ]);
 
   // Sync muted play/pause with parent (idle looping preview only).
@@ -362,7 +385,7 @@ export function PoseDemoStage({
             poster={media.poster}
             playsInline
             muted
-            loop={!syncToVoice}
+            loop={!syncToVoice && liveActionClipShouldLoop(slug)}
             preload={saveData ? "none" : media.hls ? "metadata" : "auto"}
             aria-label={alt}
             onLoadedData={() => setVideoReady(true)}
@@ -374,14 +397,10 @@ export function PoseDemoStage({
             {/* HLS is attached via hls.js / native src — progressive sources only when no HLS. */}
             {!media.hls && media.webm ? <source src={media.webm} type="video/webm" /> : null}
             {!media.hls && media.mp4 ? <source src={media.mp4} type="video/mp4" /> : null}
-            {/* The video's own WebVTT track is timed to its short, looping
-                internal clip. When we're scrubbing that clip to match the
-                (much longer) spoken narration, this track's cues no longer
-                line up with what's actually being said, so it would show
-                stale/duplicate text next to the accurate `caption` overlay
-                below. Only let the browser burn in its native captions for
-                the plain looping/idle demo, where there's no narration
-                overlay competing with it. */}
+            {/* Idle previews can show the clip's own WebVTT. When a spoken
+                caption overlay is already on screen, hide the native track so
+                the two texts cannot disagree. Starter 60s clips use captions
+                timed to the same clock as the voiceover. */}
             {media.captions && !(syncToVoice && caption) ? (
               <track kind="captions" src={media.captions} srcLang="en" label="English" default />
             ) : null}
@@ -463,6 +482,15 @@ export function PoseDemoStage({
             {caption}
           </p>
         </div>
+      ) : null}
+
+      {showVideoLayer && isLiveActionPoseMedia(slug) ? (
+        <span
+          className="absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+          data-testid={`pose-demo-ai-preview-${slug}`}
+        >
+          {LIVE_ACTION_PREVIEW_LABEL}
+        </span>
       ) : null}
 
       {preferVideo && videoFailed && variant === "detail" && (

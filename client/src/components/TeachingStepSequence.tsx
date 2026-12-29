@@ -15,6 +15,11 @@ import {
 } from "@/data/poseImageAccuracy";
 import { poseImageAlt } from "@/data/poseImageAlts";
 import { STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
+import {
+  LIVE_ACTION_STILL_HEIGHT,
+  LIVE_ACTION_STILL_WIDTH,
+  isLiveActionPoseMedia,
+} from "@/data/liveActionPoseMedia";
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
 import {
   prefersTeachingMotionOff,
@@ -125,8 +130,8 @@ export function TeachingStepSequence({
         ) : (
           <PoseReferenceImage
             loading="lazy"
-            width={600}
-            height={1200}
+            width={isLiveActionPoseMedia(frame.imageSlug) ? LIVE_ACTION_STILL_WIDTH : 600}
+            height={isLiveActionPoseMedia(frame.imageSlug) ? LIVE_ACTION_STILL_HEIGHT : 1200}
             src={imgUrl(frame.imageSlug)}
             alt={accurateImageAlt(frame.imageSlug, poseImageAlt(frame.imageSlug) || english)}
             draggable={false}

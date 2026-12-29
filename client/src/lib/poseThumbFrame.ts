@@ -13,6 +13,9 @@ export const THUMB_INSET_PX = 16;
 /**
  * Supine poses drawn along the long axis. The thumb generator rotates these
  * before trimming so the body lies across the square.
+ *
+ * The live-action savasana still already lies across a 9:16 studio frame, so
+ * rotating it would stand the body up. Photographic stills skip this list.
  */
 export const SUPINE_THUMB_SLUGS = ["savasana"] as const;
 

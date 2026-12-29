@@ -9,9 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type Level } from "@/components/AnimatedAsana";
-import { StepMotion } from "@/components/StepMotion";
 import { VoicePlayer } from "@/components/VoicePlayer";
 import { PoseExplanation, PoseTeachRail } from "@/components/PoseExplanation";
+import { PoseHowToComplete, PoseWhyUsageCard } from "@/components/PosePracticeGuide";
+import { buildPosePracticeGuide } from "@/lib/posePracticeGuide";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { StudioPoseDemo } from "@/components/StudioPoseDemo";
 import { AiTrainerLesson } from "@/components/AiTrainerLesson";
@@ -28,12 +29,14 @@ import {
   type Difficulty,
   type Severity,
 } from "@/data/content";
-import { BENEFIT_REVIEW_NOTE, poseHasUnreviewedClaims } from "@/lib/benefitClaims";
 import { buildPoseExplanation } from "@/lib/poseExplanation";
-import { stepsForVariation } from "@/lib/poseLesson";
 import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
+import {
+  LIVE_ACTION_PREVIEW_LABEL,
+  isStarterFullSequencePose,
+} from "@/data/liveActionPoseMedia";
 import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
 import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
@@ -49,7 +52,6 @@ import {
   Plus,
   Check,
   Clock,
-  Sparkles,
   Settings2,
   AlertTriangle,
   Info,
@@ -57,7 +59,6 @@ import {
   Activity,
   NotebookPen,
   Check as CheckIcon,
-  Heart,
   Play,
   Target,
 } from "lucide-react";
@@ -215,17 +216,12 @@ export default function AsanaDetail() {
   const aiLesson = aiTrainerLessonFor(asana.slug);
   const inToday = !!todays.find((x) => x.slug === asana.slug);
   const variation = asana.variations[level];
-  const adaptedSteps = stepsForVariation(asana, level);
-  const howToSteps = adaptedSteps.map((s, idx) => ({
-    text: s.text,
-    pose: s.pose ?? asana.steps[idx]?.pose ?? asana.pose,
-    stepMotion: variation.steps?.length ? (undefined as undefined) : asana.steps[idx]?.stepMotion,
-  }));
   const usages = usagesForAsana(asana.slug);
   const related = relatedPoses(asana);
   const difficulty: Difficulty =
     level === "beginner" ? "Beginner" : level === "advanced" ? "Advanced" : "Intermediate";
   const teaching = buildPoseExplanation(asana, difficulty);
+  const practiceGuide = buildPosePracticeGuide(asana, level);
   const primaryRegion =
     asana.stretchZones.find((z) => z.primary)?.region ?? asana.stretchZones[0]?.region;
   const focus = primaryRegion ? `${primaryRegion} · ${asana.category}` : asana.category;
@@ -299,15 +295,53 @@ export default function AsanaDetail() {
       {/* Uploaded previews and the timed lesson share a slot below the standalone tutorial. */}
       <div data-testid="pose-media-slot">
         <PoseExplanation slug={asana.slug} level={level} onTrainingChange={setTraining} hero showRail={false} hideSteps
-          idleMedia={(fallback) => <VideoPlayer
-            title={`${asana.english} video preview`}
-            playbackPolicy={poseMedia?.video?.playbackPolicy}
-            videoUrl={poseMedia?.video?.playbackPolicy === "signed" ? poseMedia.video.hls : asana.videoUrl || ((poseMedia?.video?.provider === "mux" || poseMedia?.video?.playbackId) ? poseMedia.video.hls || poseMedia.video.mp4 : undefined)}
-            playbackId={asana.playbackId || ((poseMedia?.video?.provider === "mux" || poseMedia?.video?.playbackId) ? poseMedia.video.playbackId : undefined)}
-            poster={`/poses/${asana.slug}.webp`}
-            captions={(poseMedia?.video?.provider === "mux" || poseMedia?.video?.playbackId) && poseMedia.video.captions ? [{ src: poseMedia.video.captions, srcLang: "en", label: "English", default: true }] : []}
-            fallback={fallback}
-          />}
+          idleMedia={(fallback) => {
+            const starterPreview = isStarterFullSequencePose(asana.slug);
+            const streamPreview =
+              poseMedia?.video?.provider === "mux" || Boolean(poseMedia?.video?.playbackId);
+            const videoUrl =
+              poseMedia?.video?.playbackPolicy === "signed"
+                ? poseMedia.video.hls
+                : asana.videoUrl ||
+                  (streamPreview
+                    ? poseMedia?.video?.hls || poseMedia?.video?.mp4
+                    : starterPreview
+                      ? poseMedia?.video?.mp4 || `/videos/poses/${asana.slug}.mp4`
+                      : undefined);
+            const captionsSrc =
+              poseMedia?.video?.captions ||
+              (starterPreview ? `/captions/poses/${asana.slug}.vtt` : null);
+            return (
+              <div className="relative">
+                <VideoPlayer
+                  title={`${asana.english} video preview`}
+                  playbackPolicy={poseMedia?.video?.playbackPolicy}
+                  videoUrl={videoUrl ?? undefined}
+                  playbackId={asana.playbackId || (streamPreview ? poseMedia?.video?.playbackId : undefined)}
+                  poster={`/poses/${asana.slug}.webp`}
+                  captions={
+                    captionsSrc && (streamPreview || starterPreview)
+                      ? [{ src: captionsSrc, srcLang: "en", label: "English", default: true }]
+                      : []
+                  }
+                  videoClassName={
+                    starterPreview
+                      ? "mx-auto aspect-[9/16] max-h-[70vh] w-full max-w-sm rounded-xl bg-card object-contain"
+                      : undefined
+                  }
+                  fallback={fallback}
+                />
+                {starterPreview ? (
+                  <span
+                    className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+                    data-testid={`pose-page-ai-preview-${asana.slug}`}
+                  >
+                    {LIVE_ACTION_PREVIEW_LABEL}
+                  </span>
+                ) : null}
+              </div>
+            );
+          }}
         />
       </div>
 
@@ -466,58 +500,17 @@ export default function AsanaDetail() {
                 </p>
               </div>
             </div>
-            <div className="border-t border-border/70 pt-2">
-              <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden /> Benefits
-              </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-snug text-foreground/90">
-                {asana.benefits.map((b, i) => (
-                  <li key={i}>{b}</li>
-                ))}
-              </ul>
-              {poseHasUnreviewedClaims(asana) && (
-                <p className="mt-1 text-xs leading-snug text-muted-foreground" data-testid="benefit-review-note">
-                  {BENEFIT_REVIEW_NOTE}
-                </p>
-              )}
-            </div>
           </CardContent>
         </Card>
       </section>
 
-      <section className="space-y-2" aria-labelledby="how-heading">
-        <h2 id="how-heading" className="font-serif text-lg">
-          How to practice
-          {variation.steps && variation.steps.length > 0 ? (
-            <span className="ml-2 text-sm font-sans font-normal text-muted-foreground">
-              ({level} variation)
-            </span>
-          ) : null}
-        </h2>
-        <ol className="space-y-1.5">
-          {howToSteps.map((step, i) => (
-            <li
-              key={i}
-              className="flex items-start gap-2.5"
-              data-testid={`step-${asana.slug}-${i}`}
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-serif text-sm text-primary-foreground">
-                {i + 1}
-              </span>
-              {step.stepMotion && (
-                <span
-                  className="hidden shrink-0 rounded-lg bg-accent/40 p-1 text-foreground/75 sm:block"
-                  data-testid={`step-motion-${asana.slug}-${i}`}
-                  aria-hidden
-                >
-                  <StepMotion motion={step.stepMotion} size={64} decorative label={step.text} />
-                </span>
-              )}
-              <p className="pt-0.5 text-xs leading-snug">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <PoseWhyUsageCard asana={asana} guide={practiceGuide} />
+
+      <PoseHowToComplete
+        slug={asana.slug}
+        guide={practiceGuide}
+        levelLabel={variation.steps && variation.steps.length > 0 ? level : null}
+      />
 
       <Tabs defaultValue="cues">
         <TabsList className="grid w-full grid-cols-2" aria-label="Cues and cautions">
@@ -612,34 +605,6 @@ export default function AsanaDetail() {
       <GeminiPoseGuide slug={asana.slug} english={asana.english} level={level} />
 
       {!studioDemo && <GeminiPoseVideoCard slug={asana.slug} english={asana.english} />}
-
-      {asana.bestFor.length > 0 && (
-        <Card className="border-primary/20 shadow-soft" data-testid="card-best-for">
-          <CardContent className="space-y-2 p-3">
-            <h2 className="flex items-center gap-2 font-serif text-base">
-              <Heart className="h-4 w-4 text-primary" aria-hidden />
-              Why practice it
-            </h2>
-            <ScrollRow label={`Why practice ${asana.english}`} testId="best-for-row">
-              {asana.bestFor.map((item, i) => (
-                <Link
-                  key={i}
-                  href={`/search?q=${encodeURIComponent(item)}`}
-                  className="inline-flex min-h-11 shrink-0 items-center"
-                >
-                  <Tag
-                    tone="leaf"
-                    className="cursor-pointer px-3 py-2 text-sm font-normal"
-                    data-testid={`best-for-${i}`}
-                  >
-                    {item}
-                  </Tag>
-                </Link>
-              ))}
-            </ScrollRow>
-          </CardContent>
-        </Card>
-      )}
 
       {usages.length > 0 && (
         <Card className="shadow-soft" data-testid="card-practice-it-in">
