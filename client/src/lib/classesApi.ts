@@ -154,7 +154,7 @@ export function levelLabel(level: ClassLevel): string {
 export function isPoseCatalogPoster(url: string | null | undefined): boolean {
   if (!url) return false;
   try {
-    const path = url.startsWith("http") ? new URL(url).pathname : url;
+    const path = (url.startsWith("http") ? new URL(url).pathname : url).split("?")[0] ?? url;
     return /\/poses\/(?:thumbs\/)?[^/]+\.(?:png|webp|jpe?g)$/i.test(path);
   } catch {
     return /\/poses\//i.test(url);

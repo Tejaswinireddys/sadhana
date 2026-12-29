@@ -23,6 +23,7 @@ import {
   type PublicUser,
   type User,
 } from "@shared/schema";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import {
   authCookie,
   clearedAuthCookie,
@@ -955,7 +956,7 @@ export async function registerRoutes(httpServer: Server, app: Express, options: 
       try {
         const manifest = await buildAuthorizedMedia(`class-${pathway.slug}`, req.userId);
         res.setHeader("Cache-Control", "private, no-store");
-        res.json({ video: manifest.video ? { ...manifest.video, poster: `/poses/${pathway.targetImgSlug}.png` } : null });
+        res.json({ video: manifest.video ? { ...manifest.video, poster: withPoseMediaVersion(`/poses/${pathway.targetImgSlug}.png`) } : null });
       } catch (error) { next(error); }
     });
   });

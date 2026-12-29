@@ -5,14 +5,15 @@
  *   - App shell (navigations): network-first with a short timeout, falling back
  *     to the cached shell. This is what covers the cold start.
  *   - Static assets (hashed JS/CSS, pose images, captions): cache-first. They
- *     are content-hashed or immutable, so a stale hit is always safe.
+ *     are content-hashed or requested with `?v=<hash>`, so a stale hit is
+ *     always safe. cache.match keys on the full URL, including that query.
  *   - Progressive media (`/videos/`, `/audio/`, mp4/webm/mp3) and Range
  *     requests: never intercepted — Cache Storage cannot preserve 206 ranges.
  *   - Explicit offline pack (`sadhana-offline-v1`): checked before network for assets.
  *   - API: never cached. Practice data must not be served stale.
  *   - Push: show gentle practice reminders when the tab is closed.
  */
-const VERSION = "v9";
+const VERSION = "v10";
 const SHELL_CACHE = `sadhana-shell-${VERSION}`;
 const ASSET_CACHE = `sadhana-assets-${VERSION}`;
 const OFFLINE_CACHE = "sadhana-offline-v1";

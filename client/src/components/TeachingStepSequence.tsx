@@ -28,9 +28,10 @@ import {
   teachingStepFrames,
 } from "@/lib/teachingStepSequence";
 import { cn } from "@/lib/utils";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 
 const BASE = import.meta.env.BASE_URL;
-const imgUrl = (slug: string) => `${BASE}poses/${slug}.webp`;
+const imgUrl = (slug: string) => withPoseMediaVersion(`${BASE}poses/${slug}.webp`);
 
 export type TeachingStepSequenceProps = {
   slug: string;

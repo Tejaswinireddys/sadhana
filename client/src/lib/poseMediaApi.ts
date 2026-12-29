@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { PoseMediaSources } from "@/data/poseMedia";
 import { poseHasVideo, poseMediaFor, poseNarrationSrc } from "@/data/poseMedia";
+import { poseMediaPathname, withPoseMediaVersion } from "@shared/poseMediaVersion";
 import type { NarrationCue } from "@/lib/narrationCues";
 
 export type MediaCue = NarrationCue | { start: number; end: number; text?: string };
@@ -63,16 +64,17 @@ export function manifestToVideoSources(
       return poseHasVideo(slug) ? poseMediaFor(slug) : null;
     }
     const convention = poseHasVideo(slug) ? poseMediaFor(slug) : null;
+    const mp4Path = mp4 ? poseMediaPathname(mp4) : "";
     const webm =
       manifest.video.webm ||
-      (mp4 && mp4.startsWith("/") && mp4.endsWith(".mp4")
-        ? mp4.replace(/\.mp4$/i, ".webm")
+      (mp4 && mp4.startsWith("/") && mp4Path.endsWith(".mp4")
+        ? withPoseMediaVersion(mp4Path.replace(/\.mp4$/i, ".webm"))
         : undefined);
     return {
       hls,
       mp4,
       webm: webm || undefined,
-      poster: manifest.video.poster || `/poses/${slug}.webp`,
+      poster: withPoseMediaVersion(manifest.video.poster || `/poses/${slug}.webp`),
       playbackId: manifest.video.playbackId ?? null,
       provider: manifest.video.provider ?? null,
       ...(manifest.video.captions || (!manifest.video.playbackId && convention?.captions)
@@ -109,7 +111,7 @@ function conventionFallback(slug: string): PoseMediaManifest {
         }
       : null,
     audio: {
-      url: `/audio/pose-${slug}.mp3`,
+      url: withPoseMediaVersion(`/audio/pose-${slug}.mp3`),
       source: "neural",
       cues: null,
     },

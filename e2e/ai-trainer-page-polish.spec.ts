@@ -20,8 +20,6 @@ test.describe("AI trainer page polish (clips on release hold)", () => {
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
       if (slug === "tadasana" || slug === "virabhadrasana-ii") {
-        // Idle live-action pages play the 60s preview; the labelled still
-        // returns once the timed lesson starts.
         await expect(page.getByTestId(`pose-page-ai-preview-${slug}`)).toBeVisible();
         await expect(
           page.getByTestId("pose-media-slot").getByTestId("video-player-element"),
@@ -42,6 +40,7 @@ test.describe("AI trainer page polish (clips on release hold)", () => {
     await page.getByTestId("button-watch-demo-tadasana").click();
     await expect(page.getByTestId("lesson-live-cue")).toBeVisible();
     await expect(page.locator('video[src*="/videos/ai-trainer/"]')).toHaveCount(0);
+    await expect(page.getByTestId("pose-lesson-video-tadasana")).toBeVisible();
   });
 });
 

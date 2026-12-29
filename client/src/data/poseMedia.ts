@@ -26,6 +26,7 @@
 
 import { POSE_CAPTIONS_READY_LIST } from "./poseCaptionsReady.generated";
 import { POSE_VIDEOS_READY_LIST } from "./poseVideosReady.generated";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 
 export type PoseMediaSources = {
   /** Adaptive HLS playlist (Bunny / Mux / Cloudflare / local .m3u8) */
@@ -98,13 +99,13 @@ export function poseMediaFor(slug: string): PoseMediaSources {
     Boolean(override.captions) || POSE_CAPTIONS_READY.has(slug);
   return {
     hls: override.hls ?? null,
-    webm: override.webm ?? `${base}videos/poses/${slug}.webm`,
-    mp4: override.mp4 ?? `${base}videos/poses/${slug}.mp4`,
-    poster: override.poster ?? `${base}poses/${slug}.webp`,
+    webm: withPoseMediaVersion(override.webm ?? `${base}videos/poses/${slug}.webm`),
+    mp4: withPoseMediaVersion(override.mp4 ?? `${base}videos/poses/${slug}.mp4`),
+    poster: withPoseMediaVersion(override.poster ?? `${base}poses/${slug}.webp`),
     playbackId: override.playbackId ?? null,
     provider: override.provider ?? "local",
     ...(hasCaptions
-      ? { captions: override.captions ?? `${base}captions/poses/${slug}.vtt` }
+      ? { captions: withPoseMediaVersion(override.captions ?? `${base}captions/poses/${slug}.vtt`) }
       : {}),
   };
 }
@@ -115,5 +116,5 @@ export function poseMediaFor(slug: string): PoseMediaSources {
  * `GET /api/poses/:slug/media` in UI code; this is the offline fallback path.
  */
 export function poseNarrationSrc(slug: string): string {
-  return `${appBase()}audio/pose-${slug}.mp3`;
+  return withPoseMediaVersion(`${appBase()}audio/pose-${slug}.mp3`);
 }

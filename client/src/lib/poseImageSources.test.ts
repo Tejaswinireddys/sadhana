@@ -37,8 +37,8 @@ describe("pose thumbnail source selection", () => {
     assert.ok(ready, "POSE_THUMBS_READY_LIST must not be empty after gen-pose-thumbs");
     const resolved = resolvePoseImageSources(ready, { thumb: true, baseUrl: "/" });
     assert.equal(resolved.usesThumb, true);
-    assert.equal(resolved.webpSrc, `/poses/thumbs/${ready}.webp`);
-    assert.equal(resolved.src, `/poses/thumbs/${ready}.png`);
+    assert.match(resolved.webpSrc, new RegExp(`/poses/thumbs/${ready}\\.webp\\?v=[a-f0-9]+$`));
+    assert.match(resolved.src, new RegExp(`/poses/thumbs/${ready}\\.png\\?v=[a-f0-9]+$`));
   });
 
   it("falls back to full-size assets when thumb is requested for an unknown slug", () => {
@@ -57,10 +57,10 @@ describe("pose thumbnail source selection", () => {
       const resolved = resolvePoseImageSources(step.slug, { thumb: true, baseUrl: "/" });
       assert.equal(resolved.usesThumb, POSE_THUMBS_READY_LIST.includes(step.slug));
       if (resolved.usesThumb) {
-        assert.equal(resolved.webpSrc, `/poses/thumbs/${step.slug}.webp`);
-        assert.equal(resolved.src, `/poses/thumbs/${step.slug}.png`);
+        assert.match(resolved.webpSrc, new RegExp(`/poses/thumbs/${step.slug}\\.webp\\?v=[a-f0-9]+$`));
+        assert.match(resolved.src, new RegExp(`/poses/thumbs/${step.slug}\\.png\\?v=[a-f0-9]+$`));
       } else {
-        assert.match(resolved.src, new RegExp(`/poses/${step.slug}\\.png$`));
+        assert.match(resolved.src, new RegExp(`/poses/${step.slug}\\.png\\?v=[a-f0-9]+$`));
         assert.doesNotMatch(resolved.src, /\/poses\/thumbs\//);
         assert.doesNotMatch(resolved.webpSrc, /\/poses\/thumbs\//);
       }
@@ -71,7 +71,7 @@ describe("pose thumbnail source selection", () => {
     const slug = POSE_THUMBS_READY_LIST[0] ?? "tadasana";
     const resolved = resolvePoseImageSources(slug, { thumb: false, baseUrl: "/" });
     assert.equal(resolved.usesThumb, false);
-    assert.equal(resolved.src, `/poses/${slug}.png`);
-    assert.equal(resolved.webpSrc, `/poses/${slug}.webp`);
+    assert.match(resolved.src, new RegExp(`/poses/${slug}\\.png\\?v=[a-f0-9]+$`));
+    assert.match(resolved.webpSrc, new RegExp(`/poses/${slug}\\.webp\\?v=[a-f0-9]+$`));
   });
 });

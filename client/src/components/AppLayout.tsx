@@ -1,4 +1,5 @@
 import { PoseReferenceImage } from "./PoseReferenceImage";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { BILLING_ENABLED } from "@/lib/publicConfig";
 import { chromeLegalFooterLinks } from "@/lib/legalFooterLinks";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -298,7 +299,7 @@ function SidebarSearch() {
                         </Suspense>
                       ) : (
                         <PoseReferenceImage
-                        src={`${import.meta.env.BASE_URL}poses/${s.pose.slug}.webp`}
+                        src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${s.pose.slug}.webp`)}
                         alt={s.pose.imageAlt}
                         width={96}
                         height={192}

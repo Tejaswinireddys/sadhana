@@ -44,18 +44,20 @@ describe("welcome marketing pose thumbs", () => {
       for (const pose of session.poses) {
         if (poseImageWithheld(pose.slug)) continue;
         const sources = resolvePoseImageSources(pose.slug, { thumb: true, baseUrl: "/" });
+        const srcPath = sources.src.split("?")[0]!;
+        const webpPath = sources.webpSrc.split("?")[0]!;
         assert.ok(
-          existsSync(resolve(ROOT, `client/public${sources.src}`)),
+          existsSync(resolve(ROOT, `client/public${srcPath}`)),
           `missing ${sources.src}`,
         );
         assert.ok(
-          existsSync(resolve(ROOT, `client/public${sources.webpSrc}`)),
+          existsSync(resolve(ROOT, `client/public${webpPath}`)),
           `missing ${sources.webpSrc}`,
         );
         if (sources.usesThumb) {
           assert.match(sources.src, /\/poses\/thumbs\//);
         } else {
-          assert.match(sources.src, new RegExp(`/poses/${pose.slug}\\.png$`));
+          assert.match(sources.src, new RegExp(`/poses/${pose.slug}\\.png(?:\\?v=[a-f0-9]+)?$`));
         }
       }
     }
@@ -71,6 +73,7 @@ describe("welcome marketing pose thumbs", () => {
 describe("class card poster tiles", () => {
   it("recognises catalog pose posters so ClassCard can avoid cover-crop grey boxes", () => {
     assert.equal(isPoseCatalogPoster("/poses/tadasana.webp"), true);
+    assert.equal(isPoseCatalogPoster("/poses/tadasana.webp?v=abc"), true);
     assert.equal(isPoseCatalogPoster("/poses/thumbs/tadasana.png"), true);
     assert.equal(isPoseCatalogPoster("https://example.com/poses/balasana.webp"), true);
     assert.equal(isPoseCatalogPoster("https://image.mux.com/abc/thumbnail.webp"), false);

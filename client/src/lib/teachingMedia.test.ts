@@ -65,6 +65,13 @@ describe("the teaching stage enforces that", () => {
     assert.match(src, /isTeaching && stepPoseIsForeign \? poseKey : stepPoseKey/);
   });
 
+  it("plays the eight live-action 60s clips in the pose-page lesson", () => {
+    const lesson = readFileSync(resolve("client/src/components/PoseLessonStage.tsx"), "utf8");
+    assert.match(lesson, /isFullSequencePose\(demo\.slug\)/);
+    assert.match(lesson, /pose-lesson-video-\$\{demo\.slug\}/);
+    assert.match(lesson, /LIVE_ACTION_PREVIEW_LABEL/);
+  });
+
   it("labels the still it falls back to", () => {
     assert.match(src, /STATIC_REFERENCE_LABEL/);
     assert.equal(

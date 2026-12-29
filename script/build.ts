@@ -1,4 +1,5 @@
 import { writeLandingContent } from "./landingContent";
+import { writePoseMediaVersions } from "./gen-pose-media-versions";
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
 import { rm, readFile } from "node:fs/promises";
@@ -23,6 +24,7 @@ async function buildAll() {
   await rm("dist", { recursive: true, force: true });
 
   await writeLandingContent();
+  await writePoseMediaVersions();
   console.log("building client...");
   await viteBuild();
 

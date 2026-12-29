@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
 import { poseImageWithheld } from "@/data/poseImageAccuracy";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ds";
 import { Button } from "@/components/ds";
@@ -168,7 +169,7 @@ function PathwayCard({ p, enrolled }: { p: Pathway; enrolled: boolean }) {
                     <WithheldPoseImage slug={slug} compact />
                   ) : (
                     <img width={600} height={1200}
-                    src={`${import.meta.env.BASE_URL}poses/${slug}.webp`}
+                    src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${slug}.webp`)}
                     alt={poseImageAlt(slug)}
                     decoding="async"
                     className="h-full w-full object-contain"

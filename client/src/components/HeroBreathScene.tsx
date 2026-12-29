@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useMotionEnabled } from "@/components/motion";
 import { poseImageAlt } from "@/data/poseImageAlts";
 import { fetchPriority } from "@/lib/fetchPriority";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 
 type HeroBreathSceneProps = {
   className?: string;
@@ -17,7 +18,7 @@ type HeroBreathSceneProps = {
 
 export default function HeroBreathScene({
   className,
-  fallbackSrc = `${import.meta.env.BASE_URL}poses/tadasana.webp`,
+  fallbackSrc = withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/tadasana.webp`),
   fallbackAlt = poseImageAlt("tadasana"),
 }: HeroBreathSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -62,7 +63,7 @@ export default function HeroBreathScene({
         )}
       >
         <img
-          src={fallbackSrc}
+          src={withPoseMediaVersion(fallbackSrc)}
           alt={fallbackAlt}
           width={600}
           height={1200}

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
 import { StepMotion, type StepMotionKey } from "@/components/StepMotion";
 import { resolvePosePhase, type FocusZone } from "@/lib/poseMoments";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 
 const PHASE_LABEL: Record<string, string> = {
   enter: "Enter",
@@ -61,7 +62,7 @@ export function PoseStageGL(props: PoseStageGLProps) {
     [stepMotion, stepIndex, stepCount],
   );
 
-  const resolvedPoster = posterSrc || `${BASE}poses/${slug}.webp`;
+  const resolvedPoster = withPoseMediaVersion(posterSrc || `${BASE}poses/${slug}.webp`);
 
   return (
     <div
