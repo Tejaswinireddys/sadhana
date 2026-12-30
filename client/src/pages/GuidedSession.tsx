@@ -1835,7 +1835,7 @@ export default function GuidedSession() {
               on the same illustration the rest of the app uses. */}
           <div className="h-28 w-28 overflow-hidden rounded-full bg-accent/30">
             <PoseImage
-              slug="savasana"
+              slug={todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ?? todays[0]?.slug ?? "savasana"}
               thumb
               aspect="aspect-square"
               rounded="rounded-full"
@@ -2430,11 +2430,7 @@ export default function GuidedSession() {
                     guideActive={
                       live && (phase === "instruction" || phase === "hold")
                     }
-                    caption={
-                      live && (phase === "instruction" || phase === "hold")
-                        ? activeCaption
-                        : null
-                    }
+                    caption={null}
                     side={live && isEach ? (side as 1 | 2) : 1}
                     variant="practice"
                     data-testid={isTop ? "guided-hero" : `guided-hero-prev-${layer.slug}`}

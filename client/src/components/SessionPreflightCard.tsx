@@ -78,7 +78,7 @@ export function SessionPreflightCard({
         </p>
         {preflight.optionalEquipmentSentence && (
           <p className="text-xs text-muted-foreground">
-            Nice to have: {preflight.optionalEquipmentSentence}.
+            Optional prop: {preflight.optionalEquipmentSentence}.
           </p>
         )}
         {preflight.equipmentAlternatives.length > 0 && onSwapEquipment && (
@@ -114,7 +114,11 @@ export function SessionPreflightCard({
             {preflight.modeLabel}
           </Badge>
           {preflight.modeDescription}
-          {preflight.usesStaticReference && ` ${STATIC_REFERENCE_LABEL}`}
+          {preflight.usesLiveActionPreview
+            ? " This practice plays a labelled AI-generated preview with the voiceover."
+            : preflight.usesStaticReference
+              ? ` ${STATIC_REFERENCE_LABEL}`
+              : ""}
         </span>
       </p>
 

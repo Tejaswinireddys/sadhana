@@ -49,6 +49,7 @@ function PlayableVideo({
   const resume = useRef<{ time: number; playing: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(captions.some((track) => track.default !== false));
   const reactId = useId();
   const mediaOwner = `video-player:${reactId}`;
 
@@ -117,8 +118,40 @@ function PlayableVideo({
           setFailed(true);
         }}
       >
-        {captions.map((track) => <track key={`${track.srcLang}:${track.src}`} kind="captions" {...track} />)}
+        {captions.map((track) => (
+          <track
+            key={`${track.srcLang}:${track.src}`}
+            kind="captions"
+            src={track.src}
+            srcLang={track.srcLang}
+            label={track.label}
+            default={captionsOn && track.default !== false}
+          />
+        ))}
       </video>
+      {ready && captions.length > 0 ? (
+        <button
+          type="button"
+          className="absolute right-2 top-2 z-10 rounded-full bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm"
+          onClick={() => {
+            setCaptionsOn((on) => {
+              const next = !on;
+              const video = ref.current;
+              if (video) {
+                for (const track of Array.from(video.textTracks)) {
+                  track.mode = next ? "showing" : "hidden";
+                }
+              }
+              return next;
+            });
+          }}
+          aria-pressed={captionsOn}
+          aria-label={captionsOn ? "Hide captions" : "Show captions"}
+          data-testid="video-captions-toggle"
+        >
+          CC
+        </button>
+      ) : null}
     </div>
   );
 }

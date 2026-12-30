@@ -33,9 +33,9 @@ export const EXTRAS: Record<string, AsanaExtras> = {
         holdSeconds: 45,
       },
       advanced: {
-        description: "Eyes closed, arms overhead, refining balance through subtle breath and micro-adjustments.",
+        description: "Eyes closed, arms resting at the sides, refining stillness through subtle breath and small weight shifts. Lifting the arms overhead is Upward Salute, a different pose.",
         props: ["none"],
-        cues: ["Close the eyes and feel the body sway and settle", "Reach the arms overhead, ribs knitting in", "Balance the weight evenly through both feet"],
+        cues: ["Close the eyes and feel the body sway and settle", "Keep the arms beside the body, ribs knitting in", "Balance the weight evenly through both feet"],
         holdSeconds: 60,
       },
     },

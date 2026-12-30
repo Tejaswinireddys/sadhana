@@ -88,7 +88,7 @@ export function GeminiPoseGuide({
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-[11px]">
-              {status?.configured ? status.model : "Catalog guide (no key)"}
+              {status?.configured ? "Personalized answers" : "From this pose's notes"}
             </Badge>
             <Button variant="ghost" size="sm" className="min-h-9 px-2 text-xs" asChild>
               <Link href={`/pose-coach?pose=${encodeURIComponent(slug)}`} data-testid="link-open-pose-coach">

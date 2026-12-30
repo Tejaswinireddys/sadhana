@@ -14,6 +14,7 @@ import { PoseExplanation, PoseTeachRail } from "@/components/PoseExplanation";
 import { PoseHowToComplete, PoseWhyUsageCard } from "@/components/PosePracticeGuide";
 import { buildPosePracticeGuide } from "@/lib/posePracticeGuide";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { PosePreviewPlayer } from "@/components/PosePreviewPlayer";
 import { StudioPoseDemo } from "@/components/StudioPoseDemo";
 import { AiTrainerLesson } from "@/components/AiTrainerLesson";
 import { GeminiPoseGuide } from "@/components/GeminiPoseGuide";
@@ -34,13 +35,11 @@ import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import { withPoseMediaVersion } from "@shared/poseMediaVersion";
-import {
-  LIVE_ACTION_PREVIEW_LABEL,
-  isFullSequencePose,
-} from "@/data/liveActionPoseMedia";
+import { isFullSequencePose } from "@/data/liveActionPoseMedia";
 import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
 import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
+import { readPoseLevel, writePoseLevel } from "@/lib/poseLevelPrefs";
 import { readBodyLimits, setPosePreference } from "@/lib/bodyFilters";
 import { QUICK_SESSIONS, quickSessionMeta } from "@/data/quickSessions";
 import { catalogSessionLabel, catalogSessionMinutes } from "@/lib/pathwayTiming";
@@ -73,10 +72,14 @@ function PersonalNotes({ slug }: { slug: string }) {
     queryKey: ["/api/notes", slug],
   });
   const [value, setValue] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const hydrated = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    hydrated.current = false;
+    setSaveState("idle");
+  }, [slug]);
 
   // Hydrate the textarea once when the note loads.
   useEffect(() => {
@@ -88,24 +91,23 @@ function PersonalNotes({ slug }: { slug: string }) {
 
   const onChange = (next: string) => {
     setValue(next);
-    setSaved(false);
+    setSaveState("saving");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       apiRequest("PUT", `/api/notes/${slug}`, { body: next })
         .then(() => {
           queryClient.invalidateQueries({ queryKey: ["/api/notes", slug] });
-          setSaved(true);
-          if (savedTimer.current) clearTimeout(savedTimer.current);
-          savedTimer.current = setTimeout(() => setSaved(false), 2000);
+          setSaveState("saved");
         })
-        .catch(() => {});
+        .catch(() => {
+          setSaveState("error");
+        });
     }, 800);
   };
 
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
-      if (savedTimer.current) clearTimeout(savedTimer.current);
     },
     [],
   );
@@ -118,14 +120,22 @@ function PersonalNotes({ slug }: { slug: string }) {
             <NotebookPen className="h-4 w-4 text-secondary" aria-hidden />{" "}
             <label htmlFor="pose-notes">My notes</label>
           </h3>
-          {saved && (
+          {saveState !== "idle" && (
             <span
               className="flex items-center gap-1 text-xs text-muted-foreground"
               role="status"
               aria-live="polite"
               data-testid="text-notes-saved"
             >
-              <CheckIcon className="h-3.5 w-3.5 text-secondary" aria-hidden /> Saved
+              {saveState === "saving" ? (
+                "Saving…"
+              ) : saveState === "error" ? (
+                "Couldn't save"
+              ) : (
+                <>
+                  <CheckIcon className="h-3.5 w-3.5 text-secondary" aria-hidden /> Saved
+                </>
+              )}
             </span>
           )}
         </div>
@@ -180,9 +190,10 @@ export default function AsanaDetail() {
   const { data: poseMedia } = usePoseMedia(slug || undefined);
   const { add, todays, loadSession } = usePractice();
   const { toast } = useToast();
-  const [level, setLevel] = useState<Level>(() =>
-    defaultPoseLevel(readString(KEYS.experienceLevel), asana?.difficulty),
-  );
+  const [level, setLevel] = useState<Level>(() => {
+    const stored = asana ? readPoseLevel(asana.slug) : null;
+    return stored ?? defaultPoseLevel(readString(KEYS.experienceLevel), asana?.difficulty);
+  });
   const [posePref, setPosePref] = useState<"like" | "hide" | "none">(() => {
     if (!asana) return "none";
     const saved = readBodyLimits();
@@ -193,6 +204,21 @@ export default function AsanaDetail() {
   /** True while a lesson is running, so the page can stand down competing CTAs. */
   const [training, setTraining] = useState(false);
   useDocumentTitle(asana ? `${asana.english} · Sadhana` : "Pose · Sadhana");
+
+  useEffect(() => {
+    if (!asana) return;
+    const stored = readPoseLevel(asana.slug);
+    setLevel(stored ?? defaultPoseLevel(readString(KEYS.experienceLevel), asana.difficulty));
+    const saved = readBodyLimits();
+    if (saved.hidden.includes(asana.slug)) setPosePref("hide");
+    else if (saved.liked.includes(asana.slug)) setPosePref("like");
+    else setPosePref("none");
+  }, [asana?.slug, asana?.difficulty]);
+
+  const chooseLevel = (next: Level) => {
+    setLevel(next);
+    if (asana) writePoseLevel(asana.slug, next);
+  };
 
   if (!asana) {
     return (
@@ -234,6 +260,13 @@ export default function AsanaDetail() {
   const propList = variation.props.filter((p) => p !== "none");
 
   const addToday = () => {
+    if (posePref === "hide") {
+      toast({
+        title: "This pose is hidden",
+        description: `Unhide ${asana.english} before adding it to today's practice.`,
+      });
+      return;
+    }
     add(asana);
     toast({
       title: "Added to today's practice",
@@ -312,6 +345,19 @@ export default function AsanaDetail() {
             const captionsSrc =
               poseMedia?.video?.captions ||
               (starterPreview ? withPoseMediaVersion(`/captions/poses/${asana.slug}.vtt`) : null);
+            if (starterPreview && videoUrl && !streamPreview) {
+              return (
+                <PosePreviewPlayer
+                  slug={asana.slug}
+                  title={`${asana.english} video preview`}
+                  videoUrl={videoUrl}
+                  poster={withPoseMediaVersion(`/poses/${asana.slug}.webp`)}
+                  captionsSrc={captionsSrc}
+                  audioSrc={manifestAudioUrl(asana.slug, poseMedia)}
+                  fallback={fallback}
+                />
+              );
+            }
             return (
               <div className="relative">
                 <VideoPlayer
@@ -325,21 +371,8 @@ export default function AsanaDetail() {
                       ? [{ src: captionsSrc, srcLang: "en", label: "English", default: true }]
                       : []
                   }
-                  videoClassName={
-                    starterPreview
-                      ? "mx-auto aspect-[9/16] max-h-[70vh] w-full max-w-sm rounded-xl bg-card object-contain"
-                      : undefined
-                  }
                   fallback={fallback}
                 />
-                {starterPreview ? (
-                  <span
-                    className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
-                    data-testid={`pose-page-ai-preview-${asana.slug}`}
-                  >
-                    {LIVE_ACTION_PREVIEW_LABEL}
-                  </span>
-                ) : null}
               </div>
             );
           }}
@@ -425,18 +458,17 @@ export default function AsanaDetail() {
             {inToday ? "In today's practice" : "Add to today's practice"}
           </Button>
         </div>
-        <details className="rounded-xl border border-border bg-card px-3 py-1">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
-            Listen again — calm guided audio
-          </summary>
-          <div className="pb-2">
-            <VoicePlayer
-              src={manifestAudioUrl(asana.slug, poseMedia)}
-              slug={asana.slug}
-              compact
-            />
-          </div>
-        </details>
+        <section
+          className="space-y-2 rounded-xl border border-border bg-card px-3 py-2"
+          data-testid="pose-listen-again"
+        >
+          <h2 className="text-sm font-medium">Listen again — calm guided audio</h2>
+          <VoicePlayer
+            src={manifestAudioUrl(asana.slug, poseMedia)}
+            slug={asana.slug}
+            compact
+          />
+        </section>
       </header>
 
       <section aria-label="Quick facts" data-testid="pose-quick-facts">
@@ -447,8 +479,11 @@ export default function AsanaDetail() {
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Level
                 </p>
-                <Tag className={cn("capitalize", difficultyBadgeClass(asana.difficulty))}>
-                  {asana.difficulty}
+                <Tag
+                  className={cn("capitalize", difficultyBadgeClass(difficulty))}
+                  data-testid="pose-level-pill"
+                >
+                  {difficulty}
                 </Tag>
               </div>
               <div
@@ -465,7 +500,7 @@ export default function AsanaDetail() {
                       role="radio"
                       aria-checked={selected}
                       aria-label={`${lv} path${selected ? ", selected" : ""}`}
-                      onClick={() => setLevel(lv)}
+                      onClick={() => chooseLevel(lv)}
                       className={cn(
                         "min-h-11 rounded-full px-3 text-xs font-medium capitalize transition-colors",
                         selected
@@ -485,10 +520,10 @@ export default function AsanaDetail() {
                 <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <Clock className="h-3.5 w-3.5" aria-hidden /> Hold
                 </p>
-                <p className="mt-0.5 text-sm leading-snug" data-testid="pose-fact-duration">
-                  {holdLabel}
+                <p className="mt-0.5 text-sm leading-snug tabular-nums" data-testid="pose-fact-duration">
+                  Hold time {holdLabel.replace(/^Hold\s+/i, "")}
                   <span className="block text-xs text-muted-foreground">
-                    {guidedPracticeLabel} with guidance (+{TRANSITION_SECONDS}s get ready)
+                    Guided practice {guidedPracticeLabel} with guidance, including {TRANSITION_SECONDS} sec to get ready
                   </span>
                 </p>
               </div>
@@ -535,8 +570,8 @@ export default function AsanaDetail() {
           <div className="flex flex-wrap items-center gap-1.5">
             {propList.length > 0 ? (
               propList.map((p) => (
-                <Tag key={p} tone="outline" className="capitalize">
-                  {p}
+                <Tag key={p} tone="outline" className="capitalize" data-testid={`pose-prop-${p}`}>
+                  Optional prop: {p}
                 </Tag>
               ))
             ) : (
@@ -573,6 +608,7 @@ export default function AsanaDetail() {
               </CardContent>
             </Card>
           )}
+          {teaching.watchOuts.length > 0 ? (
           <div className="space-y-1.5" data-testid="pose-watch-outs">
             <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
               <AlertTriangle className="h-4 w-4" aria-hidden /> Watch outs
@@ -583,6 +619,7 @@ export default function AsanaDetail() {
               ))}
             </ul>
           </div>
+          ) : null}
           <Card className="bg-accent/40 shadow-none">
             <CardContent className="flex items-start gap-2 p-3">
               <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" aria-hidden />
@@ -741,7 +778,8 @@ export default function AsanaDetail() {
                   shadow={false}
                   rounded="rounded-xl"
                   fit="contain"
-                  aspect="aspect-[4/3]"
+                  aspect="aspect-square"
+                  className="bg-muted/40"
                   sizes="64px"
                 />
                 <span className="mt-1 line-clamp-2 text-xs leading-snug">{rel.english}</span>

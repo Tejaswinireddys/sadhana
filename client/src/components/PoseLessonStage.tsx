@@ -30,6 +30,7 @@ import { resolveTrainerStageState } from "@/data/poseKeyframes";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
 import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
 import { shouldSeekVideo, videoTimeForNarration } from "@/lib/videoNarrationSync";
+import { cueAt, fetchVttCues, type VttCue } from "@/lib/vttCaptions";
 import type { LessonPhase, VariationLevel } from "@/lib/poseLesson";
 import type { FocusZone } from "@/lib/poseMoments";
 import { cn } from "@/lib/utils";
@@ -95,6 +96,8 @@ export function PoseLessonStage({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<LessonStageMediaState>("idle");
   const [videoFailed, setVideoFailed] = useState(false);
+  const [captionCues, setCaptionCues] = useState<VttCue[]>([]);
+  const [captionsOn, setCaptionsOn] = useState(true);
   const liveActionPreview = isFullSequencePose(demo.slug);
   const { data: manifest } = usePoseMedia(liveActionPreview ? demo.slug : undefined);
   const liveMedia = useMemo(
@@ -140,6 +143,21 @@ export function PoseLessonStage({
   }, [demo.slug]);
 
   useEffect(() => {
+    const src = liveMedia?.captions;
+    if (!src) {
+      setCaptionCues([]);
+      return;
+    }
+    let cancelled = false;
+    void fetchVttCues(src).then((cues) => {
+      if (!cancelled) setCaptionCues(cues);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [liveMedia?.captions]);
+
+  useEffect(() => {
     const next: LessonStageMediaState = hasMovement ? "loading" : "idle";
     setState(next);
     onMediaStateChange?.(next);
@@ -179,6 +197,8 @@ export function PoseLessonStage({
   const busy = hasMovement && (state === "loading" || state === "buffering");
   const showStaticNotice = !hasMovement && !hasAiTrainerLesson(demo.slug);
   const showPreviewNotice = hasLiveActionVideo;
+  const spokenCaption = captionsOn && hasLiveActionVideo ? cueAt(captionCues, clipTimeSec) : null;
+  const portraitPreview = hasLiveActionVideo;
 
   return (
     <div
@@ -189,11 +209,22 @@ export function PoseLessonStage({
       data-testid={testId}
       data-demo-kind={demo.kind}
       data-media-state={state}
+      data-portrait={portraitPreview ? "true" : "false"}
     >
       {/*
         Honest media label — placed in its own header row above the image so it
         never overlaps the pose figure or lets a sliver of image peek above it.
+        The phase name sits here too, so it cannot cover spoken captions.
       */}
+      {caption ? (
+        <p
+          className="mx-2 mt-2 flex shrink-0 items-center justify-center rounded-full bg-foreground/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-background"
+          data-testid="pose-lesson-caption"
+          aria-live="polite"
+        >
+          {caption}
+        </p>
+      ) : null}
       {showPreviewNotice ? (
         <p
           className="mx-2 mt-2 flex shrink-0 items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm"
@@ -214,7 +245,10 @@ export function PoseLessonStage({
       {hasMovement ? (
         <video
           ref={videoRef}
-          className="min-h-0 w-full flex-1 object-contain"
+          className={cn(
+            "min-h-0 w-full flex-1 object-contain",
+            portraitPreview && "mx-auto aspect-[9/16] h-full max-h-full w-auto max-w-full",
+          )}
           playsInline
           muted
           preload="auto"
@@ -237,15 +271,6 @@ export function PoseLessonStage({
           ) : null}
           {hasLiveActionVideo && liveMedia?.mp4 ? (
             <source src={liveMedia.mp4} type="video/mp4" />
-          ) : null}
-          {hasLiveActionVideo && liveMedia?.captions ? (
-            <track
-              kind="captions"
-              src={liveMedia.captions}
-              srcLang="en"
-              label="English"
-              default
-            />
           ) : null}
         </video>
       ) : demo.poster ? (
@@ -340,21 +365,34 @@ export function PoseLessonStage({
         </div>
       ) : null}
 
-      {caption ? (
+      {spokenCaption ? (
         <div
-          className="absolute inset-x-0 bottom-0 bg-foreground/90 px-3 py-2 text-xs text-background"
-          data-testid="pose-lesson-caption"
+          className="absolute inset-x-2 bottom-2 z-10 rounded-md bg-foreground/90 px-3 py-2 text-center text-xs leading-snug text-background"
+          data-testid="pose-lesson-spoken-caption"
           aria-live="polite"
         >
-          {caption}
+          {spokenCaption}
         </div>
+      ) : null}
+
+      {hasLiveActionVideo && liveMedia?.captions ? (
+        <button
+          type="button"
+          className="absolute right-2 top-2 z-10 rounded-full bg-background/90 px-2 py-1 text-[10px] font-medium text-foreground shadow-sm"
+          onClick={() => setCaptionsOn((on) => !on)}
+          aria-pressed={captionsOn}
+          aria-label={captionsOn ? "Hide captions" : "Show captions"}
+          data-testid="pose-lesson-captions-toggle"
+        >
+          CC
+        </button>
       ) : null}
 
       {!hasMovement && trainerState ? (
         <div
           className={cn(
             "pointer-events-none absolute left-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm",
-            caption ? "bottom-10" : "bottom-2",
+            spokenCaption ? "bottom-12" : "bottom-2",
           )}
           data-testid="pose-trainer-coach-badge"
         >

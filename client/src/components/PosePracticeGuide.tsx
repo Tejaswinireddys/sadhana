@@ -51,8 +51,8 @@ export function PoseWhyUsageCard({
                   className="inline-flex min-h-11 items-center"
                 >
                   <Tag
-                    tone="leaf"
-                    className="cursor-pointer px-3 py-2 text-sm font-normal"
+                    tone="outline"
+                    className="cursor-pointer px-3 py-2 text-sm font-normal underline-offset-2 hover:underline"
                     data-testid={`best-for-${i}`}
                   >
                     {item}

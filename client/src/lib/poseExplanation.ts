@@ -305,19 +305,21 @@ export function buildPoseExplanation(
       : []),
   ]).slice(0, 4);
 
+  const listedCautions = asana.avoidIf.map((r) => r.condition);
   const watchOuts = uniqLoose([
-    ...asana.avoidIf
-      .filter((r) => r.severity === "modify" || r.severity === "caution")
-      .map((r) => r.condition),
-    ...asana.contraindications.slice(0, 2),
-    asana.modifications ? `Option: ${asana.modifications}` : "",
+    ...asana.contraindications.filter(
+      (line) =>
+        !listedCautions.some(
+          (caution) =>
+            caution.toLowerCase().includes(line.toLowerCase()) ||
+            line.toLowerCase().includes(caution.toLowerCase().split("—")[0]!.trim()),
+        ),
+    ),
   ]).slice(0, 5);
 
   const feelIt = uniq(
-    asana.stretchZones
-      .filter((z) => z.primary)
-      .map((z) => `${z.region} — ${z.sensation}`),
-  ).slice(0, 4);
+    asana.stretchZones.map((z) => `${z.region} — ${z.sensation}`),
+  ).slice(0, 6);
 
   return {
     formCues:

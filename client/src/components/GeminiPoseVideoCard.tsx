@@ -80,7 +80,7 @@ export function GeminiPoseVideoCard({
                         src: videoStatus.captionsUrl,
                         srcLang: "en",
                         label: "English step captions",
-                        default: false,
+                        default: true,
                       },
                     ]
                   : []
@@ -121,7 +121,7 @@ export function GeminiPoseVideoCard({
               transition steps still show that same still. This is not a
               video of a person demonstrating the pose. Turn captions on in the
               player if you want them; the slide already shows each step.
-              Educational preview — follow any caution notes below.
+              Educational preview — read the caution notes above before you try the pose.
             </p>
           </div>
         ) : (

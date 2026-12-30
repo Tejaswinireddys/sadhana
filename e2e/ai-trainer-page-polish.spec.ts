@@ -25,7 +25,7 @@ test.describe("AI trainer page polish (clips on release hold)", () => {
           page.getByTestId("pose-media-slot").getByTestId("video-player-element"),
         ).toBeVisible();
         await expect(page.getByTestId("lesson-media-disclosure")).toContainText(
-          "60-second preview",
+          "AI-generated preview",
         );
       } else {
         await expect(page.getByTestId("pose-lesson-media-label")).toContainText(

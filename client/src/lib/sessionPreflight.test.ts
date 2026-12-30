@@ -120,8 +120,11 @@ describe("preflight facts come from the queue", () => {
   });
 
   it("admits when nothing in the queue has a reviewed movement demo", () => {
-    const p = buildSessionPreflight({ poses: queue(["balasana"]) });
+    const p = buildSessionPreflight({ poses: queue(["marjaryasana-bitilasana"]) });
     assert.equal(p.usesStaticReference, true);
+    const live = buildSessionPreflight({ poses: queue(["tadasana"]) });
+    assert.equal(live.usesStaticReference, false);
+    assert.equal(live.usesLiveActionPreview, true);
   });
 
   it("carries the fit explanation when a requested length cannot be met", () => {
