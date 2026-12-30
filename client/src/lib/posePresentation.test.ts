@@ -25,7 +25,9 @@ describe("pose presentation videos", () => {
     assert.match(demo, /videoTimeForNarration/);
     assert.match(demo, /syncToVoice/);
     const guided = readFileSync(resolve("client/src/pages/GuidedSession.tsx"), "utf8");
-    assert.match(guided, /narrationTime=\{live \? narrationTime : 0\}/);
+    // Through guidedPictureTime, so a hold rests on the pose and not on the
+    // clip's last second, where the person has already stood up.
+    assert.match(guided, /narrationTime=\{\s*live\s*\?\s*guidedPictureTime\(\{/);
     assert.match(guided, /syncVideoToVoice/);
     assert.match(guided, /guided-stage-crossfade/);
     assert.match(

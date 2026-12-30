@@ -51,18 +51,18 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     variations: {
       beginner: {
         description: "Keep the toes of the lifted foot on the floor (kickstand) with the heel on the ankle, one hand on a wall.",
-        props: ["wall", "none"],
+        props: ["wall"],
         cues: ["Toes stay grounded for stability", "Hand rests lightly on a wall", "Fix the gaze on one still point"],
         holdSeconds: 20,
       },
       intermediate: {
         description: "Foot to the inner calf (avoiding the knee), hands at heart center.",
         props: ["none"],
-        cues: ["Press foot and leg into each other", "Square the hips forward", "Lengthen the spine, hands at heart"],
+        cues: ["Standing hip stays in, not jutting out", "Square the hips forward", "Lengthen the spine, hands at heart"],
         holdSeconds: 30,
       },
       advanced: {
-        description: "Foot high on the inner thigh, arms branching overhead, eyes closed.",
+        description: "Foot high on the inner thigh, arms branching overhead. Close the eyes only once the balance is steady.",
         props: ["none"],
         cues: ["Sole presses high on the inner thigh", "Reach the arms up like branches", "Soften the gaze or close the eyes"],
         holdSeconds: 45,
@@ -79,9 +79,9 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     ],
     variations: {
       beginner: {
-        description: "Shorten the stance and bend the front knee only partway; rest the back hand on the hip.",
+        description: "Shorten the stance and bend the front knee only partway. Rest the back hand on the hip if the shoulders tire.",
         props: ["none"],
-        cues: ["Shorter stance eases intensity", "Front knee tracks toward the small toe", "Back hand on hip if shoulders tire"],
+        cues: ["Shorter stance eases intensity", "Front knee points the same way as the toes", "Back hand on hip if shoulders tire"],
         holdSeconds: 25,
       },
       intermediate: {
@@ -93,7 +93,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       advanced: {
         description: "Front thigh parallel to the floor, deep and steady, holding with even ujjayi breath.",
         props: ["none"],
-        cues: ["Front thigh fully parallel to the floor", "Draw the lower belly in and up", "Hold with slow, even breath"],
+        cues: ["Front thigh fully parallel to the floor", "Torso upright, not drifting over the front leg", "Hold with slow, even breath"],
         holdSeconds: 55,
       },
     },
@@ -427,9 +427,9 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     ],
     variations: {
       beginner: {
-        description: "Bend the knees generously and rest the hands on blocks or shins; a wedge under the heels eases the calves.",
+        description: "Bend the knees generously and rest the hands on blocks or shins; a folded blanket under the heels eases the calves.",
         props: ["block", "none"],
-        cues: ["Soften the knees as much as needed", "Hands rest on blocks or shins", "Let the head and neck hang heavy"],
+        cues: ["Soften the knees as much as needed", "Belly close to the thighs", "Let the head and neck hang heavy"],
         holdSeconds: 30,
       },
       intermediate: {
@@ -441,7 +441,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       advanced: {
         description: "Straight legs, chest drawing toward the thighs, hands flat beside or behind the feet.",
         props: ["none"],
-        cues: ["Straighten the legs without locking", "Draw the chest toward the thighs", "Press the palms flat to the floor"],
+        cues: ["Straighten the legs without locking", "Hips stay high, weight a little forward", "Press the palms flat to the floor"],
         holdSeconds: 60,
       },
     },
@@ -457,20 +457,20 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     variations: {
       beginner: {
         description: "Sit on a cushion with bent knees and loop a strap around the feet.",
-        props: ["strap", "bolster"],
+        props: ["strap", "pillow"],
         cues: ["Elevate the hips on a cushion", "Bend the knees as needed", "Loop a strap around the feet, spine tall"],
         holdSeconds: 45,
       },
       intermediate: {
         description: "Hinge from the hips with a long spine, holding the shins or feet.",
         props: ["strap", "none"],
-        cues: ["Lead with the chest, not the head", "Hold the shins, feet, or a strap", "Keep the spine long, not rounded"],
+        cues: ["Sitting bones stay heavy", "Shoulders away from the ears", "Keep the spine long, not rounded"],
         holdSeconds: 75,
       },
       advanced: {
         description: "Straight legs, chest folding toward the thighs, hands clasping beyond the feet.",
         props: ["none"],
-        cues: ["Straighten the legs, flex the feet", "Fold the chest toward the thighs", "Clasp the hands beyond the feet"],
+        cues: ["Straighten the legs, flex the feet", "Fold the chest toward the thighs", "Breath stays slow, never forced"],
         holdSeconds: 120,
       },
     },
@@ -723,13 +723,13 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       beginner: {
         description: "Knees together or wide with a bolster under the torso and a blanket under the ankles.",
         props: ["bolster", "blanket"],
-        cues: ["Rest the torso on a bolster", "Pad under the ankles if they're tight", "Forehead supported, fully relax"],
+        cues: ["Chest and belly fully held", "Shoulders soft, arms easy", "Forehead supported, fully relax"],
         holdSeconds: 60,
       },
       intermediate: {
         description: "Knees wide, hips toward the heels, arms extended forward, forehead down.",
         props: ["block", "none"],
-        cues: ["Take the knees wide, big toes touching", "Sink the hips toward the heels", "Extend the arms, forehead to the floor"],
+        cues: ["Take the knees wide, big toes touching", "Back wide, neck long", "Extend the arms, forehead to the floor"],
         holdSeconds: 90,
       },
       advanced: {
@@ -752,7 +752,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       beginner: {
         description: "Bolster under the knees and a blanket over the body for warmth and full support.",
         props: ["bolster", "blanket"],
-        cues: ["Bolster under the knees eases the back", "Cover the body to stay warm", "Let the feet fall open"],
+        cues: ["Bolster under the knees eases the back", "Cover the body to stay warm", "Legs heavy, nothing to hold up"],
         holdSeconds: 180,
       },
       intermediate: {
@@ -1042,19 +1042,19 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       beginner: {
         description: "Sitting on a blanket with a strap around the extended foot, spine tall.",
         props: ["strap", "blanket"],
-        cues: ["Sit on a folded blanket to tilt the pelvis forward", "Loop a strap around the extended foot", "Keep the chest lifted rather than rounding"],
+        cues: ["Pelvis tips forward, not back", "Loop a strap around the extended foot", "Keep the chest lifted rather than rounding"],
         holdSeconds: 30,
       },
       intermediate: {
         description: "Bent knee open, torso folding over the straight leg with hands reaching the foot.",
         props: ["none"],
-        cues: ["Place the sole against the inner thigh", "Turn the belly toward the straight leg", "Fold from the hips with a long spine"],
+        cues: ["Both sitting bones stay down", "Chest faces the long leg", "Fold from the hips with a long spine"],
         holdSeconds: 45,
       },
       advanced: {
         description: "A full fold with the torso resting along the leg and hands clasping past the foot.",
         props: ["none"],
-        cues: ["Lengthen the front body over the leg", "Clasp the hands beyond the foot", "Soften the shoulders away from the ears"],
+        cues: ["Both sides of the waist stay long", "Bent knee heavy, not lifting", "Neck long, face soft"],
         holdSeconds: 60,
       },
     },
@@ -1229,7 +1229,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       advanced: {
         description: "A full fold with the crown resting down and hands drawing the torso deeper.",
         props: ["none"],
-        cues: ["Bring the crown toward the mat", "Draw the shoulders away from the ears", "Lift the sitting bones as the head descends"],
+        cues: ["Bring the crown toward the mat", "Legs do the work, head stays light", "Elbows point straight back"],
         holdSeconds: 60,
       },
     },
@@ -2919,7 +2919,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       beginner: {
         description: "High stack of pillows; turn the head to one side.",
         props: ["pillow", "bolster"],
-        cues: ["Forehead heavy", "Hips heavy", "Back-body breath"],
+        cues: ["One cheek rests, neck easy", "Hips heavy", "Breathe into the back ribs"],
         holdSeconds: 90,
       },
       intermediate: {
@@ -2931,7 +2931,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       advanced: {
         description: "Longer propped stay as a meditation fold.",
         props: ["bolster"],
-        cues: ["Completely passive", "Stay 5 minutes", "Rise slowly"],
+        cues: ["Completely passive", "Nothing to hold up", "Quiet, unhurried breath"],
         holdSeconds: 180,
       },
     },

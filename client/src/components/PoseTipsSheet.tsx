@@ -6,7 +6,7 @@
  * the full-screen GuidedSession chrome.
  */
 import { useMemo, useState } from "react";
-import type { Asana } from "@/data/content";
+import type { Asana, Difficulty } from "@/data/content";
 import { mirrorCue } from "@/lib/poseLesson";
 import { buildPoseExplanation } from "@/lib/poseExplanation";
 import { Button } from "@/components/ui/button";
@@ -36,14 +36,33 @@ type PoseTipsSheetProps = {
   open: boolean;
   practicePaused?: boolean;
   side?: 1 | 2;
+  /** The level being practiced. Defaults to the pose's own difficulty. */
+  difficulty?: Difficulty;
   onOpenChange: (open: boolean) => void;
 };
 
-export function PoseTipsSheet({ asana, open, onOpenChange, practicePaused = false, side = 1 }: PoseTipsSheetProps) {
+const SEVERITY_WORD = { avoid: "Avoid", modify: "Modify", caution: "Caution" } as const;
+
+/**
+ * The same cautions the pose page lists. This tab only showed what was left
+ * after removing them, so mid-practice "Avoid: glaucoma" read as "move within a
+ * comfortable range".
+ */
+function watchOutLines(asana: Asana, rest: string[]): string[] {
+  const order = ["avoid", "modify", "caution"] as const;
+  const listed = order.flatMap((severity) =>
+    asana.avoidIf
+      .filter((row) => row.severity === severity)
+      .map((row) => `${SEVERITY_WORD[severity]}: ${row.condition}`),
+  );
+  return [...listed, ...rest];
+}
+
+export function PoseTipsSheet({ asana, open, onOpenChange, practicePaused = false, side = 1, difficulty }: PoseTipsSheetProps) {
   const [tab, setTab] = useState<TipTab>("form");
   const expl = useMemo(
-    () => (asana ? buildPoseExplanation(asana) : null),
-    [asana],
+    () => (asana ? buildPoseExplanation(asana, difficulty) : null),
+    [asana, difficulty],
   );
 
   if (!open || !asana || !expl) return null;
@@ -56,7 +75,7 @@ export function PoseTipsSheet({ asana, open, onOpenChange, practicePaused = fals
         : tab === "align"
           ? expl.alignmentTips
           : tab === "watch"
-            ? expl.watchOuts
+            ? watchOutLines(asana, expl.watchOuts)
             : expl.feelIt;
 
   return (
@@ -95,7 +114,7 @@ export function PoseTipsSheet({ asana, open, onOpenChange, practicePaused = fals
         {practicePaused && (
           <div className="mb-4 space-y-3 rounded-xl bg-muted p-3" data-testid="guided-adjustment">
             <p className="text-sm font-medium">Practice paused — take the time you need.</p>
-            <p className="text-sm">{side === 2 ? mirrorCue(asana.modifications) : asana.modifications}</p>
+            <p className="text-sm">{side === 2 ? mirrorCue(expl.modification) : expl.modification}</p>
             <Button className="min-h-11" onClick={() => onOpenChange(false)}>Back to practice</Button>
           </div>
         )}

@@ -1063,13 +1063,6 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
   const lastIdx = frames.length - 1;
   const progress = Math.max(0, Math.min(1, input.stepProgress ?? 1));
   const firstSide = input.firstSide ?? "right";
-  const levelLabel =
-    input.level === "beginner"
-      ? " · Beginner mod"
-      : input.level === "advanced"
-        ? " · Advanced"
-        : "";
-
   let side: 1 | 2 = 1;
   if (input.side === 2) {
     side = 2;
@@ -1100,7 +1093,7 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       side: 1,
       overridePose: null,
       breathMode: "steady",
-      coachBadge: `Pose guide · ${input.level ? `${input.level[0]!.toUpperCase()}${input.level.slice(1)} setup` : "Ready"}`,
+      coachBadge: "Ready",
     };
   }
 
@@ -1114,7 +1107,7 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       side,
       overridePose: null,
       breathMode,
-      coachBadge: `Step ${idx + 1} of ${frames.length}${levelLabel}`,
+      coachBadge: `Step ${idx + 1} of ${frames.length}`,
     };
   }
 
@@ -1126,7 +1119,7 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       side,
       overridePose: null,
       breathMode,
-      coachBadge: `Foundation setup${levelLabel}`,
+      coachBadge: "Foundation setup",
     };
   }
 
@@ -1147,10 +1140,10 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       breathMode,
       coachBadge:
         breathMode === "inhale"
-          ? `Inhale · Expand into shape${levelLabel}`
+          ? "Inhale"
           : breathMode === "exhale"
-            ? `Exhale · Articulate spine${levelLabel}`
-            : `Step ${idx + 1} · Joint alignment${levelLabel}`,
+            ? "Exhale"
+            : `Step ${idx + 1}`,
     };
   }
 
@@ -1169,7 +1162,14 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       side,
       overridePose: lerpPose(fromPose, toPose, smoothT),
       breathMode: isExhale ? "exhale" : "inhale",
-      coachBadge: isExhale ? "Exhale · Round spine (Cat)" : "Inhale · Lift chest (Cow)",
+      coachBadge:
+        input.slug === "marjaryasana-bitilasana"
+          ? isExhale
+            ? "Exhale · Cat"
+            : "Inhale · Cow"
+          : isExhale
+            ? "Exhale"
+            : "Inhale",
     };
   }
 
@@ -1187,7 +1187,7 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
         side,
         overridePose: lerpPose(frames[1]!, frames[2]!, wave),
         breathMode: wave < 0.5 ? "inhale" : "exhale",
-        coachBadge: wave < 0.5 ? "Inhale · Cow arch" : "Exhale · Cat round",
+        coachBadge: wave < 0.5 ? "Inhale · Cow" : "Exhale · Cat",
       };
     }
     return {
@@ -1197,7 +1197,7 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       side,
       overridePose: null,
       breathMode: "steady",
-      coachBadge: `Steady hold${side === 2 ? " · Left side" : ""}`,
+      coachBadge: "Hold steady",
     };
   }
 
@@ -1211,7 +1211,7 @@ export function resolveTrainerStageState(input: TrainerStageInput): TrainerStage
       side: 1,
       overridePose: lerpPose(holdPose, neutralPose, Math.min(1, progress / 0.7)),
       breathMode: "steady",
-      coachBadge: "Release & switch sides",
+      coachBadge: "Release and switch sides",
     };
   }
 

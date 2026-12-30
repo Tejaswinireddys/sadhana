@@ -390,7 +390,8 @@ export function PoseDemoStage({
           className={cn(
             "relative h-full w-full",
             isFullSequencePose(slug) && "aspect-[9/16] h-full w-auto max-w-full",
-            isFullSequencePose(slug) && variant === "practice" && "sm:h-[min(40vh,340px)]",
+            // The words are mirrored on the second side, so the body is too.
+            isFullSequencePose(slug) && side === 2 && "[&_img]:-scale-x-100 [&_video]:-scale-x-100",
           )}
         >
         {useVideo && showSources && (
@@ -451,7 +452,7 @@ export function PoseDemoStage({
           ))}
         {showVideoLayer && isLiveActionPoseMedia(slug) ? (
           <span
-            className="absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+            className="absolute left-1 top-1 z-10 whitespace-nowrap rounded-full bg-background/85 px-1.5 py-0.5 text-[9px] font-medium leading-tight text-foreground sm:left-2 sm:top-2 sm:text-[10px]"
             data-testid={`pose-demo-ai-preview-${slug}`}
           >
             {LIVE_ACTION_PREVIEW_LABEL}

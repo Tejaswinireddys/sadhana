@@ -50,6 +50,12 @@ export type SessionMeta = {
   /** Body regions asking for care — used to revalidate replacements mid-session. */
   careRegions?: string[] | null;
   /**
+   * The level chosen on a pose page, when this practice is that one pose. The
+   * player needs it so the props, cues and tips match the page the
+   * practitioner just came from. Composed sessions leave it unset.
+   */
+  poseLevel?: "beginner" | "intermediate" | "advanced" | null;
+  /**
    * A teaching mode chosen for THIS practice, overriding the voice preference.
    *
    * Set only when the practitioner explicitly picked it — for example, taking
@@ -94,6 +100,7 @@ const DEFAULT_META: SessionMeta = {
   introPoseSlug: null,
   careRegions: null,
   instructionMode: null,
+  poseLevel: null,
 };
 
 function queueFromSaved(
@@ -213,8 +220,12 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
     });
   }, [todays, meta, queuePending]);
 
-  const add = (a: Asana) =>
-    setTodays((prev) => (prev.find((x) => x.slug === a.slug) ? prev : [...prev, a]));
+  const add = (a: Asana) => {
+    // A pose held "each side" has to carry that into the queue, or the player
+    // teaches one leg and moves on.
+    const queued: QueuedAsana = /each side/i.test(a.hold ?? "") ? { ...a, sides: "each" } : a;
+    setTodays((prev) => (prev.find((x) => x.slug === a.slug) ? prev : [...prev, queued]));
+  };
   const remove = (slug: string) => setTodays((prev) => prev.filter((x) => x.slug !== slug));
   const clear = () => {
     setQueuePending(false);

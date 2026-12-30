@@ -189,7 +189,7 @@ function buildSideSegments(opts: {
 
   const asana = asanaBySlug(pose.slug);
   const exitCue = asana
-    ? exactExitCueFor(asana, sideTag, side === "left")
+    ? exactExitCueFor(asana, side === "left")
     : `Release ${title} step by step back to neutral${sideLabel(side)}.`;
 
   pushSeg(out, cursor, {
