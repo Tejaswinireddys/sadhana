@@ -13,7 +13,6 @@
 export type StillFrame = { top: number; bottom: number };
 
 export const POSE_STILL_FRAMES: Record<string, StillFrame> = {
-  paschimottanasana: { top: 0.41, bottom: 0.71 },
   "prasarita-padottanasana": { top: 0.34, bottom: 0.84 },
 };
 

@@ -67,7 +67,7 @@ function ffprobeSize(file: string): { width: number; height: number } | null {
 }
 
 describe("live-action pose media", () => {
-  it("lists the eight starter and featured slugs", () => {
+  it("lists the nine starter, featured and seated-forward-bend slugs", () => {
     assert.deepEqual([...LIVE_ACTION_POSE_SLUGS], [
       "tadasana",
       "uttanasana",
@@ -77,6 +77,7 @@ describe("live-action pose media", () => {
       "virabhadrasana-ii",
       "balasana",
       "salamba-balasana",
+      "paschimottanasana",
     ]);
     assert.equal(LIVE_ACTION_PREVIEW_LABEL, "AI-generated preview");
     assert.equal(isLiveActionPoseMedia("tadasana"), true);

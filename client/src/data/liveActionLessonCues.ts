@@ -83,6 +83,16 @@ export const LIVE_ACTION_CUES: Record<string, LiveActionCue[]> = {
     { start: 45.2, end: 51.152, text: "To exit safely, press into your palms and walk your hands back toward your knees." },
     { start: 51.452, end: 57.212, text: "Roll your spine upright slowly, lifting your head last for one quiet breath." },
   ],
+  "paschimottanasana": [
+    { start: 0.3, end: 9.3, text: "Seated Forward Bend, or Paschimottanasana, gently stretches the backs of the legs and calms the mind after long hours of sitting." },
+    { start: 10.0, end: 17.128, text: "Sit tall on a folded cushion, legs extended forward, and loop a strap around the soles of your feet." },
+    { start: 17.7, end: 22.956, text: "Inhale and lengthen your spine, drawing your shoulders away from your ears." },
+    { start: 23.6, end: 29.504, text: "Exhale and hinge forward from your hips, keeping your spine long and your back flat." },
+    { start: 30.2, end: 36.08, text: "Hold with a long spine, breathing slowly as your back ribs expand and soften." },
+    { start: 37.6, end: 43.696, text: "If your hamstrings feel tight, bend your knees a little more, or sit higher on the cushion." },
+    { start: 45.2, end: 51.344, text: "To come out, inhale and slowly rise back up from your hips, leading with your chest." },
+    { start: 52.2, end: 57.432, text: "Sit tall once more, release the strap, and take one quiet breath." },
+  ],
   "salamba-balasana": [
     { start: 0.3, end: 9.852, text: "Supported Child's Pose, or Salamba Balasana, deeply soothes fatigue and hip tension—perfect when you feel tired or ready for sleep." },
     { start: 10.152, end: 17.016, text: "Place a bolster lengthwise ahead, kneel on your heels with wide knees, and rest hands on top." },
@@ -272,7 +282,29 @@ export const LIVE_ACTION_STEP_CUES: Record<string, { steps: number[][]; exit: nu
       7,
       8
     ]
-  }
+  },
+  "paschimottanasana": {
+    "steps": [
+      [
+        1,
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "exit": [
+      7,
+      8
+    ]
+  },
 };
 
 export const LIVE_ACTION_LESSON_END_SEC = 60;

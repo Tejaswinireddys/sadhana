@@ -19,7 +19,7 @@ export const POSE_IMAGE_ALT: Record<string, string> = {
   anjaneyasana: "Kneeling in a lunge, back knee down, front knee bent, arms reaching overhead, chest lifted",
   "utthan-pristhasana": "In a low lunge with both hands inside the front foot, back leg long, hips sinking toward the floor",
   uttanasana: "Standing with the torso folded over straight legs, head hanging, hands reaching toward the floor",
-  paschimottanasana: "Sitting with both legs extended, torso folded forward over the thighs, hands holding the feet",
+  paschimottanasana: "Sitting on a low cushion with both legs extended, torso hinged forward from the hips with a long back, a strap looped around the soles of the feet",
   parsvottanasana: "Standing with one leg forward, torso folded over the front thigh, hands reaching toward the floor",
   bhujangasana: "Lying on the belly, chest lifted, palms under the shoulders, legs long, gaze forward",
   "setu-bandhasana": "Lying on the back, knees bent, hips lifted, feet planted, hands beside the body or clasping",
