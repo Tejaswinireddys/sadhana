@@ -108,7 +108,7 @@ export const NARRATION_SECONDS: Record<string, number> = {
   "parsva-uttanasana": 63.528,
   "parsvottanasana": 57.792,
   "pasasana": 67.345,
-  "paschimottanasana": 53.568,
+  "paschimottanasana": 58.032,
   "pawanmuktasana": 65.64,
   "pelvic-clock": 54.504,
   "pincha-mayurasana": 68.233,

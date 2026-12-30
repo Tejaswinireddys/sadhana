@@ -78,6 +78,7 @@ export const MEDIA_PROVENANCE_LEDGER: MediaFamily[] = [
       "client/public/videos/poses/virabhadrasana-ii.mp4|webm",
       "client/public/videos/poses/balasana.mp4|webm",
       "client/public/videos/poses/salamba-balasana.mp4|webm",
+      "client/public/videos/poses/paschimottanasana.mp4|webm",
     ],
     whatItIs:
       "720×1280 silent photorealistic clips of one instructor in a minimalist studio. All eight starter and featured poses are ~60 s full sequences. Same person and outfit across the eight files.",

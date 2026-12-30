@@ -116,4 +116,20 @@ export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
       "Breathe slowly into the back ribs and let the support take the weight.",
     ],
   },
+  paschimottanasana: {
+    why: "Seated Forward Bend is a quiet fold for the end of a practice or after a long day at a desk. Use it to feel a gentle stretch along the backs of the legs and a long, easy spine.",
+    setup: [
+      "Sit on a folded cushion or blanket so the hips are a little higher than the knees, legs extended forward and together.",
+      "Loop a strap around the soles of the feet and hold one end in each hand. Soften the knees if the backs of the legs feel tight.",
+    ],
+    align: [
+      "Inhale and sit tall, drawing the shoulders away from the ears.",
+      "Exhale and hinge forward from the hips, keeping the spine long and the back flat rather than rounding.",
+      "Hold the strap with relaxed arms and breathe slowly, letting the back ribs expand on each inhale.",
+    ],
+    exit: [
+      "Inhale and slowly rise back up from the hips, leading with the chest.",
+      "Sit tall, release the strap, and take one quiet breath.",
+    ],
+  },
 };

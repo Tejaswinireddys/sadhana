@@ -17,7 +17,7 @@ const DONE = [
   { slug: "virabhadrasana-ii", video: true, sided: true },
   { slug: "balasana", video: true, sided: false },
   { slug: "salamba-balasana", video: true, sided: false },
-  { slug: "paschimottanasana", video: false, sided: false },
+  { slug: "paschimottanasana", video: true, sided: false },
   { slug: "janu-sirsasana", video: false, sided: true },
   { slug: "prasarita-padottanasana", video: false, sided: false },
 ] as const;
