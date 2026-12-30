@@ -20,6 +20,7 @@ test.describe("AI trainer page polish (clips on release hold)", () => {
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
       if (slug === "tadasana" || slug === "virabhadrasana-ii") {
+        await expect(page.getByTestId(`pose-preview-player-${slug}`)).toBeVisible();
         await expect(page.getByTestId(`pose-page-ai-preview-${slug}`)).toBeVisible();
         await expect(
           page.getByTestId("pose-media-slot").getByTestId("video-player-element"),
