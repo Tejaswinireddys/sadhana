@@ -1833,12 +1833,15 @@ export default function GuidedSession() {
           {/* Was a 🙏 emoji — a third visual language in a flow that already
               had watercolour illustrations and the player's wireframes. Close
               on the same illustration the rest of the app uses. */}
-          <div className="h-28 w-28 overflow-hidden rounded-full bg-accent/30">
+          <div className="h-40 w-24 overflow-hidden rounded-2xl bg-accent/30">
             <PoseImage
-              slug={todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ?? todays[0]?.slug ?? "savasana"}
-              thumb
-              aspect="aspect-square"
-              rounded="rounded-full"
+              slug={
+                todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ??
+                todays[0]?.slug ??
+                "tadasana"
+              }
+              aspect="aspect-[9/16]"
+              rounded="rounded-2xl"
               breath={false}
               shadow={false}
               fit="contain"
@@ -2529,11 +2532,9 @@ export default function GuidedSession() {
             id="guided-caption"
             key={`${phase}-${stepIndex}-${cueIndex}`}
             className={cn(
-              "min-h-[3rem] animate-fade-in px-2 text-center transition-all motion-reduce:animate-none",
+              "min-h-[3rem] px-2 text-center text-foreground",
               "[@media(max-height:700px)]:line-clamp-2 [@media(max-height:700px)]:min-h-0",
-              isHold
-                ? "text-base text-muted-foreground"
-                : "text-lg font-medium text-foreground",
+              isHold ? "text-base" : "text-lg font-medium",
               !captionsOn && "sr-only",
             )}
             data-testid="guided-caption"

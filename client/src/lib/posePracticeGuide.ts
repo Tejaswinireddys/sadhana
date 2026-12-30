@@ -60,6 +60,35 @@ function uniq(lines: string[]): string[] {
   return out;
 }
 
+/** True when two teaching lines say the same thing with small wording changes. */
+export function linesAreNearDuplicates(a: string, b: string): boolean {
+  const left = normalizeLine(a);
+  const right = normalizeLine(b);
+  if (!left || !right) return false;
+  if (left === right) return true;
+  const [shorter, longer] = left.length <= right.length ? [left, right] : [right, left];
+  if (shorter.length >= 24 && longer.includes(shorter)) return true;
+  const leftTokens = new Set(left.split(" ").filter((word) => word.length > 3));
+  const rightTokens = new Set(right.split(" ").filter((word) => word.length > 3));
+  if (leftTokens.size === 0 || rightTokens.size === 0) return false;
+  let shared = 0;
+  for (const word of leftTokens) if (rightTokens.has(word)) shared++;
+  const smaller = Math.min(leftTokens.size, rightTokens.size);
+  if (smaller >= 4 && shared / smaller >= 0.85) return true;
+  const opening = (line: string) =>
+    normalizeLine(line)
+      .split(" ")
+      .filter((word) => word !== "your" && word !== "the" && word !== "a")
+      .slice(0, 3)
+      .join(" ");
+  const openA = opening(a);
+  const openB = opening(b);
+  if (openA.length >= 10 && openA === openB) return true;
+  // "Soften the knees, then walk away" repeats the longer exit that also starts by softening the knees.
+  const knees = (line: string) => /^soften (your |the )?knees\b/.test(normalizeLine(line));
+  return knees(a) && knees(b);
+}
+
 function normalizeLine(text: string): string {
   return text
     .toLowerCase()
@@ -76,13 +105,12 @@ function uniqLoose(lines: string[], already: string[] = []): string[] {
     const text = raw.trim();
     if (!text) continue;
     const n = normalizeLine(text);
-    const duplicate = kept.some((existing) => {
-      const e = normalizeLine(existing);
-      if (e === n) return true;
-      const [shorter, longer] = e.length <= n.length ? [e, n] : [n, e];
-      return shorter.length >= 24 && longer.includes(shorter);
-    });
-    if (duplicate) continue;
+    const duplicate = kept.some((existing) => linesAreNearDuplicates(existing, text));
+    if (duplicate) {
+      const index = out.findIndex((existing) => linesAreNearDuplicates(existing, text));
+      if (index >= 0 && text.length > out[index]!.length) out[index] = text;
+      continue;
+    }
     kept.push(text);
     out.push(text);
   }
@@ -176,14 +204,13 @@ export function buildPosePracticeGuide(
   if (modify.length === 0) {
     modify.push(props.length ? `Optional prop: ${props.join(", ")}.` : "No props needed.");
   }
-  const exit = uniqLoose(
-    [
-      ...(authored?.exit ?? []),
-      ...movedExits,
-      DISPLAY_EXITS[asana.slug] ?? exactExitCueFor(asana),
-    ],
-    [...setup, ...enter, ...align, ...modify],
-  );
+  const exitSource = [
+    ...(authored?.exit ?? []),
+    ...movedExits,
+    DISPLAY_EXITS[asana.slug] ?? exactExitCueFor(asana),
+  ];
+  const exit = uniqLoose(exitSource, [...setup, ...enter, ...align, ...modify]);
+  if (exit.length === 0 && exitSource.length > 0) exit.push(exitSource[exitSource.length - 1]!);
 
   return {
     why: authored?.why ?? derivedWhy(asana),

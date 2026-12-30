@@ -197,6 +197,7 @@ export function PoseTrainerStage({
         stepPoseKey={effectiveStepPose ?? undefined}
         focusZone={wantSyncedHowTo ? focusZone : null}
         caption={wantSyncedHowTo ? caption : null}
+        hideNativeCaptions={variant === "practice"}
         side={side}
         variant={variant}
         className={className}

@@ -126,8 +126,8 @@ describe("hold phase is hold-only — narration is not the hold", () => {
     }
     const detail = readFileSync(resolve("client/src/pages/AsanaDetail.tsx"), "utf8");
     assert.match(detail, /aria-hidden \/> Hold/);
-    assert.match(detail, /with guidance/);
-    assert.match(detail, /TRANSITION_SECONDS/);
+    assert.match(detail, /Guided lesson/);
+    assert.match(detail, /narration/);
   });
 });
 

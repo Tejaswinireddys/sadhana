@@ -34,11 +34,17 @@ test.describe("pose page QA fixes", () => {
     await page.getByTestId("lesson-next").click();
     await expect(page.getByTestId("lesson-phase")).toContainText(/Step 2/);
     await expect(page.getByTestId("pose-lesson-spoken-caption")).not.toHaveText(firstCaption);
-    await expect(page.getByTestId("pose-lesson-spoken-caption")).toContainText(/Stand tall|hip-width|feet/i);
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).toContainText(/thighs|tailbone|shoulders/i);
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).not.toContainText(/hip-width/i);
     const phase = await page.getByTestId("pose-lesson-caption").boundingBox();
     const spoken = await page.getByTestId("pose-lesson-spoken-caption").boundingBox();
     expect(phase && spoken).toBeTruthy();
-    expect(phase!.y + phase!.height).toBeLessThanOrEqual(spoken!.y + 1);
+    const video = await page.getByTestId("pose-lesson-video-tadasana").boundingBox();
+    expect(video).not.toBeNull();
+    expect(spoken!.y).toBeGreaterThan(video!.y + video!.height * 0.7);
+    const cc = await page.getByTestId("pose-lesson-captions-toggle").boundingBox();
+    expect(cc).not.toBeNull();
+    expect(cc!.x + cc!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
   });
 
   test("listen-again card has a play control and one lesson audio element", async ({ page }) => {
@@ -120,7 +126,19 @@ test.describe("pose lesson at 375px", () => {
     await page.getByTestId("button-watch-demo-tadasana").click();
     const stage = await page.getByTestId("demo-hero-tadasana").boundingBox();
     expect(stage).not.toBeNull();
-    expect(stage!.width).toBeGreaterThan(280);
-    expect(stage!.height).toBeGreaterThan(stage!.width);
+    const video = await page.getByTestId("pose-lesson-video-tadasana").boundingBox();
+    expect(video).not.toBeNull();
+    expect(video!.height).toBeGreaterThanOrEqual(812 * 0.38);
+    expect(video!.width).toBeGreaterThan(160);
+    const caption = page.getByTestId("pose-lesson-spoken-caption");
+    await expect(caption).toBeVisible();
+    const captionBox = await caption.boundingBox();
+    const pauseBox = await page.getByTestId("button-pause-demo-tadasana").boundingBox();
+    expect(captionBox).not.toBeNull();
+    expect(pauseBox).not.toBeNull();
+    expect(captionBox!.y).toBeGreaterThanOrEqual(video!.y + video!.height - 1);
+    // Bottom nav is about 56px; caption and the main control must sit above it.
+    expect(captionBox!.y + captionBox!.height).toBeLessThanOrEqual(812 - 56);
+    expect(pauseBox!.y + pauseBox!.height).toBeLessThanOrEqual(812 - 56);
   });
 });
