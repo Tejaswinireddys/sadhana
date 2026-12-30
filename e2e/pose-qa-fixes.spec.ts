@@ -17,7 +17,9 @@ test.describe("pose page QA fixes", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/asanas/tadasana");
     await page.getByTestId("path-chip-beginner").click();
+    await expect(page.getByTestId("pose-preview-player-tadasana")).toBeVisible();
     await expect(page.getByTestId("pose-page-ai-preview-tadasana")).toHaveCount(1);
+    await expect(page.getByTestId("pose-preview-play-tadasana")).toBeVisible();
     await page.getByTestId("button-watch-demo-tadasana").click();
     const stage = page.getByTestId("demo-hero-tadasana");
     await expect(stage).toBeVisible();
@@ -77,9 +79,36 @@ test.describe("pose page QA fixes", () => {
 
   test("preview mute control is available", async ({ page }) => {
     await page.goto("/asanas/tadasana");
-    const play = page.getByTestId("pose-preview-play-tadasana");
-    await expect(play).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("pose-preview-player-tadasana")).toBeVisible();
+    await expect(page.getByTestId("pose-preview-play-tadasana")).toBeVisible();
     await expect(page.getByTestId("pose-preview-mute-tadasana")).toBeVisible();
+  });
+
+  test("preview chrome stays visible while the HQ clip is still loading", async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/videos/poses/tadasana.mp4*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    try {
+      await page.goto("/asanas/tadasana");
+      await expect(page.getByTestId("pose-preview-player-tadasana")).toBeVisible();
+      await expect(page.getByTestId("pose-page-ai-preview-tadasana")).toBeVisible();
+      await expect(page.getByTestId("pose-preview-play-tadasana")).toBeVisible();
+      await expect(page.getByTestId("pose-preview-mute-tadasana")).toBeVisible();
+      const video = page.getByTestId("pose-media-slot").getByTestId("video-player-element");
+      await expect(video).toBeVisible();
+      expect(await video.evaluate((node: HTMLVideoElement) => node.readyState)).toBe(0);
+      release();
+      await expect
+        .poll(async () => video.evaluate((node: HTMLVideoElement) => node.readyState))
+        .toBeGreaterThanOrEqual(1);
+    } finally {
+      release();
+    }
   });
 });
 
