@@ -426,6 +426,7 @@ export function PoseExplanation({
       english={asana.english}
       level={resolvedLevel}
       playing={training && playing}
+      clipTimeSec={training ? timeSec : 0}
       restartToken={restartToken}
       focus={training ? current?.focus ?? null : null}
       caption={
@@ -584,15 +585,15 @@ export function PoseExplanation({
               >
                 {hasStudioDemo
                   ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
-                  : isFullSequencePose(asana.slug) && !training
-                    ? `This page plays an AI-generated 60-second preview of ${asana.english} with captions. It is not a reviewed movement demonstration. The timed lesson still uses a labelled still.`
+                  : isFullSequencePose(asana.slug)
+                    ? `This lesson plays an AI-generated 60-second preview of ${asana.english} with its voiceover and captions. It is not a reviewed movement demonstration.`
                     : isLiveActionPoseMedia(asana.slug)
                       ? `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows an AI-generated still reference beside the written cues. It does not show the movement into or out of the pose.`
                       : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
               </p>
             ) : null}
 
-            {lesson.variationVisualMismatch && !(isFullSequencePose(asana.slug) && !training) ? (
+            {lesson.variationVisualMismatch ? (
               <p
                 className={cn(
                   "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",

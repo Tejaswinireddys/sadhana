@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { readCachedTts } from "./tts";
 import { buildStreamPlaybackUrls, streamProvider, type StreamProvider } from "./streamConfig";
 import { getPosePlayback } from "./poseStreamStore";
+import { withPoseMediaVersion } from "../shared/poseMediaVersion";
 
 export type NarrationCue = { t: number; text: string };
 
@@ -100,9 +101,9 @@ function posterFor(slug: string, root: string): string {
   const posterPng = join(root, "poses", `${slug}.png`);
   const posterWebp = join(root, "poses", `${slug}.webp`);
   // WebP first: the same illustration at ~3% of the PNG master's bytes.
-  if (nonEmpty(posterWebp)) return `/poses/${slug}.webp`;
-  if (nonEmpty(posterPng)) return `/poses/${slug}.png`;
-  return `/poses/${slug}.png`;
+  if (nonEmpty(posterWebp)) return withPoseMediaVersion(`/poses/${slug}.webp`);
+  if (nonEmpty(posterPng)) return withPoseMediaVersion(`/poses/${slug}.png`);
+  return withPoseMediaVersion(`/poses/${slug}.png`);
 }
 
 /** Validate slug shape — letters, numbers, hyphens only. */
@@ -114,7 +115,7 @@ export async function buildPoseMediaManifest(slug: string, playbackToken?: strin
   const root = publicRoot();
   const poster = posterFor(slug, root);
   const captionsPath = join(root, "captions", "poses", `${slug}.vtt`);
-  const captions = nonEmpty(captionsPath) ? `/captions/poses/${slug}.vtt` : null;
+  const captions = nonEmpty(captionsPath) ? withPoseMediaVersion(`/captions/poses/${slug}.vtt`) : null;
 
   let video: PoseMediaManifest["video"] = null;
 
@@ -143,9 +144,9 @@ export async function buildPoseMediaManifest(slug: string, playbackToken?: strin
     const hlsPath = join(root, "videos", "poses", `${slug}.m3u8`);
     if (nonEmpty(mp4Path) || nonEmpty(hlsPath) || nonEmpty(webmPath)) {
       video = {
-        hls: nonEmpty(hlsPath) ? `/videos/poses/${slug}.m3u8` : null,
-        mp4: nonEmpty(mp4Path) ? `/videos/poses/${slug}.mp4` : null,
-        webm: nonEmpty(webmPath) ? `/videos/poses/${slug}.webm` : null,
+        hls: nonEmpty(hlsPath) ? withPoseMediaVersion(`/videos/poses/${slug}.m3u8`) : null,
+        mp4: nonEmpty(mp4Path) ? withPoseMediaVersion(`/videos/poses/${slug}.mp4`) : null,
+        webm: nonEmpty(webmPath) ? withPoseMediaVersion(`/videos/poses/${slug}.webm`) : null,
         poster,
         captions,
         playbackId: null,
@@ -161,13 +162,13 @@ export async function buildPoseMediaManifest(slug: string, playbackToken?: strin
 
   if (nonEmpty(humanPath)) {
     audio = {
-      url: `/audio/human/pose-${slug}.mp3`,
+      url: withPoseMediaVersion(`/audio/human/pose-${slug}.mp3`),
       source: "human",
       cues,
     };
   } else if (nonEmpty(neuralPath)) {
     audio = {
-      url: `/audio/pose-${slug}.mp3`,
+      url: withPoseMediaVersion(`/audio/pose-${slug}.mp3`),
       source: "neural",
       cues,
     };

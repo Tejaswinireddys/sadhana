@@ -31,7 +31,7 @@ test("pose preview has controls/captions and yields to the existing teaching sta
   await page.getByTestId("button-watch-demo-tadasana").click();
   await expect(page.getByTestId("lesson-live-cue")).toBeVisible();
   await expect(preview.getByTestId("video-player-element")).toHaveCount(0);
-  await expect(page.getByTestId("pose-lesson-static-reference")).toBeVisible();
+  await expect(page.getByTestId("pose-lesson-video-tadasana")).toBeVisible();
 });
 
 test("ClassPlayer plays class media, otherwise retains the current image", async ({ page }) => {

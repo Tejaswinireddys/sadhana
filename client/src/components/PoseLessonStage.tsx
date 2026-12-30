@@ -6,12 +6,13 @@ import { PoseReferenceImage } from "./PoseReferenceImage";
  *  - It never plays the generated crossfade clips. Those dissolve a *different*
  *    pose's illustration into this one (Mountain into Warrior II, Easy Seat
  *    into Cat–Cow), so scrubbing a cue into them shows the wrong body.
+ *  - The eight live-action 60s clips may play here as labelled AI-generated
+ *    previews, locked to the lesson clock, including on a beginner variation.
  *  - Pausing does not change the image. The old stage swapped to the pose
  *    poster on pause, so pausing mid-lesson jumped to the final shape.
- *  - When there is no reviewed movement demonstration it shows this pose's own
- *    still, labelled "Still image only. This is not a movement demonstration.",
- *    and pairs it with a phase-synchronized posture & modification guide without
- *    misleading camera-angle controls or "live human" badges.
+ *  - When there is no reviewed movement demonstration and no live-action
+ *    preview it shows this pose's own still, labelled "Still image only. This
+ *    is not a movement demonstration."
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ImageOff, Loader2, UserCheck } from "lucide-react";
@@ -19,12 +20,16 @@ import type { PoseDemoAvailability } from "@/data/poseDemoAvailability";
 import { STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
 import {
+  LIVE_ACTION_PREVIEW_LABEL,
   LIVE_ACTION_STILL_HEIGHT,
   LIVE_ACTION_STILL_WIDTH,
+  isFullSequencePose,
   isLiveActionPoseMedia,
 } from "@/data/liveActionPoseMedia";
 import { resolveTrainerStageState } from "@/data/poseKeyframes";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
+import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
+import { shouldSeekVideo, videoTimeForNarration } from "@/lib/videoNarrationSync";
 import type { LessonPhase, VariationLevel } from "@/lib/poseLesson";
 import type { FocusZone } from "@/lib/poseMoments";
 import { cn } from "@/lib/utils";
@@ -89,7 +94,17 @@ export function PoseLessonStage({
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<LessonStageMediaState>("idle");
-  const hasMovement = demo.kind === "movement";
+  const [videoFailed, setVideoFailed] = useState(false);
+  const liveActionPreview = isFullSequencePose(demo.slug);
+  const { data: manifest } = usePoseMedia(liveActionPreview ? demo.slug : undefined);
+  const liveMedia = useMemo(
+    () => (liveActionPreview ? manifestToVideoSources(demo.slug, manifest) : null),
+    [demo.slug, liveActionPreview, manifest],
+  );
+  const hasLiveActionVideo = Boolean(
+    liveActionPreview && !videoFailed && liveMedia && (liveMedia.mp4 || liveMedia.webm || liveMedia.hls),
+  );
+  const hasMovement = demo.kind === "movement" || hasLiveActionVideo;
   const effectiveLevel: VariationLevel = level ?? "intermediate";
 
   const trainerState = useMemo(
@@ -121,26 +136,40 @@ export function PoseLessonStage({
   );
 
   useEffect(() => {
+    setVideoFailed(false);
+  }, [demo.slug]);
+
+  useEffect(() => {
     const next: LessonStageMediaState = hasMovement ? "loading" : "idle";
     setState(next);
     onMediaStateChange?.(next);
   }, [hasMovement, demo.slug, restartToken, onMediaStateChange]);
 
-  // Only a real movement clip is driven by play/pause. A still has no frame to
-  // advance, and must not be swapped for anything else when the lesson pauses.
+  // Reviewed clips play with the lesson. Live-action 60s previews stay muted
+  // and follow the lesson clock so the picture cannot run ahead of the voiceover.
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !hasMovement) return;
-    if (Math.abs(v.currentTime - clipTimeSec) > 0.15) {
+    const duration = v.duration;
+    const target =
+      hasLiveActionVideo && isFinite(duration) && duration > 0
+        ? videoTimeForNarration({
+            videoDuration: duration,
+            narrationTime: clipTimeSec,
+            lockToNarrationClock: true,
+          })
+        : clipTimeSec;
+    if (shouldSeekVideo(v.currentTime, target) || Math.abs(v.currentTime - target) > 0.15) {
       try {
-        v.currentTime = clipTimeSec;
+        v.currentTime = target;
       } catch {
         /* seek aborted */
       }
     }
-    if (playing) void v.play().catch(() => undefined);
+    v.muted = true;
+    if (playing && !hasLiveActionVideo) void v.play().catch(() => undefined);
     else v.pause();
-  }, [hasMovement, playing, clipTimeSec, restartToken]);
+  }, [hasMovement, hasLiveActionVideo, playing, clipTimeSec, restartToken]);
 
   const report = (next: LessonStageMediaState) => {
     setState(next);
@@ -149,6 +178,7 @@ export function PoseLessonStage({
 
   const busy = hasMovement && (state === "loading" || state === "buffering");
   const showStaticNotice = !hasMovement && !hasAiTrainerLesson(demo.slug);
+  const showPreviewNotice = hasLiveActionVideo;
 
   return (
     <div
@@ -164,7 +194,14 @@ export function PoseLessonStage({
         Honest media label — placed in its own header row above the image so it
         never overlaps the pose figure or lets a sliver of image peek above it.
       */}
-      {showStaticNotice ? (
+      {showPreviewNotice ? (
+        <p
+          className="mx-2 mt-2 flex shrink-0 items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm"
+          data-testid="pose-lesson-media-label"
+        >
+          <span>{LIVE_ACTION_PREVIEW_LABEL}</span>
+        </p>
+      ) : showStaticNotice ? (
         <p
           className="mx-2 mt-2 flex shrink-0 items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm"
           data-testid="pose-lesson-media-label"
@@ -181,12 +218,36 @@ export function PoseLessonStage({
           playsInline
           muted
           preload="auto"
-          poster={demo.poster ?? undefined}
-          aria-label={`Demonstration of ${english}`}
+          poster={demo.poster ?? liveMedia?.poster ?? undefined}
+          aria-label={
+            hasLiveActionVideo
+              ? `AI-generated preview of ${english}`
+              : `Demonstration of ${english}`
+          }
           onCanPlay={() => report("ready")}
           onWaiting={() => report("buffering")}
-          onError={() => report("error")}
-        />
+          onError={() => {
+            if (hasLiveActionVideo) setVideoFailed(true);
+            report("error");
+          }}
+          data-testid={hasLiveActionVideo ? `pose-lesson-video-${demo.slug}` : undefined}
+        >
+          {hasLiveActionVideo && liveMedia?.webm ? (
+            <source src={liveMedia.webm} type="video/webm" />
+          ) : null}
+          {hasLiveActionVideo && liveMedia?.mp4 ? (
+            <source src={liveMedia.mp4} type="video/mp4" />
+          ) : null}
+          {hasLiveActionVideo && liveMedia?.captions ? (
+            <track
+              kind="captions"
+              src={liveMedia.captions}
+              srcLang="en"
+              label="English"
+              default
+            />
+          ) : null}
+        </video>
       ) : demo.poster ? (
         <div
           className={cn(

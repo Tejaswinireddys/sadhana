@@ -2,6 +2,7 @@
  * Offline download manager — caches listed shell + practice assets via Cache API.
  * Complements the service worker; API data is never stored here.
  */
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { track } from "./analytics";
 import { loadPersistedPractice, type PersistedPractice } from "./practicePersist";
 
@@ -25,11 +26,11 @@ export function defaultOfflineManifest(): OfflineManifest {
       join("manifest.webmanifest"),
       join("favicon.svg"),
       join("icon-192.png"),
-      join("poses/tadasana.webp"),
-      join("poses/balasana.webp"),
-      join("poses/sukhasana.webp"),
-      join("poses/savasana.webp"),
-      join("poses/adho-mukha-svanasana.webp"),
+      withPoseMediaVersion(join("poses/tadasana.webp")),
+      withPoseMediaVersion(join("poses/balasana.webp")),
+      withPoseMediaVersion(join("poses/sukhasana.webp")),
+      withPoseMediaVersion(join("poses/savasana.webp")),
+      withPoseMediaVersion(join("poses/adho-mukha-svanasana.webp")),
     ],
   };
 }
@@ -43,7 +44,10 @@ export function practiceOfflineUrls(slugs: readonly string[], base = "/"): strin
   const urls: string[] = [];
   for (const slug of slugs) {
     if (!slug) continue;
-    urls.push(join(`poses/${slug}.webp`), join(`audio/pose-${slug}.mp3`));
+    urls.push(
+      withPoseMediaVersion(join(`poses/${slug}.webp`)),
+      withPoseMediaVersion(join(`audio/pose-${slug}.mp3`)),
+    );
   }
   return urls;
 }

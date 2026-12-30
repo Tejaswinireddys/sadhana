@@ -133,7 +133,10 @@ describe("service worker leaves progressive video on the network", () => {
   const sw = readFileSync(resolve("client/public/sw.js"), "utf8");
 
   it("bumps the cache version and skips Range / media streams", () => {
-    assert.match(sw, /const VERSION = "v9"/);
+    assert.match(sw, /const VERSION = "v10"/);
+    assert.match(sw, /skipWaiting/);
+    assert.match(sw, /clients\.claim/);
+    assert.match(sw, /cache\.match\(request\)/);
     assert.match(sw, /X-Sadhana-Shell/);
     assert.match(sw, /isWelcomeShell/);
     assert.match(sw, /isMediaStream/);

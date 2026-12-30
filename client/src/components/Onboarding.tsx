@@ -6,6 +6,7 @@
  */
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
 import { poseImageWithheld } from "@/data/poseImageAccuracy";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -305,7 +306,7 @@ export function Onboarding({
                         <WithheldPoseImage slug={p.slug} compact />
                       ) : (
                         <img loading="lazy" width={600} height={1200}
-                        src={`${import.meta.env.BASE_URL}poses/${p.slug}.webp`}
+                        src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${p.slug}.webp`)}
                         alt=""
                         className="h-full w-full object-cover object-top"
                       />

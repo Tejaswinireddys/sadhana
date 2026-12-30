@@ -1,6 +1,7 @@
 import { Link, useParams, useLocation } from "wouter";
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
 import { poseImageWithheld } from "@/data/poseImageAccuracy";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { posesQueued } from "@/lib/plural";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -374,7 +375,7 @@ export default function PathwayDetail() {
                                 <WithheldPoseImage slug={p.asanaSlug} compact />
                               ) : (
                                 <img width={600} height={1200}
-                                src={`${import.meta.env.BASE_URL}poses/${p.asanaSlug}.webp`}
+                                src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${p.asanaSlug}.webp`)}
                                 alt={asana?.imageAlt ?? p.asanaSlug}
                                 className="h-full w-full object-cover"
                                 loading="lazy"

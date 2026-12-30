@@ -15,18 +15,19 @@ describe("staticCacheControl", () => {
   });
 
   it("matches assets/ relative to the build root, not anywhere in the path", () => {
-    assert.equal(staticCacheControl("poses/assets-like/tadasana.webp"), "public, max-age=604800");
+    assert.equal(staticCacheControl("poses/assets-like/tadasana.webp"), "no-cache");
     assert.equal(staticCacheControl("images/assets.png"), "public, max-age=86400");
   });
 
-  it("caches pose catalog images for a week (full + thumbs)", () => {
+  it("revalidates unversioned pose catalog images and caches versioned ones for a week", () => {
     for (const file of [
       "poses/tadasana.webp",
       "poses/tadasana.png",
       "poses/thumbs/tadasana.webp",
       "poses/thumbs/tadasana.png",
     ]) {
-      assert.equal(staticCacheControl(file), "public, max-age=604800", file);
+      assert.equal(staticCacheControl(file), "no-cache", file);
+      assert.equal(staticCacheControl(file, "?v=abc123"), "public, max-age=604800", file);
     }
   });
 
@@ -42,13 +43,18 @@ describe("staticCacheControl", () => {
     assert.equal(staticCacheControl("manifest.webmanifest"), undefined);
   });
 
-  it("caches pose videos and captions for a week", () => {
+  it("revalidates unversioned pose videos and captions, and caches versioned ones for a week", () => {
     for (const file of [
       "videos/poses/tadasana.mp4",
       "videos/poses/tadasana.webm",
       "captions/poses/tadasana.vtt",
     ]) {
-      assert.equal(staticCacheControl(file), "public, max-age=604800", file);
+      assert.equal(staticCacheControl(file), "no-cache", file);
+      assert.equal(staticCacheControl(file, "?v=deadbeef"), "public, max-age=604800", file);
     }
+  });
+
+  it("still caches kids clips for a week", () => {
+    assert.equal(staticCacheControl("videos/kids/swan.mp4"), "public, max-age=604800");
   });
 });

@@ -12,7 +12,14 @@ import { existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { studioPoseDemos } from "../shared/studioPreviews";
+import { poseMediaCacheControl } from "../shared/poseMediaVersion";
 import { sendJson404 } from "./json404";
+
+function requestSearch(req: { originalUrl?: string; url?: string } | undefined): string {
+  const raw = req?.originalUrl || req?.url || "";
+  const q = raw.indexOf("?");
+  return q >= 0 ? raw.slice(q) : "";
+}
 
 function moduleDir(): string {
   // In the CJS production bundle `import.meta` is emptied by esbuild, so
@@ -94,8 +101,20 @@ export function mountStaticMedia(app: Express) {
     return;
   }
 
-  app.use("/audio", express.static(dir, staticOpts));
-  app.use("/voice", express.static(dir, staticOpts));
+  const narrationOpts: Parameters<typeof express.static>[1] = {
+    fallthrough: true,
+    index: false,
+    setHeaders(res, filePath) {
+      const base = filePath.split(/[/\\]/).pop() ?? "";
+      const mount = res.req?.baseUrl || "";
+      const pathname = `${mount}/${base}`.replace(/\/{2,}/g, "/");
+      const poseCache = poseMediaCacheControl(pathname, requestSearch(res.req));
+      res.setHeader("Cache-Control", poseCache ?? "public, max-age=604800");
+    },
+  };
+
+  app.use("/audio", express.static(dir, narrationOpts));
+  app.use("/voice", express.static(dir, narrationOpts));
 
   app.use("/audio", (_req, res) => sendJson404(res, "Audio not found"));
   app.use("/voice", (_req, res) => sendJson404(res, "Audio not found"));

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import { ASANAS } from "../data/content.ts";
 import { POSE_THUMBS_READY_LIST } from "../data/poseThumbsReady.generated.ts";
+import { LIVE_ACTION_POSE_SLUGS } from "../data/liveActionPoseMedia.ts";
 
 describe("pose library card thumbnails", () => {
   const card = readFileSync(resolve("client/src/components/PoseCardVideo.tsx"), "utf8");
@@ -139,6 +140,29 @@ describe("pose library card thumbnails", () => {
         photoLying + 8 >= photoStanding,
         `Corpse Pose thumb still reads as standing (${photoLying}x${photoStanding})`,
       );
+    }
+  });
+
+  it("ships photographic stills for the eight live-action slugs, and thumbs generated from them", async () => {
+    const sharp = (await import("sharp")).default;
+    for (const slug of LIVE_ACTION_POSE_SLUGS) {
+      const still = await sharp(resolve(`client/public/poses/${slug}.webp`))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      assert.equal(still.info.width, 720, `${slug} still width`);
+      assert.equal(still.info.height, 1280, `${slug} still height`);
+      const corner = still.data[3] ?? 0;
+      assert.ok(corner > 200, `${slug} still is a cut-out illustration, not a studio photo`);
+
+      const thumb = await sharp(resolve(`client/public/poses/thumbs/${slug}.webp`))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const cx = Math.floor(thumb.info.width / 2);
+      const cy = Math.floor(thumb.info.height / 2);
+      const i = (cy * thumb.info.width + cx) * thumb.info.channels;
+      assert.ok((thumb.data[i + 3] ?? 0) > 200, `${slug} thumb center is empty`);
     }
   });
 

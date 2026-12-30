@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef } from "react";
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
 import { poseImageWithheld } from "@/data/poseImageAccuracy";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { posesQueued } from "@/lib/plural";
 import {
   clampHoldSeconds,
@@ -116,7 +117,7 @@ function FlowCard({
                 <WithheldPoseImage slug={p.slug} compact />
               ) : (
                 <img width={600} height={1200}
-                src={`${import.meta.env.BASE_URL}poses/${p.slug}.webp`}
+                src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${p.slug}.webp`)}
                 alt={asanaBySlug(p.slug)?.imageAlt ?? p.slug}
                 className="h-full w-full object-contain"
                 loading="lazy"
@@ -366,7 +367,7 @@ function BuilderView({
                     <WithheldPoseImage slug={a.slug} compact />
                   ) : (
                     <img width={600} height={1200}
-                    src={`${import.meta.env.BASE_URL}poses/${a.slug}.webp`}
+                    src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${a.slug}.webp`)}
                     alt={a.imageAlt}
                     className="h-full w-full object-contain"
                     loading="lazy"
@@ -452,7 +453,7 @@ function BuilderView({
                         <WithheldPoseImage slug={p.slug} compact />
                       ) : (
                         <img width={600} height={1200}
-                        src={`${import.meta.env.BASE_URL}poses/${p.slug}.webp`}
+                        src={withPoseMediaVersion(`${import.meta.env.BASE_URL}poses/${p.slug}.webp`)}
                         alt={asana?.imageAlt ?? p.slug}
                         className="h-full w-full object-contain"
                         loading="lazy"

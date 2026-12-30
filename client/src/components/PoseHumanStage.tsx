@@ -13,6 +13,7 @@ import { poseImageAlt } from "@/data/poseImageAlts";
 import { accurateImageAlt, poseImageWithheld } from "@/data/poseImageAccuracy";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
 import { WithheldPoseImage } from "@/components/WithheldPoseImage";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import type { FocusZone } from "@/lib/poseMoments";
 
 export type PoseHumanStageProps = {
@@ -46,7 +47,7 @@ export type PoseHumanStageProps = {
 };
 
 const BASE = import.meta.env.BASE_URL;
-const imgUrl = (slug: string) => `${BASE}poses/${slug}.webp`;
+const imgUrl = (slug: string) => withPoseMediaVersion(`${BASE}poses/${slug}.webp`);
 
 export function PoseHumanStage({
   slug,

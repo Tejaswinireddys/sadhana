@@ -11,6 +11,7 @@ import { aliasRouteTarget } from "../client/src/lib/routeAliases";
 import { classPageHead, classPageStatus, missingClassPageHead, resolveClassPage, type PageHead } from "./classPages";
 import { classThumbnailSigningAvailable } from "./muxPlayback";
 import { storage } from "./storage";
+import { poseMediaCacheControl } from "../shared/poseMediaVersion";
 
 const ONE_YEAR_SECONDS = 31_536_000;
 const ONE_DAY_SECONDS = 86_400;
@@ -29,22 +30,24 @@ const MEDIA_EXT = /\.(mp4|webm|m3u8|vtt)$/i;
  * hash in the name, so a changed file is a new URL and the old one can be
  * cached forever. Self-hosted fonts get the same year-long lifetime but not
  * `immutable` unless hashed — a font in public/ keeps its name when replaced.
- * Pose catalog images under `poses/` get a week (they are content-hashed by
- * path only when the file is replaced, and /asanas re-requests dozens of
- * them). Other unhashed public images (kids, posters) keep a day. The
- * service worker must always be fresh or a broken one can pin a release.
+ * Pose catalog images, clips, and captions keep stable names when a file is
+ * replaced. A request with `?v=<content hash>` can cache for a week; a bare
+ * path revalidates with the ETag so a returning visitor is not pinned to the
+ * previous poster. Other unhashed public images (kids, posters) keep a day.
+ * The service worker must always be fresh or a broken one can pin a release.
  */
-export function staticCacheControl(relativePath: string): string | undefined {
+export function staticCacheControl(relativePath: string, search?: string): string | undefined {
   const normalized = relativePath.split(path.sep).join("/").replace(/^\/+/, "");
   if (normalized === "robots.txt" || normalized === "sw.js") return "no-store";
   if (normalized.startsWith("assets/")) return `public, max-age=${ONE_YEAR_SECONDS}, immutable`;
   if (FONT_EXT.test(normalized)) return `public, max-age=${ONE_YEAR_SECONDS}`;
+  const poseCache = poseMediaCacheControl(`/${normalized}`, search);
+  if (poseCache) return poseCache;
   if (normalized.startsWith("poses/") && IMAGE_EXT.test(normalized)) {
     return `public, max-age=${POSE_IMAGE_SECONDS}`;
   }
   if (IMAGE_EXT.test(normalized)) return `public, max-age=${ONE_DAY_SECONDS}`;
-  // Pose clips and captions keep stable names, so a week is long enough to
-  // spare repeat visits without pinning a replaced file for a year.
+  // Kids clips keep a week: they are not swapped in place the way pose media is.
   if (
     MEDIA_EXT.test(normalized) &&
     (normalized.startsWith("videos/") || normalized.startsWith("captions/"))
@@ -52,6 +55,13 @@ export function staticCacheControl(relativePath: string): string | undefined {
     return `public, max-age=${POSE_IMAGE_SECONDS}`;
   }
   return undefined;
+}
+
+/** Query string from an Express request URL, including the leading `?`. */
+export function requestSearch(req: { originalUrl?: string; url?: string } | undefined): string {
+  const raw = req?.originalUrl || req?.url || "";
+  const q = raw.indexOf("?");
+  return q >= 0 ? raw.slice(q) : "";
 }
 
 function sendBrandedHtml(res: express.Response, filePath: string, status = 200, pathname = "/", page?: PageHead | null) {
@@ -216,7 +226,10 @@ export function serveStatic(
       // 301 it to `/kids/`, which is not the canonical URL.
       redirect: false,
       setHeaders(res, filePath) {
-        const cacheControl = staticCacheControl(path.relative(distPath, filePath));
+        const cacheControl = staticCacheControl(
+          path.relative(distPath, filePath),
+          requestSearch(res.req),
+        );
         if (cacheControl) res.setHeader("Cache-Control", cacheControl);
       },
     }),

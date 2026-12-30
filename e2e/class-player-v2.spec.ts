@@ -91,10 +91,13 @@ test("chapters list jumps, marks the current chapter, and the pose cue links to 
 test("speed is chosen with accessible buttons and remembered on this device", async ({ page }) => {
   await seed(page, false);
   await page.goto(`/classes/${SLUG}`);
+  await expect(page.locator("mux-player")).toBeVisible();
   await expect(page.getByTestId("class-speed-1")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("class-speed-1.25").click();
   await expect(page.getByTestId("class-speed-1.25")).toHaveAttribute("aria-pressed", "true");
-  expect(await page.locator("mux-player").evaluate((el) => (el as unknown as { playbackRate: number }).playbackRate)).toBe(1.25);
+  await expect
+    .poll(async () => page.locator("mux-player").evaluate((el) => (el as unknown as { playbackRate: number }).playbackRate))
+    .toBe(1.25);
   await page.reload();
   await expect(page.getByTestId("class-speed-1.25")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("class-speed-1")).toHaveAttribute("aria-pressed", "false");

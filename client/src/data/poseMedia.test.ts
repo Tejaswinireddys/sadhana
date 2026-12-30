@@ -67,11 +67,11 @@ describe("pose trainer demo media", () => {
 
   it("resolves local convention paths (no invented CDN)", () => {
     const media = poseMediaFor("tadasana");
-    assert.match(media.webm, /videos\/poses\/tadasana\.webm$/);
-    assert.match(media.mp4, /videos\/poses\/tadasana\.mp4$/);
-    assert.match(media.poster, /poses\/tadasana\.webp$/);
+    assert.match(media.webm, /videos\/poses\/tadasana\.webm\?v=[a-f0-9]+$/);
+    assert.match(media.mp4, /videos\/poses\/tadasana\.mp4\?v=[a-f0-9]+$/);
+    assert.match(media.poster, /poses\/tadasana\.webp\?v=[a-f0-9]+$/);
     if (media.captions) {
-      assert.match(media.captions, /captions\/poses\/tadasana\.vtt$/);
+      assert.match(media.captions, /captions\/poses\/tadasana\.vtt\?v=[a-f0-9]+$/);
     }
   });
 

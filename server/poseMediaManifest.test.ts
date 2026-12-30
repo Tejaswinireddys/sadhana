@@ -36,14 +36,15 @@ describe("pose media manifest", () => {
   it("returns audio url under /audio for known pose", async () => {
     const m = await buildPoseMediaManifest("tadasana");
     assert.ok(m.audio);
-    assert.equal(m.audio!.url, "/audio/pose-tadasana.mp3");
+    assert.match(m.audio!.url, /^\/audio\/pose-tadasana\.mp3\?v=[a-f0-9]+$/);
     assert.equal(m.audio!.source, "neural");
     assert.ok(m.video === null || (m.video && (m.video.mp4 || m.video.hls)));
     if (m.video) {
       assert.ok(typeof m.video.poster === "string");
       assert.ok(m.video.provider === "local" || m.video.provider === "bunny" || m.video.provider === "mux" || m.video.provider === "cloudflare");
       if (m.video.provider === "local" && m.video.mp4) {
-        assert.ok(m.video.mp4.includes("/videos/poses/tadasana.mp4"));
+        assert.match(m.video.mp4, /\/videos\/poses\/tadasana\.mp4\?v=[a-f0-9]+/);
+        assert.match(m.video.poster, /\/poses\/tadasana\.webp\?v=[a-f0-9]+/);
       }
     }
   });
@@ -109,6 +110,10 @@ describe("static media + API 404 JSON", () => {
         const res = await fetch(`${base}/audio/pose-tadasana.mp3`);
         assert.equal(res.status, 200);
         assert.match(res.headers.get("content-type") || "", /audio|mpeg|octet/i);
+        assert.equal(res.headers.get("cache-control"), "no-cache");
+        const versioned = await fetch(`${base}/audio/pose-tadasana.mp3?v=testhash`);
+        assert.equal(versioned.status, 200);
+        assert.equal(versioned.headers.get("cache-control"), "public, max-age=604800");
       },
     );
   });

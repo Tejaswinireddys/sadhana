@@ -110,6 +110,7 @@ import {
   invalidatePoseMedia,
   usePoseMedia,
 } from "@/lib/poseMediaApi";
+import { poseNarrationSrc } from "@/data/poseMedia";
 import { preloadPoseVideo, clearPreloadedPoseVideo } from "@/lib/videoPreload";
 import { SessionPreflightCard } from "@/components/SessionPreflightCard";
 import { ExploreDirectory } from "@/components/ExploreDirectory";
@@ -590,7 +591,7 @@ export default function GuidedSession() {
           manifest: {
             video: null,
             audio: {
-              url: `/audio/pose-${current.slug}.mp3`,
+              url: poseNarrationSrc(current.slug),
               source: "neural",
               cues: null,
             },

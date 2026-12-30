@@ -3,6 +3,7 @@ import type { Pathway } from "@/data/content";
 import { apiRequest } from "@/lib/queryClient";
 import { PoseImage } from "@/components/PoseImage";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 
 /** Full-class media lives here; the pose-by-pose guided session keeps its own clock. */
 export function ClassPlayer({ pathway }: { pathway: Pathway }) {
@@ -20,7 +21,7 @@ export function ClassPlayer({ pathway }: { pathway: Pathway }) {
         videoUrl={data?.video?.playbackPolicy === "signed" ? data.video.hls : pathway.videoUrl || data?.video?.hls || data?.video?.mp4}
         playbackPolicy={data?.video?.playbackPolicy}
         playbackId={pathway.playbackId || data?.video?.playbackId}
-        poster={`/poses/${pathway.targetImgSlug}.webp`}
+        poster={withPoseMediaVersion(`/poses/${pathway.targetImgSlug}.webp`)}
         captions={data?.video?.captions ? [{ src: data.video.captions, srcLang: "en", label: "English", default: true }] : []}
         fallback={<PoseImage slug={pathway.targetImgSlug} rounded="rounded-xl" aspect="aspect-[4/3]" testId={`pathway-detail-hero-${pathway.slug}`} />}
       />

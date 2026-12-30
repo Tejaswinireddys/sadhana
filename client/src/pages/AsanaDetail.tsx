@@ -33,6 +33,7 @@ import { buildPoseExplanation } from "@/lib/poseExplanation";
 import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import {
   LIVE_ACTION_PREVIEW_LABEL,
   isFullSequencePose,
@@ -306,11 +307,11 @@ export default function AsanaDetail() {
                   (streamPreview
                     ? poseMedia?.video?.hls || poseMedia?.video?.mp4
                     : starterPreview
-                      ? poseMedia?.video?.mp4 || `/videos/poses/${asana.slug}.mp4`
+                      ? poseMedia?.video?.mp4 || withPoseMediaVersion(`/videos/poses/${asana.slug}.mp4`)
                       : undefined);
             const captionsSrc =
               poseMedia?.video?.captions ||
-              (starterPreview ? `/captions/poses/${asana.slug}.vtt` : null);
+              (starterPreview ? withPoseMediaVersion(`/captions/poses/${asana.slug}.vtt`) : null);
             return (
               <div className="relative">
                 <VideoPlayer
@@ -318,7 +319,7 @@ export default function AsanaDetail() {
                   playbackPolicy={poseMedia?.video?.playbackPolicy}
                   videoUrl={videoUrl ?? undefined}
                   playbackId={asana.playbackId || (streamPreview ? poseMedia?.video?.playbackId : undefined)}
-                  poster={`/poses/${asana.slug}.webp`}
+                  poster={withPoseMediaVersion(`/poses/${asana.slug}.webp`)}
                   captions={
                     captionsSrc && (streamPreview || starterPreview)
                       ? [{ src: captionsSrc, srcLang: "en", label: "English", default: true }]

@@ -3,6 +3,7 @@
  *  soft gradient, depth, and gentle breath motion (reduced-motion / motion-off safe).
  */
 import { welcomeHeaderSubtitle, welcomeHeaderTitle } from "@/lib/welcomeTitle";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 
 const HERO_POSES = ["vrksasana", "tadasana", "balasana"];
 
@@ -79,7 +80,7 @@ export function HomeWelcomeHeader({
             return (
               <img
                 key={slug}
-                src={`${base}poses/${slug}.webp`}
+                src={withPoseMediaVersion(`${base}poses/${slug}.webp`)}
                 alt=""
                 width={600}
                 height={1200}

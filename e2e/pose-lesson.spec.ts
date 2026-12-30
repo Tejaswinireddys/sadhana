@@ -28,9 +28,16 @@ async function openLesson(page: Page, slug: string) {
   await expect(page.getByTestId("lesson-cue")).toBeVisible();
 }
 
-/** The still actually on screen, so we can assert it never becomes another pose. */
+/** The picture actually on screen, so we can assert it never becomes another pose. */
 async function stageImageSrc(page: Page): Promise<string | null> {
   return page.evaluate(() => {
+    const video = document.querySelector<HTMLVideoElement>(
+      '[data-testid^="pose-lesson-video-"]',
+    );
+    if (video) {
+      const source = video.querySelector("source")?.getAttribute("src");
+      return source || video.getAttribute("poster") || video.currentSrc || null;
+    }
     const img = document.querySelector<HTMLImageElement>(
       '[data-testid="pose-lesson-static-reference"]',
     );
@@ -63,13 +70,16 @@ test.describe("pose lesson — media honesty", () => {
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
       if (pose.slug === "virabhadrasana-ii" || pose.slug === "vrksasana") {
-        // Idle Tree and Warrior II now play the 60s live-action preview; the
-        // labelled still returns once the timed lesson starts.
         await expect(page.getByTestId(`pose-page-ai-preview-${pose.slug}`)).toBeVisible();
         await expect(page.getByTestId("lesson-media-disclosure")).toContainText(
           "60-second preview",
         );
         await page.getByTestId(`button-watch-demo-${pose.slug}`).click();
+        await expect(page.getByTestId(`pose-lesson-video-${pose.slug}`)).toBeVisible();
+        await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
+          "AI-generated preview",
+        );
+        return;
       }
       await expect(page.getByTestId("pose-lesson-media-label")).toContainText(
         "Still image only. This is not a movement demonstration.",
@@ -174,15 +184,39 @@ test.describe("pose lesson — cues agree with the timeline", () => {
 test.describe("pose lesson — controls", () => {
   test("pause does not change the picture, and resume continues", async ({ page }) => {
     await openLesson(page, "virabhadrasana-ii");
-    const before = await stageImageSrc(page);
-
     await page.getByTestId("button-pause-demo-virabhadrasana-ii").click();
     const remaining = await page.getByTestId("lesson-remaining").innerText();
+    const before = await page.evaluate(() => {
+      const video = document.querySelector<HTMLVideoElement>(
+        '[data-testid="pose-lesson-video-virabhadrasana-ii"]',
+      );
+      if (video) return { kind: "video" as const, time: video.currentTime, paused: video.paused };
+      const img = document.querySelector<HTMLImageElement>(
+        '[data-testid="pose-lesson-static-reference"]',
+      );
+      return { kind: "still" as const, src: img?.getAttribute("src") ?? null };
+    });
     await page.waitForTimeout(1500);
 
-    // The old stage swapped to the pose poster on pause. The image and the
-    // clock must both hold exactly where they were.
-    expect(await stageImageSrc(page)).toBe(before);
+    // The old stage swapped to the pose poster on pause. The picture and the
+    // clock must both hold where they were.
+    const after = await page.evaluate(() => {
+      const video = document.querySelector<HTMLVideoElement>(
+        '[data-testid="pose-lesson-video-virabhadrasana-ii"]',
+      );
+      if (video) return { kind: "video" as const, time: video.currentTime, paused: video.paused };
+      const img = document.querySelector<HTMLImageElement>(
+        '[data-testid="pose-lesson-static-reference"]',
+      );
+      return { kind: "still" as const, src: img?.getAttribute("src") ?? null };
+    });
+    expect(after.kind).toBe(before.kind);
+    if (before.kind === "video" && after.kind === "video") {
+      expect(after.paused).toBe(true);
+      expect(Math.abs(after.time - before.time)).toBeLessThan(0.2);
+    } else if (before.kind === "still" && after.kind === "still") {
+      expect(after.src).toBe(before.src);
+    }
     expect(await page.getByTestId("lesson-remaining").innerText()).toBe(remaining);
 
     await page.getByTestId("button-pause-demo-virabhadrasana-ii").click();

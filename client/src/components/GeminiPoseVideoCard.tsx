@@ -7,6 +7,7 @@ import { VideoPlayer } from "@/components/VideoPlayer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { GeminiPoseVideoStatusResponse } from "@shared/geminiSchemas";
 import { isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
+import { withPoseMediaVersion } from "@shared/poseMediaVersion";
 import { Clapperboard, Sparkles } from "lucide-react";
 
 export function GeminiPoseVideoCard({
@@ -71,7 +72,7 @@ export function GeminiPoseVideoCard({
               key={`${slug}-${retryCount}`}
               title={`${english} · Narrated slide walkthrough`}
               videoUrl={videoStatus.videoUrl}
-              poster={videoStatus.posterUrl ?? `/poses/${slug}.webp`}
+              poster={videoStatus.posterUrl ?? withPoseMediaVersion(`/poses/${slug}.webp`)}
               captions={
                 videoStatus.captionsUrl
                   ? [
@@ -87,7 +88,7 @@ export function GeminiPoseVideoCard({
               loadingFallback={
                 <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-muted/40">
                   <img
-                    src={videoStatus.posterUrl ?? `/poses/${slug}.webp`}
+                    src={videoStatus.posterUrl ?? withPoseMediaVersion(`/poses/${slug}.webp`)}
                     alt={`${english} narrated walkthrough preview`}
                     className="h-full w-full object-contain"
                   />
