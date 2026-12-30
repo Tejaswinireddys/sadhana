@@ -24,6 +24,8 @@
  * while "against a wall" in Legs Up the Wall still does.
  */
 import type { Asana } from "@/data/content";
+import type { VariationLevel } from "@/data/poseDemoAvailability";
+import { poseLevelGuide } from "@/data/poseLevelGuides";
 
 export type EquipmentId =
   | "bolster"
@@ -148,7 +150,20 @@ function sentencesOf(text: string): string[] {
     .filter(Boolean);
 }
 
-export function poseEquipment(asana: Asana): PoseEquipment {
+/**
+ * What one pose needs. With a level, an authored level wins: beginner Tree
+ * needs a wall that the catalog's own steps never mention, and the page and the
+ * guided preflight both have to say so.
+ */
+export function poseEquipment(asana: Asana, level?: VariationLevel | null): PoseEquipment {
+  const guide = level ? poseLevelGuide(asana.slug, level) : null;
+  if (guide) {
+    return {
+      slug: asana.slug,
+      required: (guide.required ?? []).map((options) => ({ options })),
+      optional: guide.optional ?? [],
+    };
+  }
   const required: EquipmentChoice[] = [];
   const optional = new Set<EquipmentId>();
 
@@ -235,13 +250,16 @@ export type SessionEquipment = {
   requiredBy: Array<{ slug: string; english: string; choices: EquipmentChoice[] }>;
 };
 
-export function sessionEquipment(poses: Asana[]): SessionEquipment {
+export function sessionEquipment(
+  poses: Asana[],
+  level?: VariationLevel | null,
+): SessionEquipment {
   const required: EquipmentChoice[] = [];
   const optional = new Set<EquipmentId>();
   const requiredBy: SessionEquipment["requiredBy"] = [];
 
   for (const asana of poses) {
-    const eq = poseEquipment(asana);
+    const eq = poseEquipment(asana, level);
     if (eq.required.length) {
       requiredBy.push({ slug: asana.slug, english: asana.english, choices: eq.required });
     }
@@ -282,6 +300,11 @@ export function equipmentNouns(items: EquipmentItem[]): string {
   if (labels.length === 0) return "";
   if (labels.length === 1) return labels[0]!;
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
+/** The same optional-props sentence on the pose page and in the preflight. */
+export function optionalPropsLine(nouns: string, count: number): string {
+  return `Optional ${count === 1 ? "prop" : "props"}: ${nouns}.`;
 }
 
 /**

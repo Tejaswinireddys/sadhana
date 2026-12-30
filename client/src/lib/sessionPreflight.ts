@@ -30,6 +30,8 @@ import {
 import { poseDemoAvailability } from "@/data/poseDemoAvailability";
 import { isFullSequencePose } from "@/data/liveActionPoseMedia";
 import { poseImageCaveat } from "@/data/poseImageAccuracy";
+import { poseLevelGuide } from "@/data/poseLevelGuides";
+import { variationVisualMismatchFor, type VariationLevel } from "@/lib/poseLesson";
 import { isFloorFree, swapPreservesConstraints } from "@/data/floorAccess";
 
 export type PreflightPose = Asana & { sides?: "once" | "each"; holdSeconds: number };
@@ -122,14 +124,22 @@ const DIFFICULTY_EFFORT: Record<string, number> = {
   Advanced: 0.9,
 };
 
-export function sessionDifficulty(poses: Asana[]): SessionDifficulty {
-  let level: SessionDifficulty["level"] = "Beginner";
+export function sessionDifficulty(
+  poses: Asana[],
+  level?: VariationLevel | null,
+): SessionDifficulty {
+  // One pose at a chosen level is that level, whatever the catalog files it as.
+  if (level) {
+    const label = level === "beginner" ? "Beginner" : level === "advanced" ? "Advanced" : "Intermediate";
+    return { level: label, atLevel: poses.length, total: poses.length };
+  }
+  let hardest: SessionDifficulty["level"] = "Beginner";
   for (const p of poses) {
-    if (LEVEL_ORDER[p.difficulty] > LEVEL_ORDER[level]) level = p.difficulty;
+    if (LEVEL_ORDER[p.difficulty] > LEVEL_ORDER[hardest]) hardest = p.difficulty;
   }
   return {
-    level,
-    atLevel: poses.filter((p) => p.difficulty === level).length,
+    level: hardest,
+    atLevel: poses.filter((p) => p.difficulty === hardest).length,
     total: poses.length,
   };
 }
@@ -177,27 +187,42 @@ export function sessionIntensity(poses: PreflightPose[] | Asana[]): SessionInten
   if (activeWeight === 0 || (restShare >= 0.55 && activeScore < 1.6)) {
     return {
       level: "Gentle",
-      reason: `${restfulCount} of ${poses.length} poses are restorative or lying down.`,
+      reason:
+        poses.length === 1
+          ? "A restful pose."
+          : `${restfulCount} of ${poses.length} poses are restorative or lying down.`,
     };
   }
   if (activeScore >= 1.55) {
     return {
       level: "Strong",
-      reason: `${activeCount} of ${poses.length} poses are demanding shapes held for real time.`,
+      reason:
+        poses.length === 1
+          ? "A demanding pose held for real time."
+          : `${activeCount} of ${poses.length} poses are demanding shapes held for real time.`,
     };
   }
   return {
     level: "Moderate",
-    reason: `A mix of ${activeCount} active and ${restfulCount} restful shapes.`,
+    reason:
+      poses.length === 1
+        ? "An active pose at a steady pace."
+        : restfulCount === 0
+          ? "Active poses at a steady pace."
+          : `A mix of ${activeCount} active and ${restfulCount} restful shapes.`,
   };
 }
 
 /** Catalog modification lines for the poses in this queue, deduplicated. */
-export function sessionModifications(poses: Asana[]): SessionModification[] {
+export function sessionModifications(
+  poses: Asana[],
+  level?: VariationLevel | null,
+): SessionModification[] {
   const seen = new Set<string>();
   const out: SessionModification[] = [];
   for (const p of poses) {
-    const text = p.modifications?.trim();
+    const guide = level ? poseLevelGuide(p.slug, level) : null;
+    const text = guide ? guide.modify.join(" ") : p.modifications?.trim();
     if (!text || seen.has(p.slug)) continue;
     seen.add(p.slug);
     out.push({ slug: p.slug, english: p.english, text });
@@ -219,12 +244,15 @@ export function buildSessionPreflight(opts: {
   mode?: InstructionMode;
   /** The length the practitioner asked for, when a screen asked. */
   requestedMinutes?: number | null;
+  /** Set when the practice is one pose at the level picked on its page. */
+  level?: VariationLevel | null;
 }): SessionPreflight {
+  const level = opts.level ?? null;
   const mode = opts.mode ?? "guided";
   const poses = opts.poses;
   const timed = toTimedPoses(poses);
   const totalSeconds = Math.round(guidedSessionSeconds(timed, mode));
-  const equipment = sessionEquipment(poses);
+  const equipment = sessionEquipment(poses, level);
 
   const equipmentAlternatives: EquipmentAlternative[] = [];
   // A floor-free practice stays floor-free: no swap may put someone on the
@@ -250,20 +278,21 @@ export function buildSessionPreflight(opts: {
     mode,
     modeLabel: INSTRUCTION_MODE_LABEL[mode],
     modeDescription: instructionModeDescription(mode),
-    difficulty: sessionDifficulty(poses),
+    difficulty: sessionDifficulty(poses, level),
     intensity: sessionIntensity(poses),
     equipment,
     equipmentSentence: equipmentSentence(equipment.required),
     optionalEquipmentSentence: equipmentNouns(equipment.optional),
     equipmentAlternatives,
-    modifications: sessionModifications(poses),
+    modifications: sessionModifications(poses, level),
     usesStaticReference: poses.some(
       (p) => poseDemoAvailability(p.slug).kind !== "movement" && !isFullSequencePose(p.slug),
     ),
     usesLiveActionPreview:
       poses.length > 0 && poses.every((p) => isFullSequencePose(p.slug)),
     imageCaveats: poses.flatMap((p) => {
-      const caveat = poseImageCaveat(p.slug);
+      const caveat =
+        poseImageCaveat(p.slug) ?? (level ? variationVisualMismatchFor(p, level) : null);
       return caveat ? [{ slug: p.slug, english: p.english, caveat }] : [];
     }),
     fit:

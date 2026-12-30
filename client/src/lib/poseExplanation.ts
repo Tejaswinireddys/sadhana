@@ -1,4 +1,5 @@
 import type { Asana, Category, Difficulty } from "@/data/content";
+import { poseLevelGuide } from "@/data/poseLevelGuides";
 import { stepsForVariation } from "@/lib/poseLesson";
 
 /**
@@ -263,6 +264,24 @@ function formCuesFromCatalog(asana: Asana, rawForm: string[], level: Difficulty)
   return kept.slice(0, 5);
 }
 
+function levelKey(level: Difficulty): "beginner" | "intermediate" | "advanced" {
+  return level === "Beginner" ? "beginner" : level === "Advanced" ? "advanced" : "intermediate";
+}
+
+/**
+ * The condition a caution is about, without its advice. "Acute low-back injury"
+ * and "Lower back injury — keep the spine long" were listed as two cautions.
+ */
+function cautionKey(line: string): string {
+  return line
+    .toLowerCase()
+    .split(/—|\(/)[0]!
+    .replace(/\b(acute|recent)\b/g, "")
+    .replace(/\blow(er)?[- ]back\b/g, "low back")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Build elegant teaching panels from the asana model.
  * Defaults to the catalog difficulty — never a blanket Intermediate when the
@@ -273,12 +292,7 @@ export function buildPoseExplanation(
   level?: Difficulty,
 ): PoseExplanationContent {
   const resolved = level ?? asana.difficulty;
-  const key =
-    resolved === "Beginner"
-      ? "beginner"
-      : resolved === "Advanced"
-        ? "advanced"
-        : "intermediate";
+  const key = levelKey(resolved);
 
   const primary = asana.variations[key];
   const beginner = asana.variations.beginner;
@@ -288,7 +302,10 @@ export function buildPoseExplanation(
     ...(primary.cues.length ? primary.cues : intermediate.cues),
     ...(!primary.cues.length && !intermediate.cues.length ? beginner.cues : []),
   ]);
-  const formCues = formCuesFromCatalog(asana, rawForm, resolved);
+  const guide = poseLevelGuide(asana.slug, key);
+  // The category bank writes for a family, not a pose: it told a seated fold to
+  // keep "weight staying in the heels". Authored levels use their own cues.
+  const formCues = guide ? rawForm : formCuesFromCatalog(asana, rawForm, resolved);
 
   // Align / teaching topics must follow the selected variation — never the
   // full/default asana.steps when a variation adapts its steps.
@@ -298,7 +315,7 @@ export function buildPoseExplanation(
     variantSteps.length > 0
       ? variantSteps
       : asana.steps.map((s) => s.text);
-  const alignmentTips = uniq([
+  const alignmentTips = guide ? guide.align : uniq([
     ...alignmentSource.filter((t) => t.length > 0 && t.length < 160).slice(0, 4),
     ...(variantSteps.length === 0 && !isPlaceholderCues(beginner.cues)
       ? beginner.cues.slice(0, 2)
@@ -311,8 +328,8 @@ export function buildPoseExplanation(
       (line) =>
         !listedCautions.some(
           (caution) =>
-            caution.toLowerCase().includes(line.toLowerCase()) ||
-            line.toLowerCase().includes(caution.toLowerCase().split("—")[0]!.trim()),
+            cautionKey(caution).includes(cautionKey(line)) ||
+            cautionKey(line).includes(cautionKey(caution)),
         ),
     ),
   ]).slice(0, 5);
@@ -341,13 +358,15 @@ export function buildPoseExplanation(
       feelIt.length > 0
         ? feelIt
         : asana.benefits.slice(0, 3),
-    modification: asana.modifications,
+    modification: guide ? guide.modify.join(" ") : asana.modifications,
   };
 }
 
 /** Short rotating cues suitable for the guided-session hold phase. */
-export function practiceHoldCues(asana: Asana): string[] {
-  const expl = buildPoseExplanation(asana);
+export function practiceHoldCues(asana: Asana, level?: Difficulty): string[] {
+  const expl = buildPoseExplanation(asana, level);
+  const guide = poseLevelGuide(asana.slug, levelKey(level ?? asana.difficulty));
+  if (guide) return [guide.hold, ...guide.align];
   return uniq([
     ...expl.formCues.slice(0, 3),
     expl.breathCue,

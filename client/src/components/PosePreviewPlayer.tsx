@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
-import { cueAt, fetchVttCues, type VttCue } from "@/lib/vttCaptions";
+import { cueAtHoldingGaps, fetchVttCues, type VttCue } from "@/lib/vttCaptions";
 import { LIVE_ACTION_PREVIEW_LABEL } from "@/data/liveActionPoseMedia";
 
 export function PosePreviewPlayer({
@@ -87,7 +87,7 @@ export function PosePreviewPlayer({
     });
   }, [mediaOwner]);
 
-  const spoken = captionsOn ? cueAt(cues, time) : null;
+  const spoken = cueAtHoldingGaps(cues, time);
 
   const syncAudio = (nextTime: number, shouldPlay: boolean) => {
     const audio = audioRef.current;
@@ -119,12 +119,14 @@ export function PosePreviewPlayer({
 
   return (
     <div
-      className="relative mx-auto w-full max-w-sm"
+      className="mx-auto w-full max-w-sm space-y-2"
       data-testid={`pose-preview-player-${slug}`}
     >
+      {/* The frame is exactly the picture, so the badge stays inside it. */}
+      <div className="relative mx-auto aspect-[9/16] h-[min(54vh,34rem)] max-w-full sm:h-[min(60vh,36rem)]">
       <video
         ref={videoRef}
-        className="mx-auto aspect-[9/16] max-h-[70vh] w-full rounded-xl bg-card object-contain"
+        className="h-full w-full rounded-xl bg-card object-contain"
         playsInline
         muted
         preload="metadata"
@@ -178,15 +180,18 @@ export function PosePreviewPlayer({
           Loading preview…
         </p>
       ) : null}
-      {spoken ? (
+      </div>
+      {/* Under the picture, never over the body. The box keeps its height so
+          the page does not jump between lines; it is absent before play. */}
+      {captionsOn && cues.length > 0 && (playing || time > 0) ? (
         <p
-          className="absolute inset-x-3 bottom-16 z-10 rounded-md bg-foreground/85 px-2 py-1.5 text-center text-xs leading-snug text-background"
+          className="flex min-h-[3.25rem] items-center justify-center rounded-md bg-foreground/90 px-3 py-1.5 text-center text-xs leading-snug text-background"
           data-testid={`pose-preview-caption-${slug}`}
         >
           {spoken}
         </p>
       ) : null}
-      <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-1.5 rounded-full bg-background/90 px-2 py-1 shadow-sm backdrop-blur-sm">
+      <div className="flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-1 shadow-sm">
         <Button
           type="button"
           size="icon"

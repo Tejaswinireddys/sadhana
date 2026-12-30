@@ -20,14 +20,15 @@ import { PoseLessonStage, type LessonStageMediaState } from "@/components/PoseLe
 import {
   buildPoseLesson,
   formatLessonClock,
-  namedSideIn,
   nextStepStart,
   phaseLabelFor,
   previousStepStart,
   segmentAt,
   segmentStartAt,
   liveActionMediaTime,
-  liveActionSegmentUsesVtt,
+  liveActionCaptionAt,
+  lessonVoiceTime,
+  holdRemainingAt,
 } from "@/lib/poseLesson";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import { unlockAudio } from "@/lib/audioUnlock";
@@ -68,16 +69,19 @@ const TABS: { id: TeachTab; label: string; icon: typeof Target }[] = [
 /**
  * Teaching topics for one pose. Owns its own tab so the detail page can place
  * it in the Cues panel without the lesson stage. Watch-outs are omitted when
- * the page shows them under Cautions.
+ * the page shows them under Cautions, and Align when the page already lists
+ * "Alignment and breath" in its how-to.
  */
 export function PoseTeachRail({
   slug,
   level,
   includeWatch = true,
+  includeAlign = true,
 }: {
   slug: string;
   level?: LessonLevel;
   includeWatch?: boolean;
+  includeAlign?: boolean;
 }) {
   const asana = asanaBySlug(slug);
   const [tab, setTab] = useState<TeachTab>("form");
@@ -88,7 +92,9 @@ export function PoseTeachRail({
     () => (asana ? buildPoseExplanation(asana, difficulty) : null),
     [asana, difficulty],
   );
-  const tabs = includeWatch ? TABS : TABS.filter((item) => item.id !== "watch");
+  const tabs = TABS.filter(
+    (item) => (includeWatch || item.id !== "watch") && (includeAlign || item.id !== "align"),
+  );
 
   useEffect(() => {
     setTab("form");
@@ -288,33 +294,36 @@ export function PoseExplanation({
     };
   }, [started, playing, completed, stalled, lesson]);
 
-  // Narration is slaved to the lesson clock: paused when paused, silent while
-  // the demonstration is buffering.
-  useEffect(() => {
-    const a = audioRef.current;
-    if (!a || !voiceEnabled) return;
-    if (!started || !playing || completed || stalled) {
-      a.pause();
-      return;
-    }
-    void a.play().catch(() => undefined);
-  }, [started, playing, completed, stalled, voiceEnabled, current?.id]);
+  // Where the recording should be right now, or null when it should be quiet.
+  const voiceTime = lesson && started ? lessonVoiceTime(lesson, timeSec) : null;
+  const speaking = voiceTime != null;
 
-  // The spoken pass is one minute. After a side switch the same pass plays
-  // again, so the voice has to jump back to the matching second.
+  // Every step has its own sentence, so the voice jumps with Next and Back and
+  // moves on when a long hold ends.
   useEffect(() => {
     const a = audioRef.current;
-    if (!a || !lesson || !started || !isFullSequencePose(slug)) return;
-    const target = liveActionMediaTime(lesson, timeSec);
+    if (!a || voiceTime == null) return;
     if (!Number.isFinite(a.duration) || a.duration <= 0) return;
-    if (Math.abs(a.currentTime - target) > 0.4) {
+    if (Math.abs(a.currentTime - voiceTime) > 0.4) {
       try {
-        a.currentTime = Math.min(a.duration, target);
+        a.currentTime = Math.min(a.duration, voiceTime);
       } catch {
         /* seek abort */
       }
     }
-  }, [timeSec, lesson, started, slug]);
+  }, [voiceTime]);
+
+  // Narration is slaved to the lesson clock: paused when paused, silent while
+  // the demonstration is buffering and once its line for this step is over.
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a || !voiceEnabled) return;
+    if (!playing || completed || stalled || !speaking) {
+      a.pause();
+      return;
+    }
+    void a.play().catch(() => undefined);
+  }, [playing, completed, stalled, voiceEnabled, speaking, current?.id]);
 
   if (!asana || !expl || !lesson) return null;
 
@@ -327,22 +336,6 @@ export function PoseExplanation({
     setTimeSec(clamped);
     setCompleted(false);
     setRestartToken((n) => n + 1);
-    const a = audioRef.current;
-    if (a) {
-      try {
-        // Seek to the lesson clock, not a stretched ratio — the 60s preview
-        // and its voiceover were authored together, so step 2 must land on
-        // the step 2 line rather than leaving the intro caption on screen.
-        const mediaTime = liveActionMediaTime(lesson, clamped);
-        if (a.duration && Number.isFinite(a.duration)) {
-          a.currentTime = Math.min(a.duration, mediaTime);
-        } else {
-          a.currentTime = mediaTime;
-        }
-      } catch {
-        /* seek abort */
-      }
-    }
     setKeepInView((n) => n + 1);
   };
 
@@ -370,9 +363,11 @@ export function PoseExplanation({
   const hasStudioDemo = studioPoseDemos.has(asana.slug);
   const activeStepNumber = current?.stepNumber ?? null;
   const firstSide = useMemo(
-    () => (lesson ? namedSideIn(lesson.steps) : "right"),
+    () => (lesson.segments[0]?.side === "left" ? "left" : "right"),
     [lesson],
   );
+  const mirrored = training && !!current && current.side !== "both" && current.side !== firstSide;
+  const holdLeft = holdRemainingAt(lesson, timeSec);
   const segmentProgress =
     training && current
       ? Math.max(
@@ -450,9 +445,8 @@ export function PoseExplanation({
       level={resolvedLevel}
       playing={training && playing}
       clipTimeSec={training ? liveActionMediaTime(lesson, timeSec) : 0}
-      spokenOverride={
-        training && current && !liveActionSegmentUsesVtt(lesson, current) ? current.cue : null
-      }
+      spokenCaption={training ? liveActionCaptionAt(lesson, timeSec) : null}
+      mirrored={mirrored}
       restartToken={restartToken}
       focus={training ? current?.focus ?? null : null}
       caption={
@@ -477,14 +471,14 @@ export function PoseExplanation({
         "w-full",
         portraitLesson
           ? training
-            ? "mx-auto h-auto w-full max-w-sm [&_video]:mx-auto [&_video]:h-[42vh] [&_video]:w-auto [&_video]:max-w-full sm:[&_video]:h-[min(58vh,32rem)] [@media(max-height:700px)]:[&_video]:h-[40vh]"
+            ? "mx-auto h-auto w-full max-w-sm"
             : hero
               ? "mx-auto aspect-[9/16] h-[min(62vh,32rem)] w-full max-w-sm"
               : "mx-auto aspect-[9/16] h-[min(70vh,36rem)] w-full max-w-sm"
           : training
-            ? "aspect-[3/4] max-h-[min(34vh,18rem)] landscape:max-h-[min(28vh,11rem)] sm:aspect-video"
+            ? "aspect-[3/4] max-h-[min(34vh,18rem)] w-full [@media(min-height:700px)]:max-h-[40vh] landscape:max-h-[min(28vh,11rem)] sm:aspect-video sm:[@media(min-height:700px)]:max-h-[min(48vh,28rem)]"
             : hero
-              ? "h-40 w-full sm:aspect-video sm:h-auto sm:max-h-[min(40vh,20rem)]"
+              ? "h-[min(38vh,19rem)] w-full sm:h-[min(52vh,28rem)]"
               : "aspect-[3/4] max-h-[min(46vh,26rem)] sm:aspect-video",
       )}
       data-testid={`demo-hero-${asana.slug}`}
@@ -581,6 +575,9 @@ export function PoseExplanation({
                       ? ` · Round ${current.cycle.round} of ${current.cycle.totalRounds}`
                       : ""}
                     {current.side !== "both" ? ` · ${current.side} side` : ""}
+                    {holdLeft != null ? (
+                      <span data-testid="lesson-hold-remaining">{` · Hold ${formatLessonClock(holdLeft)}`}</span>
+                    ) : null}
                   </span>
                   <span className="tabular-nums" data-testid="lesson-remaining">
                     {formatLessonClock(remaining)} left
@@ -618,8 +615,8 @@ export function PoseExplanation({
                   : isFullSequencePose(asana.slug)
                     ? `This lesson plays an AI-generated preview of ${asana.english}, about one minute of picture, voice, and captions. Use it as a practice aid. It is not a filmed class with a reviewed teacher.`
                     : isLiveActionPoseMedia(asana.slug)
-                      ? `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows an AI-generated still reference beside the written cues. It does not show the movement into or out of the pose.`
-                      : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
+                      ? `This lesson uses an AI-generated picture and step-by-step cues. There is no movement video of ${asana.english} yet, so follow the words for how to move in and out.`
+                      : `This lesson uses a picture and step-by-step cues. There is no movement video of ${asana.english} yet, so follow the words for how to move in and out.`}
               </p>
             ) : null}
 
@@ -649,6 +646,9 @@ export function PoseExplanation({
                     {phaseLabelFor(current.phase)}
                     {activeStepNumber ? ` · Step ${activeStepNumber} of ${lesson.steps.length}` : ""}
                     {current.side !== "both" ? ` · ${current.side} side` : ""}
+                    {holdLeft != null ? (
+                      <span data-testid="lesson-hold-remaining">{` · Hold ${formatLessonClock(holdLeft)}`}</span>
+                    ) : null}
                   </span>
                   <span className="tabular-nums" data-testid="lesson-remaining">
                     {formatLessonClock(remaining)} left
@@ -670,7 +670,7 @@ export function PoseExplanation({
                 </p>
               ) : null}
               {lesson.variationVisualMismatch ? (
-                <p className="order-3 hidden rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground sm:block">
+                <p className="order-3 rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground" data-testid="lesson-variation-note">
                   {lesson.variationVisualMismatch}
                 </p>
               ) : null}

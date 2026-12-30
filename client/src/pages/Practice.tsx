@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AnimatedPose } from "@/components/AnimatedAsana";
+import { PoseImage } from "@/components/PoseImage";
 import { EmptyState } from "@/components/EmptyState";
 import { MoodCheckIn } from "@/components/MoodCheckIn";
 import { Confetti } from "@/components/Confetti";
@@ -12,6 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { logPracticeSession } from "@/lib/logPracticeSession";
 import { resolvePreMood, shouldAskPreMood } from "@/lib/moods";
+import { countOf } from "@/lib/plural";
+import { formatHoldLabel } from "@/lib/formatDuration";
 import { sessionCredit, sessionHeadline } from "@/lib/sessionCredit";
 import { breathBySlug, type Mood } from "@/data/content";
 import { Link } from "wouter";
@@ -64,6 +67,8 @@ export default function Practice() {
   const [finished, setFinished] = useState(false);
   const [index, setIndex] = useState(0);
   const [remaining, setRemaining] = useState(0);
+  /** Which side of a one-sided pose is being held; the timer ran only the first. */
+  const [side, setSide] = useState<1 | 2>(1);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [elapsedTotal, setElapsedTotal] = useState(0);
@@ -98,7 +103,9 @@ export default function Practice() {
 
   const chime = useCallback(() => {
     if (muted || !voiceEnabled) return;
-    chime();
+    // Was `chime()`: it called itself until the stack ran out, so the timer
+    // crashed at the end of every pose and the practice was never saved.
+    playChime();
   }, [muted, voiceEnabled]);
 
   // Restore mid-session progress after refresh.
@@ -111,6 +118,7 @@ export default function Practice() {
         todays[Math.min(sessionProgress.index, todays.length - 1)]?.holdSeconds ??
         30,
     );
+    setSide(sessionProgress.side === 2 ? 2 : 1);
     setElapsedTotal(sessionProgress.elapsedTotal ?? 0);
     setStarted(!!sessionProgress.started);
     setPaused(true);
@@ -128,11 +136,12 @@ export default function Practice() {
       mode: "practice",
       index,
       remaining,
+      side,
       started: true,
       elapsedTotal,
       paused,
     });
-  }, [started, finished, index, remaining, elapsedTotal, paused, todays.length, saveProgress]);
+  }, [started, finished, index, side, remaining, elapsedTotal, paused, todays.length, saveProgress]);
 
   // Persist the session + auto-journal + milestone celebration. Runs once the
   // post-mood check-in resolves (picked or skipped).
@@ -227,6 +236,7 @@ export default function Practice() {
     setStarted(true);
     setFinished(false);
     setIndex(0);
+    setSide(1);
     setRemaining(todays[0].holdSeconds);
     setElapsedTotal(0);
     setPaused(false);
@@ -239,6 +249,7 @@ export default function Practice() {
   };
 
   const nextPose = useCallback(() => {
+    setSide(1);
     setIndex((i) => {
       if (i + 1 >= todays.length) {
         return i;
@@ -250,6 +261,7 @@ export default function Practice() {
   }, [todays, chime]);
 
   const prevPose = useCallback(() => {
+    setSide(1);
     setIndex((i) => {
       if (i <= 0) return i;
       setRemaining(todays[i - 1].holdSeconds);
@@ -267,6 +279,11 @@ export default function Practice() {
       setElapsedTotal((e) => e + 1);
       setRemaining((r) => {
         if (r <= 1) {
+          if (todays[index]?.sides === "each" && side === 1) {
+            chime();
+            setSide(2);
+            return todays[index].holdSeconds;
+          }
           completedIndices.current.add(index);
           if (index + 1 >= todays.length) {
             clearInterval(t);
@@ -274,6 +291,7 @@ export default function Practice() {
             return 0;
           } else {
             chime();
+            setSide(1);
             setIndex((i) => i + 1);
             return todays[index + 1].holdSeconds;
           }
@@ -282,7 +300,7 @@ export default function Practice() {
       });
     }, 1000);
     return () => clearInterval(t);
-  }, [started, paused, index, todays, finish, chime]);
+  }, [started, paused, index, side, todays, finish, chime]);
 
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -330,7 +348,19 @@ export default function Practice() {
           }}
         />
         <div className="animate-fade-in flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center">
-          <AnimatedPose pose="savasana" size={120} className="text-primary" />
+          {/* The pose just practised; this was always a figure lying in Savasana. */}
+          <div className="h-40 w-24 overflow-hidden rounded-2xl bg-accent/30">
+            <PoseImage
+              slug={todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ?? "savasana"}
+              aspect="aspect-[9/16]"
+              rounded="rounded-2xl"
+              breath={false}
+              shadow={false}
+              fit="contain"
+              className="bg-transparent"
+              testId="practice-complete-illustration"
+            />
+          </div>
           <h1 className="font-serif text-3xl" data-testid="practice-complete-headline">
             {sessionHeadline({
               counts: credited,
@@ -342,7 +372,7 @@ export default function Practice() {
           </h1>
           <p className="text-muted-foreground">
             {credited
-              ? `You practiced ${finishedMinutes.current} minutes.`
+              ? `You practiced ${countOf(finishedMinutes.current, "minute")}.`
               : "Skipping through doesn't count toward your streak."}
             {credited && sessionLogged.current
               ? " Session logged."
@@ -460,7 +490,7 @@ export default function Practice() {
                     </span>
                     {i + 1}. {a.english}
                   </span>
-                  <span className="text-xs text-muted-foreground">Hold {a.holdSeconds}s</span>
+                  <span className="text-xs text-muted-foreground">{formatHoldLabel(a.holdSeconds, a.sides)}</span>
                 </div>
               ))}
               {suggestedBreath && (
@@ -504,10 +534,15 @@ export default function Practice() {
       <p className="mb-1 text-sm uppercase tracking-widest text-muted-foreground">
         Pose {index + 1} of {todays.length}
       </p>
-      <div className="text-primary">
+      <div className={side === 2 ? "-scale-x-100 text-primary" : "text-primary"}>
         <AnimatedPose pose={current?.pose || "mountain"} size={180} />
       </div>
-      <h1 className="mt-2 font-serif text-3xl" data-testid="text-current-pose">{current?.english}</h1>
+      <h1 className="mt-2 font-serif text-3xl" data-testid="text-current-pose">
+        {current?.english}
+        {current?.sides === "each" && (
+          <span className="text-lg text-muted-foreground">{` · side ${side}`}</span>
+        )}
+      </h1>
       <p className="text-muted-foreground">{current?.sanskrit}</p>
       <p className="text-sm text-muted-foreground">{current?.breathing}</p>
 

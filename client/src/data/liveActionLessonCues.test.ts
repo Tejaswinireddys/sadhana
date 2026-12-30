@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { parseVtt, cueAtHoldingGaps } from "../lib/vttCaptions.ts";
 import {
   buildPoseLesson,
+  liveActionCaptionAt,
   liveActionCaptionsForSegment,
+  mirrorCue,
   segmentAt,
 } from "../lib/poseLesson.ts";
 import { LIVE_ACTION_POSE_SLUGS } from "./liveActionPoseMedia.ts";
@@ -27,22 +29,24 @@ describe("live-action lesson captions", () => {
       const lesson = buildPoseLesson({ slug, level: "beginner" })!;
       const map = LIVE_ACTION_STEP_CUES[slug]!;
       assert.ok(map.steps.length >= 4, `${slug} step map`);
-      const switchAt = lesson.segments.find((segment) => segment.phase === "side_change");
-      for (const segment of lesson.segments) {
+      assert.equal(map.steps.length, lesson.steps.length, `${slug} teaches a step with no spoken line`);
+      const switchAt = lesson.segments.findIndex((segment) => segment.phase === "side_change");
+      for (const [index, segment] of lesson.segments.entries()) {
         const allowed = liveActionCaptionsForSegment(slug, segment);
         assert.ok(allowed.length > 0, `${slug} ${segment.id} has no mapped cues`);
-        if (switchAt && segment.startSec >= switchAt.startSec) {
-          assert.equal(allowed[0], segment.cue);
-          continue;
-        }
-        const atStart = cueAtHoldingGaps(
-          LIVE_ACTION_CUES[slug]!.map((cue) => ({ ...cue })),
-          Math.min(segment.startSec + 0.05, segment.startSec + segment.durationSec - 0.05),
-        );
+        const atStart = liveActionCaptionAt(lesson, segment.startSec + 0.05);
+        const atEnd = liveActionCaptionAt(lesson, segment.startSec + segment.durationSec - 0.05);
         assert.ok(
           atStart && allowed.includes(atStart),
           `${slug} ${segment.phase} step ${segment.stepNumber} showed "${atStart}"`,
         );
+        assert.ok(atEnd && allowed.includes(atEnd), `${slug} ${segment.id} ended on "${atEnd}"`);
+        if (switchAt >= 0 && index > switchAt) {
+          // Second side: the same line as the first side, with left and right swapped.
+          const first = lesson.segments[index - switchAt - 1]!;
+          assert.equal(first.phase, segment.phase);
+          assert.deepEqual(allowed, liveActionCaptionsForSegment(slug, first).map(mirrorCue));
+        }
         const mid = segmentAt(lesson, segment.startSec + segment.durationSec / 2);
         assert.equal(mid?.id, segment.id);
       }

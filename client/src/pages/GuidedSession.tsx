@@ -71,7 +71,7 @@ import {
   withSessionStarted,
 } from "@/lib/guidedLiveAnnounce";
 import { unlockAudio } from "@/lib/audioUnlock";
-import { type Mood } from "@/data/content";
+import { type Difficulty, type Mood } from "@/data/content";
 import type { Preferences } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { formatClock } from "@/lib/formatDuration";
@@ -104,6 +104,8 @@ import { momentumClass } from "@/lib/poseMomentum";
 import { PoseImage } from "@/components/PoseImage";
 import { PoseTipsSheet, PoseTipsTrigger } from "@/components/PoseTipsSheet";
 import { practiceHoldCues } from "@/lib/poseExplanation";
+import { authoredLessonSteps, guidedPoseLevel } from "@/data/poseLevelGuides";
+import { guidedPictureTime } from "@/data/liveActionLessonCues";
 import { exactExitCueFor, exactSideChangeCueFor, namedSideIn, mirrorCue, transitionCue } from "@/lib/poseLesson";
 import {
   fetchPoseMedia,
@@ -355,8 +357,9 @@ export default function GuidedSession() {
         poses: todays.map((a) => ({ ...a, holdSeconds: a.holdSeconds, sides: a.sides })),
         mode: instructionMode,
         requestedMinutes: meta.plannedMinutes ?? null,
+        level: meta.poseLevel ?? null,
       }),
-    [todays, instructionMode, meta.plannedMinutes],
+    [todays, instructionMode, meta.plannedMinutes, meta.poseLevel],
   );
 
   /**
@@ -385,6 +388,7 @@ export default function GuidedSession() {
         preMood: meta.preMood ?? null,
         introPoseSlug: meta.introPoseSlug ?? null,
         careRegions: meta.careRegions ?? null,
+        poseLevel: meta.poseLevel ?? null,
       });
       toast({
         title: "Swapped for a prop-free pose",
@@ -570,12 +574,30 @@ export default function GuidedSession() {
     setPreMood(known);
     setShowPreMood(shouldAskPreMood(known));
   }, [meta.preMood, meta.label, started]);
+  const teachLevel = current ? guidedPoseLevel(current.slug, meta.poseLevel) : null;
+  const teachDifficulty: Difficulty | undefined =
+    teachLevel === "beginner"
+      ? "Beginner"
+      : teachLevel === "advanced"
+        ? "Advanced"
+        : teachLevel === "intermediate"
+          ? "Intermediate"
+          : undefined;
   const holdCues = useMemo(
-    () => (current ? practiceHoldCues(current) : FALLBACK_HOLD_CUES)
+    () => (current ? practiceHoldCues(current, teachDifficulty) : FALLBACK_HOLD_CUES)
       .map((cue) => side === 2 ? mirrorCue(cue) : cue),
-    [current, side],
+    [current, side, teachDifficulty],
   );
   const stepTexts = useMemo(() => (current?.steps ?? []).map((s) => s.text), [current]);
+  /**
+   * The steps to read when no recording is setting the words: voice off, the
+   * short Flow cue, the second side. The recorded voice keeps `stepTexts`,
+   * because that is what it says.
+   */
+  const writtenSteps = useMemo(
+    () => (current && teachLevel && authoredLessonSteps(current.slug, teachLevel)) || stepTexts,
+    [current, teachLevel, stepTexts],
+  );
 
   // Resolve cue list + playback kind whenever the pose / prefs / manifest change.
   useEffect(() => {
@@ -684,11 +706,11 @@ export default function GuidedSession() {
   const useRecordedCueTiming = voiceTeaching && voiceEnabled && Boolean(src) && !audioBrokenRef.current && side === 1;
   const activeCues: NarrationCue[] = useMemo(() => coachingCues({
     recorded: playback?.cues ?? [],
-    steps: stepTexts,
+    steps: useRecordedCueTiming ? stepTexts : writtenSteps,
     recordedTiming: useRecordedCueTiming,
     duration: SILENT_INSTRUCTION_SECONDS,
     side,
-  }), [playback, stepTexts, useRecordedCueTiming, side]);
+  }), [playback, stepTexts, writtenSteps, useRecordedCueTiming, side]);
   const srPoseLine = poseAndCueAnnouncement(
     current?.english ?? "",
     cueTextForGuidedPhase({
@@ -1145,7 +1167,7 @@ export default function GuidedSession() {
   const startInstruction = useCallback(
     (whichSide: 1 | 2, opts?: { full?: boolean }) => {
       const fallbackCues = coachingCues({
-        recorded: [], steps: stepTexts, recordedTiming: false,
+        recorded: [], steps: writtenSteps, recordedTiming: false,
         duration: SILENT_INSTRUCTION_SECONDS, side: whichSide,
       });
       const full =
@@ -1228,7 +1250,7 @@ export default function GuidedSession() {
         speechPlayerRef.current.tick(0);
       }
     },
-    [voiceEnabled, instructionMode, isRepeatPose, pace, src, allowRobotVoice, stepTexts, muted],
+    [voiceEnabled, instructionMode, isRepeatPose, pace, src, allowRobotVoice, writtenSteps, muted],
   );
 
   const enterHold = useCallback(() => {
@@ -2167,7 +2189,7 @@ export default function GuidedSession() {
           : "Switch sides"
         : isHold
           ? phaseRemaining <= 5 && current
-            ? `${breathLabel} Prepare to exit: ${exactExitCueFor(current, currentSideName, side === 2)}`
+            ? `${breathLabel} Prepare to exit: ${exactExitCueFor(current, side === 2)}`
             : `${breathLabel} ${holdCues[cueIndex % holdCues.length] ?? ""}`.trim()
           : activeCues[stepIndex]?.text || steps[stepIndex]?.text || "";
 
@@ -2237,7 +2259,7 @@ export default function GuidedSession() {
             silentElapsedRef.current = 0;
             speechPlayerRef.current?.cancel();
             speechPlayerRef.current = createSpeechCuePlayer({
-              cues: coachingCues({ recorded: [], steps: stepTexts, recordedTiming: false,
+              cues: coachingCues({ recorded: [], steps: writtenSteps, recordedTiming: false,
                 duration: SILENT_INSTRUCTION_SECONDS, side }),
               pace,
               muted,
@@ -2419,7 +2441,18 @@ export default function GuidedSession() {
                     }
                     restartToken={live ? videoRestartToken : 0}
                     syncVideoToVoice
-                    narrationTime={live ? narrationTime : 0}
+                    narrationTime={
+                      live
+                        ? guidedPictureTime({
+                            slug: layer.slug,
+                            phase,
+                            recorded: useRecordedCueTiming,
+                            narrationTime,
+                            stepIndex,
+                            stepProgress,
+                          })
+                        : 0
+                    }
                     narrationDuration={
                       live
                         ? voiceTeaching &&
@@ -2480,7 +2513,7 @@ export default function GuidedSession() {
       */}
       <div
         className={cn(
-          "shrink-0 overflow-y-auto px-4 pb-5 pt-4 transition-[opacity,border-color] duration-500 motion-reduce:transition-none",
+          "shrink-0 overflow-y-auto px-4 pb-3 pt-2 transition-[opacity,border-color] duration-500 motion-reduce:transition-none",
           // The controls took 317 of 568 pixels at 320x568, leaving the
           // demonstration a sliver. Cap the panel so the media keeps the larger
           // share; the panel scrolls rather than squeezing the figure.
@@ -2495,7 +2528,9 @@ export default function GuidedSession() {
           chromeVisible ? "border-t border-border" : "border-t border-transparent",
         )}
       >
-        <div className="mx-auto flex max-w-lg flex-col items-center gap-3 [@media(max-height:700px)]:gap-1.5">
+        <div className="mx-auto flex max-w-lg flex-col items-center gap-2 [@media(max-height:700px)]:gap-1.5">
+          {/* One line: stacked, the clock and its label cost the picture 30px. */}
+          <div className="flex items-baseline justify-center gap-3">
           <span
             className="font-serif text-4xl tabular-nums sm:text-5xl [@media(max-height:700px)]:text-3xl"
             data-testid="guided-countdown"
@@ -2508,6 +2543,7 @@ export default function GuidedSession() {
           >
             {guidedPhaseLabel(phase)}
           </p>
+          </div>
 
           {isHold && holdBudget > 0 && (
             <div
@@ -2534,7 +2570,7 @@ export default function GuidedSession() {
             className={cn(
               "min-h-[3rem] px-2 text-center text-foreground",
               "[@media(max-height:700px)]:line-clamp-2 [@media(max-height:700px)]:min-h-0",
-              isHold ? "text-base" : "text-lg font-medium",
+              isHold ? "text-base" : "text-base font-medium leading-snug sm:text-lg",
               !captionsOn && "sr-only",
             )}
             data-testid="guided-caption"
@@ -2561,7 +2597,11 @@ export default function GuidedSession() {
           */}
           <div
             className={cn(
-              "sticky bottom-0 z-10 flex flex-nowrap items-center justify-center gap-2 overflow-x-auto bg-background/95 py-1 backdrop-blur-sm transition-opacity duration-500 motion-reduce:transition-none",
+              "sticky bottom-0 z-10 flex w-full flex-wrap items-center justify-center gap-2 bg-background/95 py-1 backdrop-blur-sm transition-opacity duration-500 motion-reduce:transition-none sm:w-max sm:flex-nowrap",
+              // Nine controls do not fit one phone row, and a centred row cut
+              // off both ends: Previous on the left, Captions and Tips on the
+              // right. Tall phones get two rows; short ones scroll from the start.
+              "[@media(max-height:700px)]:flex-nowrap [@media(max-height:700px)]:justify-[safe_center] [@media(max-height:700px)]:overflow-x-auto",
               chromeVisible ? "opacity-100" : "pointer-events-none opacity-0",
             )}
             data-testid="guided-transport"
@@ -2688,6 +2728,7 @@ export default function GuidedSession() {
         onOpenChange={setTipsOpen}
         practicePaused
         side={side}
+        difficulty={teachDifficulty}
       />
 
       {/* Exit confirmation — unmount content when closed so copy leaves the a11y tree. */}

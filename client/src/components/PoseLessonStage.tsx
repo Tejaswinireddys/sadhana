@@ -1,4 +1,3 @@
-import { PoseReferenceImage } from "./PoseReferenceImage";
 /**
  * The picture shown during a pose lesson.
  *
@@ -17,7 +16,7 @@ import { PoseReferenceImage } from "./PoseReferenceImage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ImageOff, Loader2, UserCheck } from "lucide-react";
 import type { PoseDemoAvailability } from "@/data/poseDemoAvailability";
-import { STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
+import { STATIC_REFERENCE_LABEL, isDynamicPractice } from "@/data/poseDemoAvailability";
 import { hasAiTrainerLesson } from "@/data/aiTrainerLessons";
 import {
   LIVE_ACTION_PREVIEW_LABEL,
@@ -28,9 +27,10 @@ import {
 } from "@/data/liveActionPoseMedia";
 import { resolveTrainerStageState } from "@/data/poseKeyframes";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
+import { PoseTeachingStill } from "@/components/PoseTeachingStill";
+import { asanaBySlug } from "@/data/content";
 import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
 import { shouldSeekVideo, videoTimeForNarration } from "@/lib/videoNarrationSync";
-import { cueAtHoldingGaps, fetchVttCues, type VttCue } from "@/lib/vttCaptions";
 import type { LessonPhase, VariationLevel } from "@/lib/poseLesson";
 import type { FocusZone } from "@/lib/poseMoments";
 import { cn } from "@/lib/utils";
@@ -64,8 +64,10 @@ type Props = {
   breathMovement?: "inhale" | "exhale" | "neutral" | null;
   breathCue?: string | null;
   cueText?: string | null;
-  /** When set, this line is shown instead of the VTT cue. Used after a side switch. */
-  spokenOverride?: string | null;
+  /** The one spoken line for this moment, already in the words this side needs. */
+  spokenCaption?: string | null;
+  /** The second side: flip the picture to match the mirrored words. */
+  mirrored?: boolean;
   training?: boolean;
   onMediaStateChange?: (state: LessonStageMediaState) => void;
   className?: string;
@@ -90,7 +92,8 @@ export function PoseLessonStage({
   breathMovement = null,
   breathCue = null,
   cueText = null,
-  spokenOverride = null,
+  spokenCaption = null,
+  mirrored = false,
   training = false,
   onMediaStateChange,
   className,
@@ -99,7 +102,6 @@ export function PoseLessonStage({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<LessonStageMediaState>("idle");
   const [videoFailed, setVideoFailed] = useState(false);
-  const [captionCues, setCaptionCues] = useState<VttCue[]>([]);
   const [captionsOn, setCaptionsOn] = useState(true);
   const liveActionPreview = isFullSequencePose(demo.slug);
   const { data: manifest } = usePoseMedia(liveActionPreview ? demo.slug : undefined);
@@ -146,21 +148,6 @@ export function PoseLessonStage({
   }, [demo.slug]);
 
   useEffect(() => {
-    const src = liveMedia?.captions;
-    if (!src) {
-      setCaptionCues([]);
-      return;
-    }
-    let cancelled = false;
-    void fetchVttCues(src).then((cues) => {
-      if (!cancelled) setCaptionCues(cues);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [liveMedia?.captions]);
-
-  useEffect(() => {
     const next: LessonStageMediaState = hasMovement ? "loading" : "idle";
     setState(next);
     onMediaStateChange?.(next);
@@ -200,11 +187,11 @@ export function PoseLessonStage({
   const busy = hasMovement && (state === "loading" || state === "buffering");
   const showStaticNotice = !hasMovement && !hasAiTrainerLesson(demo.slug);
   const showPreviewNotice = hasLiveActionVideo;
-  const spokenCaption =
-    captionsOn && hasLiveActionVideo
-      ? spokenOverride ?? cueAtHoldingGaps(captionCues, clipTimeSec)
-      : null;
   const portraitPreview = hasLiveActionVideo;
+  // The badge names the movement of a flowing round. Beside a held pose it only
+  // repeated the phase line, in wording nobody would say out loud.
+  const lessonPose = asanaBySlug(demo.slug);
+  const showBreathBadge = training && !!lessonPose && isDynamicPractice(lessonPose);
 
   return (
     <div
@@ -220,9 +207,10 @@ export function PoseLessonStage({
       {/*
         Honest media label — placed in its own header row above the image so it
         never overlaps the pose figure or lets a sliver of image peek above it.
-        The phase name sits here too, so it cannot cover spoken captions.
+        The phase name sits here too, so it cannot cover spoken captions. A still
+        has no captions to turn off, and its phase line is right underneath.
       */}
-      {caption || (hasLiveActionVideo && liveMedia?.captions) ? (
+      {hasLiveActionVideo && (caption || training) ? (
         <div className="mx-2 mt-2 flex shrink-0 items-center gap-2">
           {caption ? (
             <p
@@ -235,7 +223,7 @@ export function PoseLessonStage({
           ) : (
             <span className="flex-1" />
           )}
-          {hasLiveActionVideo && liveMedia?.captions ? (
+          {training ? (
             <button
               type="button"
               className="shrink-0 rounded-full bg-background px-2 py-1 text-[10px] font-medium text-foreground shadow-sm ring-1 ring-border"
@@ -249,14 +237,7 @@ export function PoseLessonStage({
           ) : null}
         </div>
       ) : null}
-      {showPreviewNotice ? (
-        <p
-          className="mx-2 mt-1 hidden shrink-0 items-center justify-center gap-1 text-center text-[11px] font-medium leading-tight text-muted-foreground sm:flex"
-          data-testid="pose-lesson-media-label"
-        >
-          <span>{LIVE_ACTION_PREVIEW_LABEL}</span>
-        </p>
-      ) : showStaticNotice ? (
+      {showStaticNotice ? (
         <p
           className="mx-2 mt-2 flex shrink-0 items-center justify-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-muted-foreground shadow-sm"
           data-testid="pose-lesson-media-label"
@@ -270,17 +251,19 @@ export function PoseLessonStage({
         <div
           className={cn(
             "flex min-h-0 w-full justify-center",
-            portraitPreview && training && "h-[42vh] shrink-0 [@media(max-height:700px)]:h-[40vh] sm:h-[min(52vh,28rem)]",
+            portraitPreview && training && "mt-1 h-[42vh] shrink-0 [@media(max-height:700px)]:h-[40vh] sm:h-[min(58vh,32rem)]",
             !(portraitPreview && training) && "flex-1",
           )}
         >
+          {/* The frame is exactly the picture, so the badge cannot drift into the margin. */}
+          <div className={cn("relative", portraitPreview ? "aspect-[9/16] h-full max-w-full" : "h-full w-full")}>
         <video
           ref={videoRef}
           className={cn(
-            "min-h-0 w-full flex-1 object-contain",
-            portraitPreview && !training && "mx-auto aspect-[9/16] h-full max-h-full w-auto max-w-full",
-            portraitPreview && training && "h-full w-auto max-w-full",
+            "h-full w-full object-contain",
+            portraitPreview && "rounded-lg",
           )}
+          style={{ transform: mirrored ? "scaleX(-1)" : undefined }}
           playsInline
           muted
           preload="auto"
@@ -305,19 +288,29 @@ export function PoseLessonStage({
             <source src={liveMedia.mp4} type="video/mp4" />
           ) : null}
         </video>
+        {showPreviewNotice ? (
+          <span
+            className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-medium leading-tight text-foreground shadow-sm"
+            data-testid="pose-lesson-media-label"
+          >
+            {LIVE_ACTION_PREVIEW_LABEL}
+          </span>
+        ) : null}
+        </div>
         </div>
       ) : demo.poster ? (
         <div
           className={cn(
             "relative min-h-0 w-full flex-1 px-2",
-            caption ? "pb-10" : trainerState ? "pb-10" : "pb-2",
+            showBreathBadge ? "pb-10" : "pb-2",
             showStaticNotice ? "pt-1.5" : "pt-2",
           )}
         >
-          <PoseReferenceImage
+          <PoseTeachingStill
+            slug={demo.slug}
             src={demo.poster}
             alt={`${english} — still reference`}
-            className="h-full w-full object-contain"
+            mirrored={mirrored}
             width={isLiveActionPoseMedia(demo.slug) ? LIVE_ACTION_STILL_WIDTH : 600}
             height={isLiveActionPoseMedia(demo.slug) ? LIVE_ACTION_STILL_HEIGHT : 1200}
             data-testid="pose-lesson-static-reference"
@@ -398,21 +391,20 @@ export function PoseLessonStage({
         </div>
       ) : null}
 
-      {hasLiveActionVideo ? (
+      {hasLiveActionVideo && training ? (
         <div
           className="mx-2 mb-2 mt-1 min-h-[3.25rem] shrink-0 rounded-md bg-foreground/90 px-3 py-2 text-center text-xs leading-snug text-background"
           data-testid="pose-lesson-spoken-caption"
           aria-live="polite"
         >
-          {spokenCaption ?? ""}
+          {captionsOn ? spokenCaption : "Captions are off."}
         </div>
       ) : null}
 
-      {!hasMovement && trainerState ? (
+      {!hasMovement && trainerState && showBreathBadge ? (
         <div
           className={cn(
-            "pointer-events-none absolute left-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm",
-            spokenCaption ? "bottom-12" : "bottom-2",
+            "pointer-events-none absolute bottom-2 left-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm",
           )}
           data-testid="pose-trainer-coach-badge"
         >

@@ -176,9 +176,6 @@ export const LIVE_ACTION_STEP_CUES: Record<string, { steps: number[][]; exit: nu
         4
       ],
       [
-        4
-      ],
-      [
         5,
         6
       ]
@@ -267,9 +264,7 @@ export const LIVE_ACTION_STEP_CUES: Record<string, { steps: number[][]; exit: nu
         4
       ],
       [
-        5
-      ],
-      [
+        5,
         6
       ]
     ],
@@ -281,3 +276,49 @@ export const LIVE_ACTION_STEP_CUES: Record<string, { steps: number[][]; exit: nu
 };
 
 export const LIVE_ACTION_LESSON_END_SEC = 60;
+
+/**
+ * Stop just short of the exit line when a hold rests on the last frame, so the
+ * picture never shows someone already coming out.
+ */
+export const HOLD_REST_LEAD_SEC = 0.3;
+
+/** The second of the clip that shows the finished pose, for a hold to rest on. */
+export function liveActionHoldFrame(slug: string): number {
+  const exitCue = LIVE_ACTION_STEP_CUES[slug]?.exit[0];
+  const start = exitCue ? LIVE_ACTION_CUES[slug]?.[exitCue - 1]?.start : undefined;
+  return start == null ? LIVE_ACTION_LESSON_END_SEC : start - HOLD_REST_LEAD_SEC;
+}
+
+/**
+ * Which second of a live-action clip the guided player should show.
+ *
+ * The clip runs through the whole pose, including standing back up. The player
+ * used to leave it on its last second, so a forward fold was held for 45
+ * seconds beside a picture of someone standing. Without the recording the
+ * written steps take 12 seconds, and the clip was still on its introduction.
+ */
+export function guidedPictureTime(opts: {
+  slug: string;
+  phase: string;
+  /** True while the recorded voice is setting the pace. */
+  recorded: boolean;
+  narrationTime: number;
+  stepIndex: number;
+  stepProgress: number;
+}): number {
+  const { slug, phase } = opts;
+  const map = LIVE_ACTION_STEP_CUES[slug];
+  const cues = LIVE_ACTION_CUES[slug];
+  if (!map || !cues) return opts.narrationTime;
+  if (phase === "hold") return liveActionHoldFrame(slug);
+  if (phase === "sideSwitch") return LIVE_ACTION_LESSON_END_SEC;
+  if (phase !== "instruction") return 0;
+  if (opts.recorded) return opts.narrationTime;
+  const step = map.steps[Math.min(map.steps.length - 1, Math.max(0, opts.stepIndex))]!;
+  // The first step's opening line is an introduction; the pose starts after it.
+  const own = opts.stepIndex <= 0 ? step.slice(-1) : step;
+  const from = cues[own[0]! - 1]!.start;
+  const to = cues[own[own.length - 1]! - 1]!.end;
+  return from + Math.max(0, Math.min(1, opts.stepProgress)) * (to - from);
+}

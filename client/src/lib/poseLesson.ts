@@ -19,6 +19,7 @@ import type { Asana, Variation } from "@/data/content";
 import { asanaBySlug } from "@/data/content";
 import { isFullSequencePose, isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
 import {
+  HOLD_REST_LEAD_SEC,
   LIVE_ACTION_CUES,
   LIVE_ACTION_LESSON_END_SEC,
   LIVE_ACTION_STEP_CUES,
@@ -30,6 +31,9 @@ import {
   type VariationLevel,
 } from "@/data/poseDemoAvailability";
 import type { FocusZone } from "@/lib/poseMoments";
+import { NARRATION_STEP_MARKS } from "@/data/narrationWindows.generated";
+import { formatDuration } from "@/lib/formatDuration";
+import { POSE_LEVEL_GUIDES, authoredLessonSteps, poseLevelGuide } from "@/data/poseLevelGuides";
 
 export type { VariationLevel };
 
@@ -61,6 +65,18 @@ export type LessonSegment = {
    * worse than omitting.
    */
   focus: FocusZone | null;
+  /**
+   * The seconds of the recording that belong to this segment. A live-action
+   * pose takes picture, voice and captions from it; a still takes the voice.
+   * When the segment outlasts the recording (a five-minute Savasana hold), the
+   * picture rests on the last frame and the voice is quiet.
+   */
+  media: { startSec: number; endSec: number } | null;
+  /**
+   * False on the second side. The recording says "right" while the lesson is
+   * teaching the left, so the voice stays quiet and the words are mirrored.
+   */
+  voiced: boolean;
   /** Present on `cycle` segments. */
   cycle: { round: number; totalRounds: number; movement: BreathMovement } | null;
 };
@@ -93,9 +109,9 @@ export type PoseLesson = {
 function pushSegment(
   out: LessonSegment[],
   cursor: { t: number },
-  seg: Omit<LessonSegment, "startSec">,
+  seg: Omit<LessonSegment, "startSec" | "media" | "voiced">,
 ): void {
-  out.push({ ...seg, startSec: cursor.t });
+  out.push({ media: null, voiced: true, ...seg, startSec: cursor.t });
   cursor.t += Math.max(0, seg.durationSec);
 }
 
@@ -144,10 +160,15 @@ export function startingPositionFor(asana: Asana): string {
   if (/belly|prone|on your stomach/i.test(first)) {
     return "a prone position on your belly";
   }
+  // Kneeling first: "Kneel and sit back toward the heels" is Child's Pose, and
+  // the word "sit" used to send it to Staff Pose with the legs out in front.
+  if (/\bkneel/i.test(first)) {
+    return "a comfortable kneeling position on your shins";
+  }
   if (/sit|seated|dandasana|cross-legged|staff/i.test(first) || asana.category === "Seated") {
     return "Staff Pose (Dandasana) with a tall spine";
   }
-  if (/kneel|shins/i.test(first)) {
+  if (/shins/i.test(first)) {
     return "a comfortable kneeling position on your shins";
   }
   return "Mountain Pose (Tadasana) at the top of your mat";
@@ -158,6 +179,7 @@ export function startingPositionFor(asana: Asana): string {
  * beginner instructions never contradict themselves (e.g. Warrior II saying
  * "bend the front knee partway" in setup and then "bend toward 90°" in Step 2,
  * or Tree Pose saying "toes on the floor" and then "sole on the inner thigh").
+ * Poses in `poseLevelGuides` are written out level by level instead.
  */
 export function stepsForVariation(
   asana: Asana,
@@ -167,109 +189,15 @@ export function stepsForVariation(
   if (v?.steps && v.steps.length > 0) return v.steps;
 
   const base = asana.steps;
+  const authored = authoredLessonSteps(asana.slug, level);
+  if (authored) {
+    return authored.map((text, i) => ({
+      text,
+      pose: base[Math.min(i, base.length - 1)]?.pose,
+      focusZone: null,
+    }));
+  }
   const slug = asana.slug;
-
-  if (slug === "virabhadrasana-ii") {
-    if (level === "beginner") {
-      return [
-        {
-          text: "Start in Mountain Pose (Tadasana). Step your feet to a shortened stance about 3 to 3.5 feet apart, turn the right foot out 90° and the back foot slightly in.",
-          pose: base[0]?.pose,
-          focusZone: base[0]?.focusZone ?? null,
-        },
-        {
-          text: "Exhale and bend the right knee only partway (about 45°–60°), keeping the kneecap stacked over the ankle without forcing a deep lunge.",
-          pose: base[1]?.pose,
-          focusZone: base[1]?.focusZone ?? null,
-        },
-        {
-          text: "Inhale to float your arms to shoulder height, palms down — or rest your hands on your hips anytime your shoulders tire (easier option).",
-          pose: base[2]?.pose,
-          focusZone: base[2]?.focusZone ?? null,
-        },
-        {
-          text: "Check that your torso stays stacked upright over your pelvis, soften your shoulders, and gaze steadily over your right fingertips as you breathe.",
-          pose: base[3]?.pose,
-          focusZone: base[3]?.focusZone ?? null,
-        },
-      ];
-    }
-    if (level === "advanced") {
-      return [
-        {
-          text: "Start in Mountain Pose. Step the feet 4 to 4.5 feet apart, align front heel to back arch, and turn the right foot out 90°.",
-          pose: base[0]?.pose,
-          focusZone: base[0]?.focusZone ?? null,
-        },
-        {
-          text: "Exhale and lower the right thigh parallel to the floor (a full 90° knee bend), tracking the right knee cleanly toward the second toe.",
-          pose: base[1]?.pose,
-          focusZone: base[1]?.focusZone ?? null,
-        },
-        {
-          text: "Inhale to extend both arms strongly from the shoulder blades, broadening across the collarbones while rooting the outer left heel.",
-          pose: base[2]?.pose,
-          focusZone: base[2]?.focusZone ?? null,
-        },
-        {
-          text: "Hold with a longer, unhurried breath, keeping the spine vertical and gaze locked over the front middle finger.",
-          pose: base[3]?.pose,
-          focusZone: base[3]?.focusZone ?? null,
-        },
-      ];
-    }
-  }
-
-  if (slug === "vrksasana") {
-    if (level === "beginner") {
-      return [
-        {
-          text: "Start in Mountain Pose beside a wall. Shift your weight into the left foot and rest your fingertips lightly on the wall for balance.",
-          pose: base[0]?.pose,
-          focusZone: base[0]?.focusZone ?? null,
-        },
-        {
-          text: "Turn the right knee gently out and place the right heel against the inner left ankle with the toes of the lifted foot resting on the floor as a kickstand.",
-          pose: base[1]?.pose,
-          focusZone: base[1]?.focusZone ?? null,
-        },
-        {
-          text: "Bring your free hand to your heart or keep both hands on your hips (easier option) while lengthening tall through the crown of your head.",
-          pose: base[2]?.pose,
-          focusZone: base[2]?.focusZone ?? null,
-        },
-        {
-          text: "Fix a calm gaze at eye level, check that both hips stay level, and breathe smoothly through the nose.",
-          pose: base[3]?.pose,
-          focusZone: base[3]?.focusZone ?? null,
-        },
-      ];
-    }
-    if (level === "advanced") {
-      return [
-        {
-          text: "Start in Mountain Pose at the center of your mat and root evenly through all four corners of the left foot.",
-          pose: base[0]?.pose,
-          focusZone: base[0]?.focusZone ?? null,
-        },
-        {
-          text: "Draw the right foot up and press the sole firmly into the inner left thigh above the knee, resisting thigh and foot equally into the midline.",
-          pose: base[1]?.pose,
-          focusZone: base[1]?.focusZone ?? null,
-        },
-        {
-          text: "Inhale to reach both arms overhead with palms facing or touching, softening the tops of the shoulders away from the ears.",
-          pose: base[2]?.pose,
-          focusZone: base[2]?.focusZone ?? null,
-        },
-        {
-          text: "Hold steady with deep nasal breath; if stable, experiment with lifting the gaze slightly or softly closing the eyes.",
-          pose: base[3]?.pose,
-          focusZone: base[3]?.focusZone ?? null,
-        },
-      ];
-    }
-  }
 
   if (slug === "marjaryasana-bitilasana" && level === "beginner") {
     return [
@@ -382,47 +310,34 @@ export function variationSetupCue(asana: Asana, level: VariationLevel): string |
   return `${description}${propLine}`;
 }
 
-function sideSuffix(side: "left" | "right" | "both"): string {
-  return side === "both" ? "" : ` · ${side} side`;
-}
-
 /**
  * Exact anatomical exit cue explaining which body part moves first and how to
  * return to a neutral position — never a vague "Come out of … with control."
  */
 export function exactExitCueFor(
   asana: Asana,
-  side: "left" | "right" | "both" = "both",
   mirrored = false,
 ): string {
   const say = (text: string) => (mirrored ? mirrorCue(text) : text);
   const slug = asana.slug;
+  const guideExit = POSE_LEVEL_GUIDES[slug]?.exit;
+  if (guideExit) return say(guideExit);
 
   const authoredExits: Record<string, string> = {
-    "virabhadrasana-ii":
-      "Inhale to press firmly into the right heel and straighten the right knee first, lower both arms to your sides, turn the right toes in to parallel, and step the feet together into neutral Mountain Pose.",
     "virabhadrasana-i":
       "Exhale to lower your hands to your hips first, inhale to press into the right heel and straighten the front leg, then step the back foot forward into neutral Mountain Pose.",
     "virabhadrasana-iii":
       "Soften the standing knee first, lower the lifted leg to the mat beside your standing foot, bring your hands to your hips, and rise upright into neutral Mountain Pose.",
-    vrksasana:
-      "Exhale to bring your hands to your hips first, guide the right knee forward to center, set the right foot flat on the mat beside the left foot, and stand tall in neutral Mountain Pose.",
     trikonasana:
       "Look down at your front foot and soften the right knee first, press through the right heel to inhale the torso upright, lower your arms, turn the right toes in, and step back to Mountain Pose.",
     "utthita-parsvakonasana":
       "Press firmly through the back heel and front foot first, inhale to lift the torso upright, straighten the right knee, lower both arms, and step the feet together into Mountain Pose.",
     anjaneyasana:
       "Exhale to frame the front foot with both hands first, shift the hips slightly back to take weight off the front knee, and step the front knee back beside the other into neutral Tabletop.",
-    uttanasana:
-      "Soften both knees first, bring your hands to your hips, press evenly through your heels, and inhale to hinge upright with a long spine into neutral Mountain Pose.",
     "ardha-uttanasana":
       "Soften both knees first, bring your hands to your hips, and inhale to rise all the way up into neutral Mountain Pose.",
     "adho-mukha-svanasana":
       "Exhale to bend both knees first and lower them gently to the mat, untuck the toes, and stack your shoulders over your wrists in neutral Tabletop.",
-    balasana:
-      "Walk your hands back toward your knees first, press into your palms, and inhale to stack the spine upright vertebra by vertebra into a neutral kneeling seat.",
-    "salamba-balasana":
-      "Slide your hands back beside your ribs first, press into the palms, and inhale to lift the torso upright off the bolster into a neutral kneeling seat.",
     "marjaryasana-bitilasana":
       "Press evenly into your palms first, inhale to lengthen the spine back to a flat, neutral Tabletop, and let your breath settle.",
     kumbhakasana:
@@ -433,14 +348,10 @@ export function exactExitCueFor(
       "Release your hands out from under your back first, lift the heels slightly, and exhale to roll the upper spine, mid-back, and sacrum down to the mat into neutral constructive rest.",
     "setu-bandha-sarvangasana":
       "Release your hands out from under your back first, lift the heels slightly, and exhale to roll the upper spine, mid-back, and sacrum down to the mat into neutral constructive rest.",
-    paschimottanasana:
-      "Release your feet or shins with your hands first, inhale to walk your palms back along your legs, and stack the spine upright into neutral Staff Pose.",
     "baddha-konasana":
       "Use your hands on the outer thighs to draw both knees together first, plant the feet flat on the floor, and lengthen the spine in a neutral upright seat.",
     "viparita-karani":
       "Bend both knees first and slide your feet down the wall toward your pelvis, roll gently onto one side for a breath, and press up with your hands to a neutral seat.",
-    savasana:
-      "Wiggle your fingers and toes first, bend your knees one at a time to plant your feet on the mat, roll gently onto your side, and press up into a comfortable neutral seat.",
     // Already the standing base. The generic standing exit told people to
     // "come up to stand in neutral Mountain Pose" while they were leaving it.
     tadasana:
@@ -461,25 +372,25 @@ export function exactExitCueFor(
     );
     if (!asymmetric) {
       return say(
-        `Soften your knees and bring your hands to your hips first, press through both feet, and come up to stand in neutral ${startPos}${sideSuffix(side)}.`,
+        `Soften your knees and bring your hands to your hips first, press through both feet, and come up to stand in neutral ${startPos}.`,
       );
     }
     return say(
-      `Soften the working knee and bring your hands to your hips first, press through your feet to lift the torso upright, and step back into neutral ${startPos}${sideSuffix(side)}.`,
+      `Soften the working knee and bring your hands to your hips first, press through your feet to lift the torso upright, and step back into neutral ${startPos}.`,
     );
   }
   if (asana.category === "Forward Bends" || asana.category === "Seated") {
     return say(
-      `Release your hands first, walk your palms back toward your hips, and inhale to stack the spine upright into neutral ${startPos}${sideSuffix(side)}.`,
+      `Release your hands first, walk your palms back toward your hips, and inhale to stack the spine upright into neutral ${startPos}.`,
     );
   }
   if (asana.category === "Backbends") {
     return say(
-      `Release your grip or soften your elbows first, and exhale to lower the spine vertebra by vertebra back into neutral ${startPos}${sideSuffix(side)}.`,
+      `Release your grip or soften your elbows first, and exhale to lower the spine vertebra by vertebra back into neutral ${startPos}.`,
     );
   }
   return say(
-    `Release the active limb first, unwind the spine slowly on an exhale, and return to neutral ${startPos}${sideSuffix(side)}.`,
+    `Release the active limb first, unwind the spine slowly on an exhale, and return to neutral ${startPos}.`,
   );
 }
 
@@ -543,6 +454,9 @@ export function exactSideChangeCueFor(
   }
   if (asana.slug === "vrksasana") {
     return `Release ${asana.english}: bring your hands to your hips first, set the ${firstSide} foot down beside the ${secondSide} in neutral Mountain Pose, then shift your weight into the ${firstSide} foot for the ${secondSide} side.`;
+  }
+  if (asana.slug === "janu-sirsasana") {
+    return `Release ${asana.english}: walk your hands back and sit upright first, straighten the ${secondSide} leg, then bend the ${firstSide} knee and set up on the ${secondSide} side.`;
   }
   return `Release ${asana.english} by unwinding the ${firstSide} side first, return to ${startingPositionFor(asana)}, and set up on the ${secondSide} side.`;
 }
@@ -650,7 +564,7 @@ function buildDynamicSegments(opts: {
     phase: "exit",
     stepNumber: steps.length,
     durationSec: 8,
-    cue: exactExitCueFor(asana, "both", false),
+    cue: exactExitCueFor(asana),
     caption: `${asana.english} · return to neutral`,
     breathCue: "Let the breath settle.",
     side: "both",
@@ -682,7 +596,8 @@ function buildStaticSideSegments(opts: {
   // hold itself. Splitting here is what lets the hold timer start after entry.
   const entrySteps = steps.slice(0, Math.max(1, steps.length - 1));
   const holdStep = steps[steps.length - 1];
-  const setup = variationSetupCue(asana, level);
+  const guided = poseLevelGuide(slug, level) != null;
+  const setup = guided ? null : variationSetupCue(asana, level);
 
   pushSegment(out, cursor, {
     id: `${slug}${tag}-prep`,
@@ -695,8 +610,10 @@ function buildStaticSideSegments(opts: {
     cue: setup
       ? setup
       : say(entrySteps[0]?.text ?? `Set up for ${asana.english}.`),
-    caption: `${asana.english} · ${level} · set up${sideSuffix(side)}`,
-    breathCue: `Start in ${startingPositionFor(asana)} and settle your breath.`,
+    caption: `${asana.english} · ${level} · set up${side === "both" ? "" : ` · ${side} side`}`,
+    breathCue: guided
+      ? "Settle your breath before you move."
+      : `Start in ${startingPositionFor(asana)} and settle your breath.`,
     side,
     focus: authoredFocus(slug, entrySteps[0]),
     cycle: null,
@@ -704,21 +621,17 @@ function buildStaticSideSegments(opts: {
 
   for (let i = 1; i < entrySteps.length; i++) {
     const stepText = say(entrySteps[i]!.text);
-    const stepBreath =
-      /\binhale\b/i.test(stepText)
-        ? "Inhale as you lengthen into this step."
-        : /\bexhale\b/i.test(stepText)
-          ? "Exhale as you settle into this step."
-          : i === 1
-            ? "Exhale smoothly as you move into the shape."
-            : "Inhale to lengthen the spine and check alignment.";
+    // A step that already says when to breathe needs no second instruction.
+    const stepBreath = /\b(inhale|exhale|breath|breathe)\b/i.test(stepText)
+      ? null
+      : "Keep breathing smoothly as you move.";
     pushSegment(out, cursor, {
       id: `${slug}${tag}-entry-${i}`,
       phase: "entry",
       stepNumber: i + 1,
       durationSec: 8,
       cue: stepText,
-      caption: `${asana.english} · step ${i + 1}${sideSuffix(side)}`,
+      caption: `${asana.english} · step ${i + 1}${side === "both" ? "" : ` · ${side} side`}`,
       breathCue: stepBreath,
       side,
       focus: authoredFocus(slug, entrySteps[i]),
@@ -732,8 +645,9 @@ function buildStaticSideSegments(opts: {
     stepNumber: steps.length,
     durationSec: holdSec,
     cue: say(holdStep?.text ?? "Hold with steady breath."),
-    caption: `Hold${sideSuffix(side)}`,
-    breathCue: asana.breathing,
+    caption: `Hold${side === "both" ? "" : ` · ${side} side`}`,
+    // Authored holds already say how to breathe in this level's own words.
+    breathCue: guided ? null : asana.breathing,
     side,
     focus: authoredFocus(slug, holdStep),
     cycle: null,
@@ -744,9 +658,11 @@ function buildStaticSideSegments(opts: {
     phase: "exit",
     stepNumber: null,
     durationSec: 6,
-    cue: exactExitCueFor(asana, side, mirrored),
-    caption: `Exit to neutral${sideSuffix(side)}`,
-    breathCue: "Exhale to release back to neutral.",
+    cue: exactExitCueFor(asana, mirrored),
+    caption: `Exit to neutral${side === "both" ? "" : ` · ${side} side`}`,
+    // The exit line says which way to breathe. A fixed "Exhale to release" under
+    // "inhale to rise" gave two opposite instructions at once.
+    breathCue: null,
     side,
     focus: null,
     cycle: null,
@@ -762,6 +678,14 @@ export function variationVisualMismatchFor(
   asana: Asana,
   level: VariationLevel,
 ): string | null {
+  const guide = poseLevelGuide(asana.slug, level);
+  if (guide) {
+    if (!guide.pictureDiffers) return null;
+    const what = isLiveActionPoseMedia(asana.slug)
+      ? "The video, voice and captions show"
+      : "The picture and voice show";
+    return `${what} the standard version, not the ${level} variation. At this level, ${guide.pictureDiffers}. Follow the written steps.`;
+  }
   const v = variationFor(asana, level);
   const description = v?.description?.trim();
   if (!v || !description) return null;
@@ -846,7 +770,8 @@ export function buildPoseLesson(opts: {
     });
   }
 
-  if (isFullSequencePose(asana.slug)) alignLiveActionSegments(asana.slug, segments);
+  if (isFullSequencePose(asana.slug)) alignLiveActionSegments(asana.slug, segments, holdSec);
+  else alignStepNarration(asana.slug, segments, steps.length);
 
   const totalSec = segments.length
     ? segments[segments.length - 1]!.startSec + segments[segments.length - 1]!.durationSec
@@ -895,112 +820,168 @@ export function durationLabelFor(opts: {
     return `${opts.rounds} rounds · about ${formatLessonClock(opts.totalSec)}`;
   }
   const each = opts.sides === "each" ? " each side" : "";
-  return `Hold about ${Math.round(opts.holdSec)}s${each}`;
+  const hold = Math.round(opts.holdSec);
+  return `Hold about ${hold < 60 ? `${hold}s` : formatDuration(hold)}${each}`;
+}
+
+/** The spoken cue numbers taught by one live-action segment. */
+function cueNumbersForLiveActionSegment(slug: string, segment: LessonSegment): number[] {
+  const map = LIVE_ACTION_STEP_CUES[slug];
+  if (!map) return [];
+  if (segment.stepNumber == null) return map.exit;
+  return map.steps[segment.stepNumber - 1] ?? map.exit;
 }
 
 /**
  * Move live-action lesson boundaries onto the inspected VTT cues.
+ *
  * Step 1 starts at 0 so the opening line is on screen immediately; every later
- * step starts at its first mapped cue. The exit runs to the end of the clip.
+ * step starts at its first mapped cue. The recording holds each pose for about
+ * fifteen seconds, whatever the level says, so the hold segment is stretched to
+ * the level's own hold and the exit waits for it.
  */
-/** Cue numbers for a live-action segment, based on the steps this lesson actually teaches. */
-function cueNumbersForLiveActionSegment(
+function alignLiveActionPass(
   slug: string,
-  segment: LessonSegment,
-): number[] {
-  if (segment.phase === "exit" || segment.phase === "side_change" || segment.stepNumber == null) {
-    return LIVE_ACTION_STEP_CUES[slug]?.exit ?? [7, 8];
-  }
-  if (segment.stepNumber === 1 || segment.phase === "preparation") return [1, 2];
-  if (segment.phase === "hold") return slug === "salamba-balasana" ? [6] : [5, 6];
-  if (segment.stepNumber === 2) return [3];
-  return [4];
-}
-
-function alignLiveActionPass(slug: string, segments: LessonSegment[], offsetSec: number, endSec: number): void {
+  segments: LessonSegment[],
+  offsetSec: number,
+  holdSec: number,
+): number {
   const cues = LIVE_ACTION_CUES[slug];
-  const map = LIVE_ACTION_STEP_CUES[slug];
-  if (!cues || !map || segments.length === 0) return;
-
-  const starts: number[] = [];
-  for (const segment of segments) {
-    const cueNumbers = cueNumbersForLiveActionSegment(slug, segment);
-    const first = cueNumbers[0];
-    const cue = first ? cues[first - 1] : undefined;
-    const local = segment.stepNumber === 1 ? 0 : (cue?.start ?? 0);
-    starts.push(offsetSec + local);
-  }
-  // Two teaching steps can share one spoken line. Split that line so Next
-  // still moves the clock, and the caption stays inside the shared cue.
-  for (let i = 1; i < starts.length; i++) {
-    if (starts[i]! > starts[i - 1]! + 0.05) continue;
-    const segment = segments[i]!;
-    const cueNumbers = cueNumbersForLiveActionSegment(slug, segment);
-    const cue = cueNumbers[0] ? cues[cueNumbers[0]! - 1] : undefined;
-    if (!cue) continue;
-    starts[i] = offsetSec + cue.start + (cue.end - cue.start) / 2;
-  }
-
-  for (let i = 0; i < segments.length; i++) {
+  if (!cues || segments.length === 0) return offsetSec;
+  const starts = segments.map((segment) => {
+    if (segment.stepNumber === 1) return 0;
+    const first = cueNumbersForLiveActionSegment(slug, segment)[0];
+    return (first ? cues[first - 1]?.start : undefined) ?? 0;
+  });
+  let t = offsetSec;
+  segments.forEach((segment, i) => {
     const start = starts[i]!;
-    const end = i + 1 < starts.length ? starts[i + 1]! : endSec;
-    segments[i]!.startSec = start;
-    segments[i]!.durationSec = Math.max(0.2, end - start);
-  }
+    const end = starts[i + 1] ?? LIVE_ACTION_LESSON_END_SEC;
+    const recorded = Math.max(0.2, end - start);
+    segment.startSec = t;
+    segment.durationSec = segment.phase === "hold" ? Math.max(recorded, holdSec) : recorded;
+    segment.media = {
+      startSec: start,
+      endSec: segment.phase === "hold" ? end - HOLD_REST_LEAD_SEC : end,
+    };
+    t += segment.durationSec;
+  });
+  return t;
 }
 
-function alignLiveActionSegments(slug: string, segments: LessonSegment[]): void {
+function alignLiveActionSegments(slug: string, segments: LessonSegment[], holdSec: number): void {
   const switchAt = segments.findIndex((segment) => segment.phase === "side_change");
   if (switchAt < 0) {
-    alignLiveActionPass(slug, segments, 0, LIVE_ACTION_LESSON_END_SEC);
+    alignLiveActionPass(slug, segments, 0, holdSec);
     return;
   }
-  // The clip and its captions describe the first side only. The second side
-  // keeps the same step clock, but its captions come from the mirrored cues.
-  alignLiveActionPass(slug, segments.slice(0, switchAt), 0, LIVE_ACTION_LESSON_END_SEC);
   const change = segments[switchAt]!;
-  change.startSec = LIVE_ACTION_LESSON_END_SEC;
-  change.durationSec = 8;
-  const secondStart = LIVE_ACTION_LESSON_END_SEC + change.durationSec;
-  alignLiveActionPass(
-    slug,
-    segments.slice(switchAt + 1),
-    secondStart,
-    secondStart + LIVE_ACTION_LESSON_END_SEC,
-  );
+  change.startSec = alignLiveActionPass(slug, segments.slice(0, switchAt), 0, holdSec);
+  change.voiced = false;
+  // The clip shows one side only. The second pass uses the same step clock with
+  // the picture and the words mirrored.
+  const second = segments.slice(switchAt + 1);
+  for (const segment of second) segment.voiced = false;
+  alignLiveActionPass(slug, second, change.startSec + change.durationSec, holdSec);
 }
 
-/** Seconds into the spoken pass that matches the picture and voice. */
-export function liveActionMediaTime(lesson: { segments: LessonSegment[] }, timeSec: number): number {
-  const change = lesson.segments.find((segment) => segment.phase === "side_change");
-  if (!change) return Math.max(0, Math.min(LIVE_ACTION_LESSON_END_SEC, timeSec));
-  if (timeSec < change.startSec) return Math.max(0, timeSec);
-  const secondStart = change.startSec + change.durationSec;
-  if (timeSec < secondStart) return LIVE_ACTION_LESSON_END_SEC;
-  return Math.max(0, Math.min(LIVE_ACTION_LESSON_END_SEC, timeSec - secondStart));
-}
-
-/** VTT lines describe the first side only. Later segments use the written cue. */
-export function liveActionSegmentUsesVtt(
-  lesson: { segments: LessonSegment[] },
-  segment: LessonSegment | null,
-): boolean {
-  if (!segment) return true;
-  const change = lesson.segments.find((item) => item.phase === "side_change");
-  if (!change) return true;
-  return segment.startSec < change.startSec;
-}
-
-/** Caption lines that belong to the segment at `timeSec`. */
-export function liveActionCaptionsForSegment(slug: string, segment: LessonSegment): string[] {
-  const cues = LIVE_ACTION_CUES[slug];
-  const map = LIVE_ACTION_STEP_CUES[slug];
-  if (!cues || !map) return [];
-  if (segment.phase === "side_change" || segment.startSec >= LIVE_ACTION_LESSON_END_SEC) {
-    return [segment.cue];
+/**
+ * Give every step of an illustrated pose its own sentence of the recording.
+ *
+ * The narration used to run from its first second whatever step was on screen,
+ * so the voice was still introducing the pose at step 3, and its closing line
+ * ("Hold for about 45 to 60 seconds") contradicted the level's hold.
+ */
+function alignStepNarration(slug: string, segments: LessonSegment[], stepCount: number): void {
+  const marks = NARRATION_STEP_MARKS[slug];
+  if (!marks || marks.length !== stepCount + 1) return;
+  const spoken = new Set<number>();
+  let secondSide = false;
+  let t = 0;
+  for (const segment of segments) {
+    if (segment.phase === "side_change") secondSide = true;
+    const n = segment.stepNumber;
+    const teaches =
+      segment.phase === "preparation" || segment.phase === "entry" || segment.phase === "hold";
+    segment.voiced = false;
+    if (n != null && teaches && !secondSide && !spoken.has(n)) {
+      spoken.add(n);
+      const window = { startSec: marks[n - 1]!, endSec: marks[n]! };
+      segment.media = window;
+      segment.voiced = true;
+      if (segment.phase !== "hold") {
+        // Never cut a sentence off to keep a round number of seconds.
+        segment.durationSec = Math.max(
+          segment.durationSec,
+          Math.ceil(window.endSec - window.startSec),
+        );
+      }
+    }
+    segment.startSec = t;
+    t += segment.durationSec;
   }
-  const cueNumbers = cueNumbersForLiveActionSegment(slug, segment);
-  return cueNumbers.map((n) => cues[n - 1]?.text).filter((text): text is string => Boolean(text));
+}
+
+/** Second of the recording that matches the picture at `timeSec`. */
+export function liveActionMediaTime(lesson: PoseLesson, timeSec: number): number {
+  const segment = segmentAt(lesson, timeSec);
+  if (!segment?.media) return LIVE_ACTION_LESSON_END_SEC;
+  const at = segment.media.startSec + Math.max(0, timeSec - segment.startSec);
+  return Math.min(segment.media.endSec, at);
+}
+
+/**
+ * Second of the narration to play at `timeSec`, or null when the voice should
+ * be quiet: a hold that has outlasted its line, a side change, the second side.
+ */
+export function lessonVoiceTime(lesson: PoseLesson, timeSec: number): number | null {
+  // No step marks for this level's step list, so the recording just runs along.
+  if (!lesson.segments.some((segment) => segment.media)) return timeSec;
+  const segment = segmentAt(lesson, timeSec);
+  if (!segment?.media || !segment.voiced) return null;
+  const at = segment.media.startSec + Math.max(0, timeSec - segment.startSec);
+  return at < segment.media.endSec ? at : null;
+}
+
+/** Spoken lines that belong to a segment, in the words this side needs. */
+export function liveActionCaptionsForSegment(slug: string, segment: LessonSegment): string[] {
+  if (segment.phase === "side_change") return [segment.caption];
+  const cues = LIVE_ACTION_CUES[slug] ?? [];
+  return cueNumbersForLiveActionSegment(slug, segment)
+    .map((n) => cues[n - 1]?.text)
+    .filter((text): text is string => Boolean(text))
+    .map((text) => (segment.voiced ? text : mirrorCue(text)));
+}
+
+/**
+ * The one caption to show under a live-action lesson at `timeSec`.
+ *
+ * Once a long hold outlasts the recording it returns to the hold's first line
+ * ("Breathe slowly…"). The last line spoken is usually an easier option, which
+ * is the wrong thing to leave up for five minutes.
+ */
+export function liveActionCaptionAt(lesson: PoseLesson, timeSec: number): string | null {
+  const segment = segmentAt(lesson, timeSec);
+  if (!segment) return null;
+  const lines = liveActionCaptionsForSegment(lesson.slug, segment);
+  if (!segment.media || lines.length === 0) return lines[0] ?? null;
+  const at = segment.media.startSec + Math.max(0, timeSec - segment.startSec);
+  if (at >= segment.media.endSec) return segment.phase === "hold" ? lines[0]! : lines[lines.length - 1]!;
+  const cues = LIVE_ACTION_CUES[lesson.slug] ?? [];
+  const numbers = cueNumbersForLiveActionSegment(lesson.slug, segment);
+  let line = lines[0]!;
+  numbers.forEach((n, i) => {
+    if (at >= (cues[n - 1]?.start ?? Infinity)) line = lines[i] ?? line;
+  });
+  return line;
+}
+
+/** Seconds left in the hold at `timeSec`, or null outside a hold. */
+export function holdRemainingAt(lesson: PoseLesson, timeSec: number): number | null {
+  const segment = segmentAt(lesson, timeSec);
+  if (segment?.phase !== "hold") return null;
+  // The small allowance keeps a 20-second hold from opening on "0:21".
+  return Math.max(0, Math.ceil(segment.startSec + segment.durationSec - timeSec - 0.05));
 }
 
 export function segmentAt(lesson: PoseLesson, timeSec: number): (LessonSegment & { index: number }) | null {

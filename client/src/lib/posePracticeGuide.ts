@@ -7,6 +7,7 @@
  */
 import type { Asana } from "@/data/content";
 import { POSE_PRACTICE_GUIDES } from "@/data/posePracticeGuides";
+import { poseLevelGuide, type PoseLevelGuide } from "@/data/poseLevelGuides";
 import { classifyBenefit } from "@/lib/benefitClaims";
 import { buildPoseExplanation } from "@/lib/poseExplanation";
 import {
@@ -16,6 +17,13 @@ import {
   variationSetupCue,
   type VariationLevel,
 } from "@/lib/poseLesson";
+import {
+  EQUIPMENT_BY_ID,
+  equipmentNouns,
+  equipmentSentence,
+  optionalPropsLine,
+  poseEquipment,
+} from "@/lib/sessionEquipment";
 
 export type PoseGuidePhaseId = "setup" | "enter" | "align" | "modify" | "exit";
 
@@ -30,12 +38,6 @@ export type PosePracticeGuide = {
   when: string[];
   benefits: string[];
   phases: PoseGuidePhase[];
-};
-
-/** Display-only exits where the lesson's generic standing cue would be wrong. */
-const DISPLAY_EXITS: Record<string, string> = {
-  "urdhva-hastasana":
-    "Exhale to lower both arms out to the sides and return them beside the body, keeping the feet grounded in Mountain Pose.",
 };
 
 const PHASE_TITLES: Record<PoseGuidePhaseId, string> = {
@@ -142,11 +144,51 @@ function catalogLevel(asana: Asana): VariationLevel {
   return "intermediate";
 }
 
+/** "You'll need a wall." / "Optional prop: a block." / "No props needed." */
+export function poseEquipmentLines(asana: Asana, level: VariationLevel): string[] {
+  const { required, optional } = poseEquipment(asana, level);
+  const lines = [];
+  if (required.length) lines.push(`You'll need ${equipmentSentence(required)}.`);
+  if (optional.length) {
+    lines.push(optionalPropsLine(equipmentNouns(optional.map((id) => EQUIPMENT_BY_ID[id])), optional.length));
+  }
+  return lines.length ? lines : ["No props needed."];
+}
+
+/** Authored poses are written phase by phase, so nothing is filtered or guessed. */
+function guideFromLevel(
+  asana: Asana,
+  level: VariationLevel,
+  guide: PoseLevelGuide,
+  why?: string,
+): PosePracticeGuide {
+  const exit = [exactExitCueFor(asana)];
+  if (/each side/i.test(asana.hold)) exit.push("Pause for a breath, then repeat on the other side.");
+  return {
+    why: why ?? derivedWhy(asana),
+    when: asana.bestFor,
+    benefits: asana.benefits,
+    phases: [
+      { id: "setup", title: PHASE_TITLES.setup, lines: guide.setup },
+      { id: "enter", title: PHASE_TITLES.enter, lines: guide.enter },
+      { id: "align", title: PHASE_TITLES.align, lines: [guide.hold, ...guide.align] },
+      {
+        id: "modify",
+        title: PHASE_TITLES.modify,
+        lines: [...guide.modify, ...poseEquipmentLines(asana, level)],
+      },
+      { id: "exit", title: PHASE_TITLES.exit, lines: exit },
+    ],
+  };
+}
+
 export function buildPosePracticeGuide(
   asana: Asana,
   level: VariationLevel = catalogLevel(asana),
 ): PosePracticeGuide {
   const authored = POSE_PRACTICE_GUIDES[asana.slug];
+  const levelGuide = poseLevelGuide(asana.slug, level);
+  if (levelGuide) return guideFromLevel(asana, level, levelGuide, authored?.why);
   const variation = asana.variations[level];
   const steps = stepsForVariation(asana, level).map((step) => step.text);
   const teaching = buildPoseExplanation(
@@ -207,7 +249,7 @@ export function buildPosePracticeGuide(
   const exitSource = [
     ...(authored?.exit ?? []),
     ...movedExits,
-    DISPLAY_EXITS[asana.slug] ?? exactExitCueFor(asana),
+    exactExitCueFor(asana),
   ];
   const exit = uniqLoose(exitSource, [...setup, ...enter, ...align, ...modify]);
   if (exit.length === 0 && exitSource.length > 0) exit.push(exitSource[exitSource.length - 1]!);

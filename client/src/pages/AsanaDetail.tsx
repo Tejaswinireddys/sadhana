@@ -12,7 +12,7 @@ import { type Level } from "@/components/AnimatedAsana";
 import { VoicePlayer } from "@/components/VoicePlayer";
 import { PoseExplanation, PoseTeachRail } from "@/components/PoseExplanation";
 import { PoseHowToComplete, PoseWhyUsageCard } from "@/components/PosePracticeGuide";
-import { buildPosePracticeGuide } from "@/lib/posePracticeGuide";
+import { buildPosePracticeGuide, poseEquipmentLines } from "@/lib/posePracticeGuide";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { PosePreviewPlayer } from "@/components/PosePreviewPlayer";
 import { StudioPoseDemo } from "@/components/StudioPoseDemo";
@@ -53,7 +53,6 @@ import {
   Plus,
   Check,
   Clock,
-  Settings2,
   AlertTriangle,
   Info,
   AlertCircle,
@@ -264,15 +263,17 @@ export default function AsanaDetail() {
   // Hold only — never the guided wall-clock. Practice Now still runs get-ready
   // + narration before this hold, so the fact strip must not imply "20 sec total".
   const holdSec = variation.holdSeconds;
-  const holdLabel = formatHoldLabel(holdSec);
+  // Both sides are held, so the card, the lesson and /guided all say so.
+  const sides = /each side/i.test(asana.hold) ? ("each" as const) : ("once" as const);
+  const holdLabel = formatHoldLabel(holdSec, sides);
   const lessonForLevel = buildPoseLesson({ slug: asana.slug, level });
   const guidedPracticeLabel = lessonForLevel
     ? formatLessonClock(lessonForLevel.totalSec)
-    : catalogSessionLabel([{ slug: asana.slug, holdSeconds: holdSec }]);
+    : catalogSessionLabel([{ slug: asana.slug, holdSeconds: holdSec, sides }]);
   const narrationSeconds = NARRATION_SECONDS[asana.slug];
   const narrationClock =
     typeof narrationSeconds === "number" ? formatLessonClock(narrationSeconds) : null;
-  const propList = variation.props.filter((p) => p !== "none");
+  const propLines = poseEquipmentLines(asana, level);
 
   const addToday = () => {
     if (posePref === "hide") {
@@ -282,7 +283,7 @@ export default function AsanaDetail() {
       });
       return;
     }
-    add(asana);
+    add({ ...asana, holdSeconds: holdSec });
     toast({
       title: "Added to today's practice",
       description: `${asana.english} is ready in your session.`,
@@ -290,9 +291,10 @@ export default function AsanaDetail() {
   };
 
   const practiceNow = () => {
-    loadSession([{ asana, holdSeconds: holdSec }], {
+    loadSession([{ asana, holdSeconds: holdSec, sides }], {
       label: `${asana.english} · practice now`,
-      plannedMinutes: catalogSessionMinutes([{ slug: asana.slug, holdSeconds: holdSec }]),
+      plannedMinutes: catalogSessionMinutes([{ slug: asana.slug, holdSeconds: holdSec, sides }]),
+      poseLevel: level,
     });
     navigate("/guided");
   };
@@ -589,17 +591,13 @@ export default function AsanaDetail() {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            {propList.length > 0 ? (
-              propList.map((p) => (
-                <Tag key={p} tone="outline" className="capitalize" data-testid={`pose-prop-${p}`}>
-                  Optional prop: {p}
-                </Tag>
-              ))
-            ) : (
-              <Tag tone="outline">No props needed</Tag>
-            )}
+            {propLines.map((line) => (
+              <Tag key={line} tone="outline" data-testid="pose-props-line">
+                {line.replace(/\.$/, "")}
+              </Tag>
+            ))}
           </div>
-          <PoseTeachRail slug={asana.slug} level={level} includeWatch={false} />
+          <PoseTeachRail slug={asana.slug} level={level} includeWatch={false} includeAlign={false} />
         </TabsContent>
         <TabsContent value="cautions" className="space-y-3" data-testid="panel-cautions">
           {grouped.length > 0 && (
@@ -641,15 +639,6 @@ export default function AsanaDetail() {
             </ul>
           </div>
           ) : null}
-          <Card className="bg-accent/40 shadow-none">
-            <CardContent className="flex items-start gap-2 p-3">
-              <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" aria-hidden />
-              <div>
-                <h3 className="font-serif text-base">Modifications</h3>
-                <p className="text-sm leading-snug text-muted-foreground">{asana.modifications}</p>
-              </div>
-            </CardContent>
-          </Card>
           <p className="text-xs leading-tight text-muted-foreground" data-testid="content-review-note">
             Safety guidance version {CONTENT_REVIEW.version} · reviewed {CONTENT_REVIEW.reviewedAt}.{" "}
             {CONTENT_REVIEW.note}{" "}

@@ -16,6 +16,7 @@ import { featuredStudioSlugs } from "@/data/studioPoseDemos";
 import { PoseImage } from "@/components/PoseImage";
 import { STATIC_REFERENCE_LABEL } from "@/data/poseDemoAvailability";
 import { formatHoldLabel } from "@/lib/formatDuration";
+import { optionalPropsLine } from "@/lib/sessionEquipment";
 import type { SessionPreflight } from "@/lib/sessionPreflight";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Info, Package, ShieldCheck } from "lucide-react";
@@ -78,7 +79,7 @@ export function SessionPreflightCard({
         </p>
         {preflight.optionalEquipmentSentence && (
           <p className="text-xs text-muted-foreground">
-            Optional prop: {preflight.optionalEquipmentSentence}.
+            {optionalPropsLine(preflight.optionalEquipmentSentence, preflight.equipment.optional.length)}
           </p>
         )}
         {preflight.equipmentAlternatives.length > 0 && onSwapEquipment && (
@@ -139,7 +140,11 @@ export function SessionPreflightCard({
       {/* Pose preview — collapsed on small screens so Begin stays reachable. */}
       <details className="group" data-testid="preflight-poses">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          <span>Preview the {countOf(preflight.poseCount, "pose")}</span>
+          <span>
+            {preflight.poseCount === 1
+              ? "Preview the pose"
+              : `Preview the ${countOf(preflight.poseCount, "pose")}`}
+          </span>
           <span className="text-xs text-primary group-open:hidden">Show</span>
           <span className="hidden text-xs text-primary group-open:inline">Hide</span>
         </summary>
