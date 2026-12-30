@@ -32,6 +32,9 @@ test.describe("live-action stills and guided lesson video", () => {
         .toBe(true);
       await card.scrollIntoViewIfNeeded();
       await expect(card).toBeVisible();
+      await expect
+        .poll(() => card.locator("img[alt]").first().evaluate((el: HTMLImageElement) => el.naturalWidth))
+        .toBeGreaterThan(0);
       const urls = await card.evaluate((el) => {
         const picture = el.querySelector("picture");
         const source = picture?.querySelector('source[type="image/webp"]') as HTMLSourceElement | null;
@@ -42,9 +45,13 @@ test.describe("live-action stills and guided lesson video", () => {
           width: image?.naturalWidth ?? 0,
         };
       });
-      expect(urls.webp.includes(`/poses/thumbs/${slug}.webp`) || urls.src.includes(`/poses/thumbs/${slug}`)).toBe(
-        true,
-      );
+      // Library cards are too big for the 160px square thumb: the person came
+      // out about 60px wide. They use the whole photo as WebP, and it must stay
+      // light, never the ~750KB PNG master.
+      expect(urls.src).toContain(`/poses/${slug}.webp`);
+      const photo = await page.request.get(urls.src);
+      expect((await photo.body()).byteLength).toBeLessThan(100_000);
+      expect(urls.width).toBeGreaterThanOrEqual(600);
       expect(urls.webp.includes("?v=") || urls.src.includes("?v=")).toBe(true);
       await expect
         .poll(async () =>

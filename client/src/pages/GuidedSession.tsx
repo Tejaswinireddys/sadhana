@@ -1855,7 +1855,7 @@ export default function GuidedSession() {
           {/* Was a 🙏 emoji — a third visual language in a flow that already
               had watercolour illustrations and the player's wireframes. Close
               on the same illustration the rest of the app uses. */}
-          <div className="h-40 w-24 overflow-hidden rounded-2xl bg-accent/30">
+          <div className="h-40 w-[5.625rem] overflow-hidden rounded-2xl bg-accent/30">
             <PoseImage
               slug={
                 todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ??

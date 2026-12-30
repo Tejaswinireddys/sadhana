@@ -1,12 +1,17 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Router, useLocation } from "wouter";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { KEYS, readString } from "@/lib/localPrefs";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Landing from "@/pages/Landing";
+import { watchBackNavigation } from "@/lib/scrollRestoration";
+import { lazyPage } from "@/lib/lazyPage";
 import { homeEntry } from "@/lib/welcomeGate";
 import { markWelcomeSeen, probeSignedIn } from "@/lib/welcomeSeen";
-const Workspace = lazy(() => import("./App"));
+
+watchBackNavigation();
+
+const Workspace = lazyPage(() => import("./App"));
 const loading = (
   <div
     role="status"

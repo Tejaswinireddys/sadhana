@@ -105,7 +105,7 @@ export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
     ],
   },
   "salamba-balasana": {
-    why: "Supported Child's Pose is Child's Pose with a bolster so the forehead and chest can rest. Use it to wind down, especially when the floor feels too hard for the knees or head.",
+    why: "Supported Child's Pose is Child's Pose with a bolster so your head and chest can rest. Use it to wind down, especially when the floor feels too hard for the knees or head.",
     setup: [
       "Kneel and place a bolster or a stack of pillows lengthwise in front of you, between or just ahead of the knees.",
       "Widen the knees if the hips or belly need room.",

@@ -111,6 +111,8 @@ describe("pose-detail path from onboarding experience", () => {
     assert.equal(defaultPoseLevel(undefined, "Intermediate"), "intermediate");
     assert.equal(defaultPoseLevel("some", "Beginner"), "intermediate");
     const detail = readFileSync(resolve("client/src/pages/AsanaDetail.tsx"), "utf8");
-    assert.match(detail, /defaultPoseLevel\(readString\(KEYS\.experienceLevel\), asana\?\.difficulty\)/);
+    assert.match(detail, /openingPoseLevel\(asana\)/);
+    const prefs = readFileSync(resolve("client/src/lib/poseLevelPrefs.ts"), "utf8");
+    assert.match(prefs, /defaultPoseLevel\(readString\(KEYS\.experienceLevel\), asana\.difficulty\)/);
   });
 });

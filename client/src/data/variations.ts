@@ -29,13 +29,13 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       intermediate: {
         description: "Feet together, arms relaxed at the sides, finding stillness without support.",
         props: ["none"],
-        cues: ["Big toes touching, heels slightly apart", "Lift the kneecaps and lengthen the tailbone", "Crown reaches up, shoulders soften down"],
+        cues: ["Toes long and relaxed", "Lift the kneecaps and lengthen the tailbone", "Crown reaches up, shoulders soften down"],
         holdSeconds: 45,
       },
       advanced: {
         description: "Eyes closed, arms resting at the sides, refining stillness through subtle breath and small weight shifts. Lifting the arms overhead is Upward Salute, a different pose.",
         props: ["none"],
-        cues: ["Close the eyes and feel the body sway and settle", "Keep the arms beside the body, ribs knitting in", "Balance the weight evenly through both feet"],
+        cues: ["Close the eyes and feel the body sway and settle", "Lower ribs draw gently in", "Balance the weight evenly through both feet"],
         holdSeconds: 60,
       },
     },

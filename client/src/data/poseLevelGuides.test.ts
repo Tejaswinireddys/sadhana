@@ -263,7 +263,8 @@ describe("finished poses: the page and /guided agree", () => {
 
   it("a session with no chosen level teaches the version in the picture", () => {
     for (const slug of SLUGS) {
-      assert.equal(guidedPoseLevel(slug, null), "intermediate");
+      const taught = guidedPoseLevel(slug, null)!;
+      assert.equal(POSE_LEVEL_GUIDES[slug]!.levels[taught].pictureDiffers, null, `${slug}/${taught}`);
       assert.equal(guidedPoseLevel(slug, "advanced"), "advanced");
     }
     assert.equal(guidedPoseLevel("trikonasana", null), null);
@@ -273,8 +274,10 @@ describe("finished poses: the page and /guided agree", () => {
     each((slug, level) => {
       const note = buildPoseLesson({ slug, level })!.variationVisualMismatch;
       const differs = POSE_LEVEL_GUIDES[slug]!.levels[level].pictureDiffers;
-      assert.equal(Boolean(note), Boolean(differs));
-      if (note) assert.match(note, new RegExp(`not the ${level} variation`));
+      const always = POSE_LEVEL_GUIDES[slug]!.pictureNote;
+      assert.equal(Boolean(note), Boolean(differs || always));
+      if (always) assert.ok(note!.includes(always));
+      if (differs) assert.match(note!, new RegExp(`not the ${level} variation`));
     });
   });
 });

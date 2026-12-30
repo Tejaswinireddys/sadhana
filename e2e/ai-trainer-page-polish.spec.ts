@@ -1,3 +1,4 @@
+import { LIVE_ACTION_POSE_SLUGS } from "../client/src/data/liveActionPoseMedia";
 import { test, expect } from "@playwright/test";
 import { LEGAL_VERSION } from "../client/src/lib/legal";
 import { AI_TRAINER_LESSON_SLUGS } from "../client/src/data/aiTrainerLessons";
@@ -82,6 +83,15 @@ test("asanas grid cards show illustrations, not blank placeholders", async ({ pa
         src: image?.currentSrc || image?.src || "",
       };
     });
+    // Photo poses use the whole photo as a light WebP: at this size the 160px
+    // square thumb left the person tiny. live-action-media.spec.ts checks those.
+    const slug = (await card.getAttribute("data-testid"))!.replace("asana-thumb-", "");
+    if ((LIVE_ACTION_POSE_SLUGS as readonly string[]).includes(slug)) {
+      expect(urls.src).toContain(`/poses/${slug}.webp`);
+      const photo = await page.request.get(urls.src);
+      expect((await photo.body()).byteLength).toBeLessThan(100_000);
+      continue;
+    }
     expect(urls.webp.includes("/poses/thumbs/") || urls.src.includes("/poses/thumbs/")).toBe(true);
   }
   await expect(page.locator('[data-testid^="pose-card-placeholder-"]')).toHaveCount(0);

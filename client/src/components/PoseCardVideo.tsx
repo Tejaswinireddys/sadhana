@@ -39,6 +39,7 @@ export function PoseCardVideo({
   className,
   testId,
   priority = false,
+  large = false,
 }: {
   slug: string;
   alt: string;
@@ -46,6 +47,12 @@ export function PoseCardVideo({
   testId?: string;
   /** Eager-load the still. The first row of /asanas is on screen immediately. */
   priority?: boolean;
+  /**
+   * Library-sized card. A studio photo's square thumb is mostly margin, so the
+   * person came out about 60px wide (and Corpse Pose was cut to a landscape
+   * strip). Large cards use the whole photo; small rows keep the thumb.
+   */
+  large?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<HlsAttachHandle | null>(null);
@@ -124,7 +131,7 @@ export function PoseCardVideo({
         // thumb → resolvePoseImageSources prefers /poses/thumbs/<slug>.webp
         // when the generator listed the slug; otherwise full-size WebP/PNG.
         // Off-screen cards stay loading="lazy" (PoseImage default).
-        thumb
+        thumb={!(large && isLiveActionPoseMedia(slug))}
         priority={priority}
         className={cn("h-full w-full p-3", POSE_CARD_FRAME_CLASS)}
       />

@@ -8,7 +8,7 @@ export type SanskritPronunciation = {
   tip: string;
 };
 
-/** Lightweight map for common catalog poses; falls back to slug-based hint. */
+/** Written by hand. A pose without an entry shows no pronunciation line. */
 const KNOWN: Record<string, SanskritPronunciation> = {
   tadasana: {
     transliteration: "tāḍāsana",
@@ -60,6 +60,36 @@ const KNOWN: Record<string, SanskritPronunciation> = {
     approx: "soo-KHAHS-uh-nuh",
     tip: "Sukha = ease; aspirated kh.",
   },
+  uttanasana: {
+    transliteration: "uttānāsana",
+    approx: "OOT-tah-NAHS-uh-nuh",
+    tip: "Two long ā sounds, as in “father”.",
+  },
+  "urdhva-hastasana": {
+    transliteration: "ūrdhva hastāsana",
+    approx: "OORD-vuh hah-STAHS-uh-nuh",
+    tip: "Ūrdhva = upward; hasta = hand.",
+  },
+  "salamba-balasana": {
+    transliteration: "sālamba bālāsana",
+    approx: "SAH-lum-buh bah-LAHS-uh-nuh",
+    tip: "Sālamba = with support.",
+  },
+  paschimottanasana: {
+    transliteration: "paścimottānāsana",
+    approx: "PUSH-chee-moh-tah-NAHS-uh-nuh",
+    tip: "Paścima = west, the back of the body.",
+  },
+  "janu-sirsasana": {
+    transliteration: "jānu śīrṣāsana",
+    approx: "JAH-noo sheer-SHAHS-uh-nuh",
+    tip: "Jānu = knee; śīrṣa = head.",
+  },
+  "prasarita-padottanasana": {
+    transliteration: "prasārita pādottānāsana",
+    approx: "pruh-SAH-ree-tuh pah-doh-tah-NAHS-uh-nuh",
+    tip: "Prasārita = spread; pāda = foot.",
+  },
 };
 
 /** Collapse case, punctuation, and whitespace so English/Sanskrit labels can be compared. */
@@ -72,12 +102,11 @@ export function shouldShowPronunciation(english: string, sanskrit?: string | nul
   return normalizePoseName(english) !== normalizePoseName(sanskrit ?? "");
 }
 
-export function pronunciationFor(slug: string, sanskrit?: string | null): SanskritPronunciation {
-  if (KNOWN[slug]) return KNOWN[slug];
-  const base = sanskrit?.trim() || slug.replace(/-/g, " ");
-  return {
-    transliteration: base,
-    approx: base.toLowerCase(),
-    tip: "Say each syllable evenly; long vowels (ā ī ū) are held slightly longer.",
-  };
+/**
+ * Null when nobody has written a guide for this pose. The old fallback printed
+ * the name twice ("uttanasana · Uttanasana") under a tip about ā ī ū marks that
+ * were not in the text. The name is already on the page, so say nothing.
+ */
+export function pronunciationFor(slug: string): SanskritPronunciation | null {
+  return KNOWN[slug] ?? null;
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ANALYTICS_EVENTS, track, readAnalyticsCounts, writeAnalyticsPrefs } from "./analytics";
+import { POSE_LEVEL_GUIDES } from "../data/poseLevelGuides.ts";
 import { pronunciationFor, shouldShowPronunciation } from "./sanskritPronunciation";
 import { DEFAULT_HABIT_PLAN, isHabitDay, inQuietHours } from "./habitPlan";
 import { PLANS } from "./plans";
@@ -25,13 +26,22 @@ describe("analytics taxonomy", () => {
 
 describe("sanskrit pronunciation", () => {
   it("knows mountain pose", () => {
-    const p = pronunciationFor("tadasana", "Tadasana");
+    const p = pronunciationFor("tadasana");
+    assert.ok(p);
     assert.match(p.approx, /tah/i);
   });
 
-  it("falls back for unknown slugs", () => {
-    const p = pronunciationFor("unknown-pose", "Unknown");
-    assert.equal(p.transliteration, "Unknown");
+  it("shows nothing for a pose without a written guide", () => {
+    assert.equal(pronunciationFor("unknown-pose"), null);
+  });
+
+  it("gives every finished pose real phonetics, never its own name again", () => {
+    for (const slug of Object.keys(POSE_LEVEL_GUIDES)) {
+      const p = pronunciationFor(slug);
+      assert.ok(p, slug);
+      assert.match(p.approx, /[A-Z]{3,}/, `${slug} has no stressed syllable`);
+      assert.match(p.transliteration, /[āīūṛṣśḍṅ]/, `${slug} has no diacritics`);
+    }
   });
 
   it("hides pronunciation when sanskrit matches english after normalize", () => {
