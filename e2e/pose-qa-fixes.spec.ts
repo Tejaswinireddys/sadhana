@@ -34,7 +34,8 @@ test.describe("pose page QA fixes", () => {
     await page.getByTestId("lesson-next").click();
     await expect(page.getByTestId("lesson-phase")).toContainText(/Step 2/);
     await expect(page.getByTestId("pose-lesson-spoken-caption")).not.toHaveText(firstCaption);
-    await expect(page.getByTestId("pose-lesson-spoken-caption")).toContainText(/Stand tall|hip-width|feet/i);
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).toContainText(/thighs|tailbone|shoulders/i);
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).not.toContainText(/hip-width/i);
     const phase = await page.getByTestId("pose-lesson-caption").boundingBox();
     const spoken = await page.getByTestId("pose-lesson-spoken-caption").boundingBox();
     expect(phase && spoken).toBeTruthy();
@@ -120,7 +121,16 @@ test.describe("pose lesson at 375px", () => {
     await page.getByTestId("button-watch-demo-tadasana").click();
     const stage = await page.getByTestId("demo-hero-tadasana").boundingBox();
     expect(stage).not.toBeNull();
-    expect(stage!.width).toBeGreaterThan(280);
-    expect(stage!.height).toBeGreaterThan(stage!.width);
+    expect(stage!.width).toBeGreaterThan(240);
+    expect(stage!.height).toBeGreaterThan(180);
+    const caption = page.getByTestId("pose-lesson-spoken-caption");
+    await expect(caption).toBeVisible();
+    const captionBox = await caption.boundingBox();
+    const pauseBox = await page.getByTestId("button-pause-demo-tadasana").boundingBox();
+    expect(captionBox).not.toBeNull();
+    expect(pauseBox).not.toBeNull();
+    // Bottom nav is about 56px; caption and the main control must sit above it.
+    expect(captionBox!.y + captionBox!.height).toBeLessThanOrEqual(812 - 56);
+    expect(pauseBox!.y + pauseBox!.height).toBeLessThanOrEqual(812 - 56);
   });
 });

@@ -28,7 +28,6 @@ import {
   segmentStartAt,
 } from "@/lib/poseLesson";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
-import { fetchVttCues, type VttCue } from "@/lib/vttCaptions";
 import { unlockAudio } from "@/lib/audioUnlock";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
 import { studioPoseDemos } from "@/data/studioPoseDemos";
@@ -177,7 +176,6 @@ export function PoseExplanation({
   const [timeSec, setTimeSec] = useState(0);
   const [restartToken, setRestartToken] = useState(0);
   const [mediaState, setMediaState] = useState<LessonStageMediaState>("idle");
-  const [captionCues, setCaptionCues] = useState<VttCue[]>([]);
   /** Bumped whenever the teaching block must be brought back into view. */
   const [keepInView, setKeepInView] = useState(0);
 
@@ -203,21 +201,6 @@ export function PoseExplanation({
   }, [keepInView]);
 
   const lesson = useMemo(() => buildPoseLesson({ slug, level: resolvedLevel }), [slug, resolvedLevel]);
-
-  useEffect(() => {
-    const src = poseMedia?.video?.captions;
-    if (!src || !isFullSequencePose(slug)) {
-      setCaptionCues([]);
-      return;
-    }
-    let cancelled = false;
-    void fetchVttCues(src).then((cues) => {
-      if (!cancelled) setCaptionCues(cues);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [poseMedia?.video?.captions, slug]);
 
   const difficulty =
     resolvedLevel === "beginner" ? "Beginner" : resolvedLevel === "advanced" ? "Advanced" : "Intermediate";
@@ -322,21 +305,7 @@ export function PoseExplanation({
   const remaining = Math.max(0, lesson.totalSec - timeSec);
 
   const seek = (to: number) => {
-    let clamped = Math.max(0, Math.min(lesson.totalSec, to));
-    const step = segmentAt(lesson, clamped);
-    if (step && captionCues.length > 0) {
-      const covering = captionCues.find((cue) => clamped >= cue.start && clamped < cue.end);
-      const nextInStep = captionCues.find(
-        (cue) => cue.start >= clamped && cue.start < step.startSec + step.durationSec,
-      );
-      // A step can begin while the previous spoken line is still on screen.
-      // Jump to the line that belongs to this step so captions move with > / <.
-      if (covering && nextInStep && covering.start < step.startSec - 0.05) {
-        clamped = Math.min(lesson.totalSec, nextInStep.start);
-      } else if (!covering && nextInStep) {
-        clamped = Math.min(lesson.totalSec, nextInStep.start);
-      }
-    }
+    const clamped = Math.max(0, Math.min(lesson.totalSec, to));
     setTimeSec(clamped);
     setCompleted(false);
     setRestartToken((n) => n + 1);
@@ -486,7 +455,7 @@ export function PoseExplanation({
         "w-full",
         portraitLesson
           ? training
-            ? "mx-auto aspect-[9/16] h-[min(72vh,36rem)] w-full max-w-sm [@media(max-height:500px)]:h-[min(70vh,18rem)]"
+            ? "mx-auto aspect-[9/16] h-[min(32vh,15rem)] w-full max-w-sm sm:h-[min(72vh,36rem)] [@media(max-height:500px)]:h-[min(28vh,12rem)]"
             : hero
               ? "mx-auto aspect-[9/16] h-[min(62vh,32rem)] w-full max-w-sm"
               : "mx-auto aspect-[9/16] h-[min(70vh,36rem)] w-full max-w-sm"
@@ -618,6 +587,7 @@ export function PoseExplanation({
                 className={cn(
                   "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",
                   hero ? "p-1.5 leading-tight" : "p-2.5",
+                  training && "max-sm:hidden",
                 )}
                 data-testid="lesson-media-disclosure"
               >
@@ -636,6 +606,7 @@ export function PoseExplanation({
                 className={cn(
                   "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",
                   hero ? "p-1.5 leading-tight" : "p-2.5",
+                  training && "max-sm:hidden",
                 )}
                 data-testid="lesson-variation-mismatch"
               >

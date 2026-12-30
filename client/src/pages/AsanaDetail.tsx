@@ -35,7 +35,9 @@ import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import { withPoseMediaVersion } from "@shared/poseMediaVersion";
-import { isFullSequencePose } from "@/data/liveActionPoseMedia";
+import { isFullSequencePose, isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
+import { NARRATION_SECONDS } from "@/data/narrationDurations";
+import { buildPoseLesson, formatLessonClock } from "@/lib/poseLesson";
 import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
 import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
@@ -44,7 +46,6 @@ import { readBodyLimits, setPosePreference } from "@/lib/bodyFilters";
 import { QUICK_SESSIONS, quickSessionMeta } from "@/data/quickSessions";
 import { catalogSessionLabel, catalogSessionMinutes } from "@/lib/pathwayTiming";
 import { formatHoldLabel } from "@/lib/formatDuration";
-import { TRANSITION_SECONDS } from "@/lib/guidedDuration";
 import { usePractice } from "@/context/PracticeContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
@@ -180,7 +181,15 @@ function relatedPoses(asana: Asana, limit = 8): Asana[] {
   const others = ASANAS.filter((a) => a.slug !== asana.slug && a.category === asana.category);
   const sameDifficulty = others.filter((a) => a.difficulty === asana.difficulty);
   const rest = others.filter((a) => a.difficulty !== asana.difficulty);
-  return [...sameDifficulty, ...rest].slice(0, limit);
+  const ranked = [...sameDifficulty, ...rest];
+  // A photographic pose looks unfinished beside flat drawings. Prefer related
+  // poses that also have a photo, and only then fill with illustrations.
+  if (isLiveActionPoseMedia(asana.slug)) {
+    const photos = ranked.filter((pose) => isLiveActionPoseMedia(pose.slug));
+    const drawings = ranked.filter((pose) => !isLiveActionPoseMedia(pose.slug));
+    return [...photos, ...drawings].slice(0, limit);
+  }
+  return ranked.slice(0, limit);
 }
 
 export default function AsanaDetail() {
@@ -256,7 +265,13 @@ export default function AsanaDetail() {
   // + narration before this hold, so the fact strip must not imply "20 sec total".
   const holdSec = variation.holdSeconds;
   const holdLabel = formatHoldLabel(holdSec);
-  const guidedPracticeLabel = catalogSessionLabel([{ slug: asana.slug, holdSeconds: holdSec }]);
+  const lessonForLevel = buildPoseLesson({ slug: asana.slug, level });
+  const guidedPracticeLabel = lessonForLevel
+    ? formatLessonClock(lessonForLevel.totalSec)
+    : catalogSessionLabel([{ slug: asana.slug, holdSeconds: holdSec }]);
+  const narrationSeconds = NARRATION_SECONDS[asana.slug];
+  const narrationClock =
+    typeof narrationSeconds === "number" ? formatLessonClock(narrationSeconds) : null;
   const propList = variation.props.filter((p) => p !== "none");
 
   const addToday = () => {
@@ -462,7 +477,13 @@ export default function AsanaDetail() {
           className="space-y-2 rounded-xl border border-border bg-card px-3 py-2"
           data-testid="pose-listen-again"
         >
-          <h2 className="text-sm font-medium">Listen again — calm guided audio</h2>
+          <h2 className="text-sm font-medium">
+            Listen again — narration
+            {narrationClock ? ` · ${narrationClock}` : ""}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            This is the spoken track only. The guided lesson is longer because it also holds the pose.
+          </p>
           <VoicePlayer
             src={manifestAudioUrl(asana.slug, poseMedia)}
             slug={asana.slug}
@@ -523,7 +544,7 @@ export default function AsanaDetail() {
                 <p className="mt-0.5 text-sm leading-snug tabular-nums" data-testid="pose-fact-duration">
                   Hold time {holdLabel.replace(/^Hold\s+/i, "")}
                   <span className="block text-xs text-muted-foreground">
-                    Guided practice {guidedPracticeLabel} with guidance, including {TRANSITION_SECONDS} sec to get ready
+                    Guided lesson {guidedPracticeLabel}
                   </span>
                 </p>
               </div>

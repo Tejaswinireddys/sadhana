@@ -58,6 +58,23 @@ export function cueAt(cues: readonly VttCue[], timeSec: number): string | null {
   return null;
 }
 
+/**
+ * Same as cueAt, but a short gap keeps the line that just finished.
+ * Step changes land on a cue start, so the held line cannot belong to the
+ * previous step once the clock has moved.
+ */
+export function cueAtHoldingGaps(cues: readonly VttCue[], timeSec: number): string | null {
+  const direct = cueAt(cues, timeSec);
+  if (direct) return direct;
+  const t = Math.max(0, timeSec);
+  let previous: VttCue | null = null;
+  for (const cue of cues) {
+    if (cue.start <= t) previous = cue;
+    else break;
+  }
+  return previous?.text ?? null;
+}
+
 export async function fetchVttCues(src: string): Promise<VttCue[]> {
   const res = await fetch(src);
   if (!res.ok) return [];

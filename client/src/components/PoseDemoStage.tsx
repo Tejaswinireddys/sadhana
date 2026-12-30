@@ -63,6 +63,8 @@ type PoseDemoStageProps = {
   focusZone?: FocusZone | null;
   /** Live step caption overlaid on the demo (training clarity). */
   caption?: string | null;
+  /** Hide the native caption track when the page already shows the spoken line. */
+  hideNativeCaptions?: boolean;
   /** Narration step index — advances the 3D camera / focus moment. */
   stepIndex?: number;
   /**
@@ -115,6 +117,7 @@ export function PoseDemoStage({
   narrationDuration = 0,
   focusZone = null,
   caption = null,
+  hideNativeCaptions = false,
   stepIndex = 0,
   stepProgress = 1,
   stepCount = 1,
@@ -374,7 +377,21 @@ export function PoseDemoStage({
       data-media={showVideoLayer ? "video" : "illustration"}
       data-sync={syncToVoice ? "voice" : "loop"}
     >
-      <div className={cn("absolute inset-0", caption ? "px-2 pb-14 pt-4" : "p-2")}>
+      <div
+        className={cn(
+          "absolute inset-0",
+          caption ? "px-2 pb-14 pt-4" : "p-2",
+          // Portrait live-action clips letterbox inside a wide stage. Keep the
+          // badge and any caption inside the picture, not the side margin.
+          isFullSequencePose(slug) && "flex items-center justify-center",
+        )}
+      >
+        <div
+          className={cn(
+            "relative h-full w-full",
+            isFullSequencePose(slug) && "aspect-[9/16] h-full w-auto max-w-full",
+          )}
+        >
         {useVideo && showSources && (
           <video
             ref={videoRef}
@@ -401,7 +418,7 @@ export function PoseDemoStage({
                 caption overlay is already on screen, hide the native track so
                 the two texts cannot disagree. Full-sequence 60s clips use
                 captions timed to the same clock as the voiceover. */}
-            {media.captions && !(syncToVoice && caption) ? (
+            {media.captions && !hideNativeCaptions && !(syncToVoice && caption) ? (
               <track kind="captions" src={media.captions} srcLang="en" label="English" default />
             ) : null}
           </video>
@@ -431,6 +448,25 @@ export function PoseDemoStage({
               data-testid={`pose-demo-poster-${slug}`}
             />
           ))}
+        {showVideoLayer && isLiveActionPoseMedia(slug) ? (
+          <span
+            className="absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
+            data-testid={`pose-demo-ai-preview-${slug}`}
+          >
+            {LIVE_ACTION_PREVIEW_LABEL}
+          </span>
+        ) : null}
+        {caption ? (
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-3 pt-10"
+            data-testid={`pose-demo-caption-${slug}`}
+          >
+            <p className="text-center text-xs font-medium leading-snug text-white sm:text-sm">
+              {caption}
+            </p>
+          </div>
+        ) : null}
+        </div>
       </div>
 
       {/* Focus + caption work on video and illustration */}
@@ -473,25 +509,6 @@ export function PoseDemoStage({
         </span>
       )}
 
-      {caption ? (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-3 pt-10"
-          data-testid={`pose-demo-caption-${slug}`}
-        >
-          <p className="text-center text-xs font-medium leading-snug text-white sm:text-sm">
-            {caption}
-          </p>
-        </div>
-      ) : null}
-
-      {showVideoLayer && isLiveActionPoseMedia(slug) ? (
-        <span
-          className="absolute left-2 top-2 z-10 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur-sm"
-          data-testid={`pose-demo-ai-preview-${slug}`}
-        >
-          {LIVE_ACTION_PREVIEW_LABEL}
-        </span>
-      ) : null}
 
       {preferVideo && videoFailed && variant === "detail" && (
         <span

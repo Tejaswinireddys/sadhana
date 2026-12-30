@@ -1835,13 +1835,16 @@ export default function GuidedSession() {
               on the same illustration the rest of the app uses. */}
           <div className="h-28 w-28 overflow-hidden rounded-full bg-accent/30">
             <PoseImage
-              slug={todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ?? todays[0]?.slug ?? "savasana"}
-              thumb
+              slug={
+                todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ??
+                todays[0]?.slug ??
+                "tadasana"
+              }
               aspect="aspect-square"
               rounded="rounded-full"
               breath={false}
               shadow={false}
-              fit="contain"
+              fit="cover"
               className="bg-transparent"
               testId="complete-illustration"
             />

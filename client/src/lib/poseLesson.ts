@@ -17,7 +17,12 @@
  */
 import type { Asana, Variation } from "@/data/content";
 import { asanaBySlug } from "@/data/content";
-import { isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
+import { isFullSequencePose, isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
+import {
+  LIVE_ACTION_CUES,
+  LIVE_ACTION_LESSON_END_SEC,
+  LIVE_ACTION_STEP_CUES,
+} from "@/data/liveActionLessonCues";
 import {
   isDynamicPractice,
   poseDemoAvailability,
@@ -782,7 +787,9 @@ export function buildPoseLesson(opts: {
   const level = opts.level ?? "intermediate";
   const steps = stepsFor(asana, level);
   const dynamic = isDynamicPractice(asana);
-  const sides = dynamic ? "once" : sidesFor(asana);
+  // The live-action clip and its captions are one spoken pass. Teaching the
+  // second side would run past that pass and leave the caption on the wrong line.
+  const sides = dynamic || isFullSequencePose(asana.slug) ? "once" : sidesFor(asana);
   const variation = variationFor(asana, level);
   const holdSec = variation?.holdSeconds ?? asana.holdSeconds ?? 30;
 
@@ -841,6 +848,12 @@ export function buildPoseLesson(opts: {
     });
   }
 
+  if (isFullSequencePose(asana.slug)) alignLiveActionSegments(asana.slug, segments);
+
+  const totalSec = segments.length
+    ? segments[segments.length - 1]!.startSec + segments[segments.length - 1]!.durationSec
+    : cursor.t;
+
   return {
     slug: asana.slug,
     english: asana.english,
@@ -848,12 +861,12 @@ export function buildPoseLesson(opts: {
     kind: dynamic ? "dynamic" : "static",
     sides,
     segments,
-    totalSec: cursor.t,
+    totalSec,
     rounds,
     durationLabel: durationLabelFor({
       dynamic,
       rounds,
-      totalSec: cursor.t,
+      totalSec,
       holdSec,
       sides,
     }),
@@ -885,6 +898,60 @@ export function durationLabelFor(opts: {
   }
   const each = opts.sides === "each" ? " each side" : "";
   return `Hold about ${Math.round(opts.holdSec)}s${each}`;
+}
+
+/**
+ * Move live-action lesson boundaries onto the inspected VTT cues.
+ * Step 1 starts at 0 so the opening line is on screen immediately; every later
+ * step starts at its first mapped cue. The exit runs to the end of the clip.
+ */
+function alignLiveActionSegments(slug: string, segments: LessonSegment[]): void {
+  const cues = LIVE_ACTION_CUES[slug];
+  const map = LIVE_ACTION_STEP_CUES[slug];
+  if (!cues || !map || segments.length === 0) return;
+
+  const starts: number[] = [];
+  for (const segment of segments) {
+    const cueNumbers =
+      segment.phase === "exit" || segment.stepNumber == null
+        ? map.exit
+        : map.steps[segment.stepNumber - 1];
+    const first = cueNumbers?.[0];
+    const cue = first ? cues[first - 1] : undefined;
+    starts.push(segment.stepNumber === 1 ? 0 : (cue?.start ?? segment.startSec));
+  }
+  // Two teaching steps can share one spoken line. Split that line so Next
+  // still moves the clock, and the caption stays inside the shared cue.
+  for (let i = 1; i < starts.length; i++) {
+    if (starts[i]! > starts[i - 1]! + 0.05) continue;
+    const segment = segments[i]!;
+    const cueNumbers =
+      segment.phase === "exit" || segment.stepNumber == null
+        ? map.exit
+        : map.steps[(segment.stepNumber ?? 1) - 1];
+    const cue = cueNumbers?.[0] ? cues[cueNumbers[0]! - 1] : undefined;
+    if (!cue) continue;
+    starts[i] = cue.start + (cue.end - cue.start) / 2;
+  }
+
+  for (let i = 0; i < segments.length; i++) {
+    const start = starts[i]!;
+    const end = i + 1 < starts.length ? starts[i + 1]! : LIVE_ACTION_LESSON_END_SEC;
+    segments[i]!.startSec = start;
+    segments[i]!.durationSec = Math.max(0.2, end - start);
+  }
+}
+
+/** Caption lines that belong to the segment at `timeSec`. */
+export function liveActionCaptionsForSegment(slug: string, segment: LessonSegment): string[] {
+  const cues = LIVE_ACTION_CUES[slug];
+  const map = LIVE_ACTION_STEP_CUES[slug];
+  if (!cues || !map) return [];
+  const cueNumbers =
+    segment.phase === "exit" || segment.stepNumber == null
+      ? map.exit
+      : map.steps[segment.stepNumber - 1];
+  return (cueNumbers ?? []).map((n) => cues[n - 1]?.text).filter((text): text is string => Boolean(text));
 }
 
 export function segmentAt(lesson: PoseLesson, timeSec: number): (LessonSegment & { index: number }) | null {

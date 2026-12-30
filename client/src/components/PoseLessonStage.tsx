@@ -30,7 +30,7 @@ import { resolveTrainerStageState } from "@/data/poseKeyframes";
 import { HumanPoseTrainerMovie } from "@/components/HumanPoseTrainerMovie";
 import { manifestToVideoSources, usePoseMedia } from "@/lib/poseMediaApi";
 import { shouldSeekVideo, videoTimeForNarration } from "@/lib/videoNarrationSync";
-import { cueAt, fetchVttCues, type VttCue } from "@/lib/vttCaptions";
+import { cueAtHoldingGaps, fetchVttCues, type VttCue } from "@/lib/vttCaptions";
 import type { LessonPhase, VariationLevel } from "@/lib/poseLesson";
 import type { FocusZone } from "@/lib/poseMoments";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,7 @@ export function PoseLessonStage({
   const busy = hasMovement && (state === "loading" || state === "buffering");
   const showStaticNotice = !hasMovement && !hasAiTrainerLesson(demo.slug);
   const showPreviewNotice = hasLiveActionVideo;
-  const spokenCaption = captionsOn && hasLiveActionVideo ? cueAt(captionCues, clipTimeSec) : null;
+  const spokenCaption = captionsOn && hasLiveActionVideo ? cueAtHoldingGaps(captionCues, clipTimeSec) : null;
   const portraitPreview = hasLiveActionVideo;
 
   return (

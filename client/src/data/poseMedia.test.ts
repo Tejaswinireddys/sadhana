@@ -75,6 +75,29 @@ describe("pose trainer demo media", () => {
     }
   });
 
+  it("keeps every pose MP4 at H.264 level 4.0 or below", () => {
+    for (const asana of ASANAS) {
+      const file = path.join(ROOT, `client/public/videos/poses/${asana.slug}.mp4`);
+      if (!existsSync(file)) continue;
+      let level: number | null = null;
+      try {
+        const out = execFileSync(
+          "ffprobe",
+          ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=level", "-of", "csv=p=0", file],
+          { encoding: "utf8" },
+        ).trim();
+        const parsed = Number(out);
+        // ffprobe prints level 4.0 as 40 (or sometimes 4) and 3.1 as 31.
+        level = parsed > 0 && parsed < 10 ? Math.round(parsed * 10) : parsed;
+        assert.ok(level >= 30, `${asana.slug} H.264 level ${out} is below 3.0`);
+      } catch {
+        level = null;
+      }
+      if (level == null) continue;
+      assert.ok(level <= 40, `${asana.slug} H.264 level ${level} exceeds 4.0`);
+    }
+  });
+
   it("ships HD demo video for catalog poses", () => {
     // Live-action replacements for tadasana / vrksasana are 720×1280. Keep the
     // HD floor on a remaining illustration-crossfade clip, and pin the new

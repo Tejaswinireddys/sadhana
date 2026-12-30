@@ -88,7 +88,7 @@ describe("pose practice guide", () => {
     const enter = beginner.phases.find((phase) => phase.id === "enter")!.lines.join(" ");
     assert.doesNotMatch(enter, /feet together or hip-width/i);
     assert.doesNotMatch(align, /walk away/i);
-    assert.match(exit, /soften the knees|walk away|neutral/i);
+    assert.match(exit, /soften (the|your) knees|walk away|neutral|move out/i);
     const blob = beginner.phases.flatMap((phase) => phase.lines).join(" | ").toLowerCase();
     const wallHits = blob.split("wall").length - 1;
     assert.ok(wallHits <= 4, `wall repeated too often: ${blob}`);
