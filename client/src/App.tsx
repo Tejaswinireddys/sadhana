@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
 import { Switch, Route, Router, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import {
@@ -17,6 +17,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 import { LegalConsentBanner } from "@/components/LegalConsentBanner";
 import { KEYS, readString, writeString } from "@/lib/localPrefs";
+import { rememberScroll, restoreScroll, scrollToTop } from "@/lib/scrollRestoration";
 import { welcomeRedirectTarget } from "@/lib/welcomeGate";
 import { markWelcomeSeen } from "@/lib/welcomeSeen";
 import { AdConsentBanner } from "@/components/ads/AdConsentBanner";
@@ -203,6 +204,29 @@ function AppRouter() {
 
 function AppShell() {
   const [location] = useLocation();
+  const path = location.split("?")[0] || "/";
+  const popping = useRef(false);
+  const previousPath = useRef(path);
+
+  useEffect(() => {
+    const onPop = () => {
+      popping.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    rememberScroll(previousPath.current);
+    previousPath.current = path;
+    if (popping.current) {
+      popping.current = false;
+      if (!restoreScroll(path)) scrollToTop();
+      return;
+    }
+    scrollToTop();
+  }, [path]);
+
   useEffect(() => {
     return subscribePracticeDataChanged(() => {
       for (const key of PRACTICE_DATA_QUERY_KEYS) {

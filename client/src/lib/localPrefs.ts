@@ -69,6 +69,8 @@ export const KEYS = {
   quizPlan: "sadhana.quiz.plan",
   teachersWaitlist: "sadhana.teachersWaitlist.email",
   plusWaitlist: "sadhana.plusWaitlist.email",
+  /** Per-pose LEVEL chip: `{ [slug]: "beginner" | "intermediate" | "advanced" }`. */
+  poseLevels: "sadhana.pose.levels",
 } as const;
 
 /** Map quiz/register experience to the pose-detail variation tab. */

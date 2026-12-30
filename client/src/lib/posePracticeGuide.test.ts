@@ -76,6 +76,24 @@ describe("pose practice guide", () => {
     assert.match(exit, /roll gently onto your side/i);
   });
 
+  it("does not contradict Mountain Pose beginner setup or bury the exit cue", () => {
+    const asana = asanaBySlug("tadasana");
+    assert.ok(asana);
+    const beginner = buildPosePracticeGuide(asana, "beginner");
+    const setup = beginner.phases.find((phase) => phase.id === "setup")!.lines.join(" ");
+    const align = beginner.phases.find((phase) => phase.id === "align")!.lines.join(" ");
+    const exit = beginner.phases.find((phase) => phase.id === "exit")!.lines.join(" ");
+    assert.match(setup, /hip-width|wall/i);
+    assert.doesNotMatch(setup, /feet together or hip-width/i);
+    const enter = beginner.phases.find((phase) => phase.id === "enter")!.lines.join(" ");
+    assert.doesNotMatch(enter, /feet together or hip-width/i);
+    assert.doesNotMatch(align, /walk away/i);
+    assert.match(exit, /soften the knees|walk away|neutral/i);
+    const blob = beginner.phases.flatMap((phase) => phase.lines).join(" | ").toLowerCase();
+    const wallHits = blob.split("wall").length - 1;
+    assert.ok(wallHits <= 4, `wall repeated too often: ${blob}`);
+  });
+
   it("lowers the arms to leave Upward Salute instead of standing up from standing", () => {
     const asana = asanaBySlug("urdhva-hastasana");
     assert.ok(asana);

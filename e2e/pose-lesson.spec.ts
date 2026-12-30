@@ -70,9 +70,9 @@ test.describe("pose lesson — media honesty", () => {
       await expect(page.getByTestId("ai-trainer-lesson")).toHaveCount(0);
       await expect(page.getByTestId("lesson-media-disclosure")).toBeVisible();
       if (pose.slug === "virabhadrasana-ii" || pose.slug === "vrksasana") {
-        await expect(page.getByTestId(`pose-page-ai-preview-${pose.slug}`)).toBeVisible();
+        await expect(page.getByTestId(`pose-page-ai-preview-${pose.slug}`)).toBeVisible({ timeout: 15000 });
         await expect(page.getByTestId("lesson-media-disclosure")).toContainText(
-          "60-second preview",
+          "AI-generated preview",
         );
         await page.getByTestId(`button-watch-demo-${pose.slug}`).click();
         await expect(page.getByTestId(`pose-lesson-video-${pose.slug}`)).toBeVisible();

@@ -28,6 +28,7 @@ import {
   type SessionEquipment,
 } from "@/lib/sessionEquipment";
 import { poseDemoAvailability } from "@/data/poseDemoAvailability";
+import { isFullSequencePose } from "@/data/liveActionPoseMedia";
 import { poseImageCaveat } from "@/data/poseImageAccuracy";
 import { isFloorFree, swapPreservesConstraints } from "@/data/floorAccess";
 
@@ -79,6 +80,8 @@ export type SessionPreflight = {
   modifications: SessionModification[];
   /** True when at least one pose has no reviewed movement demonstration. */
   usesStaticReference: boolean;
+  /** True when every pose in the queue plays a labelled live-action preview. */
+  usesLiveActionPreview: boolean;
   /**
    * Poses whose illustration does not match their own instructions, with the
    * difference spelled out. Surfaced before the practice so nobody copies a
@@ -255,8 +258,10 @@ export function buildSessionPreflight(opts: {
     equipmentAlternatives,
     modifications: sessionModifications(poses),
     usesStaticReference: poses.some(
-      (p) => poseDemoAvailability(p.slug).kind !== "movement",
+      (p) => poseDemoAvailability(p.slug).kind !== "movement" && !isFullSequencePose(p.slug),
     ),
+    usesLiveActionPreview:
+      poses.length > 0 && poses.every((p) => isFullSequencePose(p.slug)),
     imageCaveats: poses.flatMap((p) => {
       const caveat = poseImageCaveat(p.slug);
       return caveat ? [{ slug: p.slug, english: p.english, caveat }] : [];

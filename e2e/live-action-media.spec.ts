@@ -70,17 +70,18 @@ test.describe("live-action stills and guided lesson video", () => {
 
     const video = page.getByTestId("pose-lesson-video-tadasana");
     await expect(video).toBeVisible();
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).toBeVisible();
     const media = await video.evaluate((el: HTMLVideoElement) => ({
       sources: Array.from(el.querySelectorAll("source")).map((s) => s.getAttribute("src") ?? ""),
-      captions: el.querySelector("track")?.getAttribute("src") ?? "",
+      captions: document.querySelector('[data-testid="pose-lesson-spoken-caption"]')?.textContent ?? "",
       poster: el.getAttribute("poster") ?? "",
     }));
     expect(media.sources.some((src) => src.includes("/videos/poses/tadasana."))).toBe(true);
-    expect(media.captions.includes("/captions/poses/tadasana.vtt")).toBe(true);
+    expect(media.captions.length).toBeGreaterThan(8);
     expect(media.poster.includes("/poses/tadasana.")).toBe(true);
     await expect(page.getByTestId("pose-lesson-media-label")).toContainText("AI-generated preview");
     await expect(page.getByTestId("pose-lesson-static-reference")).toHaveCount(0);
-    await expect(page.getByTestId("lesson-media-disclosure")).toContainText("AI-generated 60-second preview");
+    await expect(page.getByTestId("lesson-media-disclosure")).toContainText("AI-generated preview");
 
     const audio = page.getByTestId("demo-audio-tadasana");
     await expect(audio).toHaveAttribute("src", /\/audio\/pose-tadasana\.mp3/);

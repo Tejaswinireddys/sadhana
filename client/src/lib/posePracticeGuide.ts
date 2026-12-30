@@ -60,6 +60,43 @@ function uniq(lines: string[]): string[] {
   return out;
 }
 
+function normalizeLine(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Drop lines that repeat an earlier teaching, even with small wording changes. */
+function uniqLoose(lines: string[], already: string[] = []): string[] {
+  const kept = [...already];
+  const out: string[] = [];
+  for (const raw of lines) {
+    const text = raw.trim();
+    if (!text) continue;
+    const n = normalizeLine(text);
+    const duplicate = kept.some((existing) => {
+      const e = normalizeLine(existing);
+      if (e === n) return true;
+      const [shorter, longer] = e.length <= n.length ? [e, n] : [n, e];
+      return shorter.length >= 24 && longer.includes(shorter);
+    });
+    if (duplicate) continue;
+    kept.push(text);
+    out.push(text);
+  }
+  return out;
+}
+
+function isExitLine(line: string): boolean {
+  return /\b(walk away|come out|exiting|to release|soften the knees before)\b/i.test(line);
+}
+
+function isBreathLine(line: string): boolean {
+  return /\b(breath|breathe|inhale|exhale|nose)\b/i.test(line);
+}
+
 function derivedWhy(asana: Asana): string {
   const safeWhen = asana.bestFor.filter((item) => classifyBenefit(item).risk === "sensation");
   if (safeWhen.length === 0) return asana.summary;
@@ -98,21 +135,55 @@ export function buildPosePracticeGuide(
     variationDescription !== asana.modifications.trim();
   const setupCue = variationIsDistinct ? variationSetupCue(asana, level) : null;
 
-  const setup = uniq([
-    setupCue ?? `Start from ${startingPositionFor(asana)}.`,
-    ...(authored?.setup ?? []),
-  ]);
-  const enter = uniq(steps);
-  const align = uniq(
-    authored
-      ? [...authored.align, asana.breathing]
-      : [asana.breathing, ...teaching.formCues.slice(0, 3)],
+  const setup = uniqLoose(
+    setupCue
+      ? [
+          setupCue,
+          ...(authored?.setup ?? []).filter(
+            (line) => !/\b(feet|stance|heels|toes)\b/i.test(line),
+          ),
+        ]
+      : authored?.setup?.length
+        ? authored.setup
+        : [`Start from ${startingPositionFor(asana)}.`],
   );
-  const modify = uniq([
-    asana.modifications,
-    props.length ? `Props that help: ${props.join(", ")}.` : "No props needed.",
-  ]);
-  const exit = uniq([DISPLAY_EXITS[asana.slug] ?? exactExitCueFor(asana)]);
+  const enterSteps =
+    setupCue && steps.length > 1 && /\b(feet|stance|wall|kickstand|toes)\b/i.test(setupCue)
+      ? steps.slice(1)
+      : steps;
+  const enter = uniqLoose(enterSteps, setup);
+  const alignSource = authored
+    ? authored.align
+    : [asana.breathing, ...teaching.formCues.slice(0, 3)];
+  const movedExits = alignSource.filter(isExitLine);
+  const align = uniqLoose(
+    [
+      ...alignSource.filter((line) => !isExitLine(line)),
+      alignSource.some(isBreathLine) ? "" : asana.breathing,
+    ],
+    [...setup, ...enter],
+  );
+  const modify = uniqLoose(
+    [
+      asana.modifications,
+      props.length
+        ? `Optional prop: ${props.join(", ")}.`
+        : "No props needed.",
+    ],
+    [...setup, ...enter, ...align],
+  );
+  // uniqLoose returns a mutable array; keep a fallback so the phase is never empty.
+  if (modify.length === 0) {
+    modify.push(props.length ? `Optional prop: ${props.join(", ")}.` : "No props needed.");
+  }
+  const exit = uniqLoose(
+    [
+      ...(authored?.exit ?? []),
+      ...movedExits,
+      DISPLAY_EXITS[asana.slug] ?? exactExitCueFor(asana),
+    ],
+    [...setup, ...enter, ...align, ...modify],
+  );
 
   return {
     why: authored?.why ?? derivedWhy(asana),

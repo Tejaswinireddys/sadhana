@@ -13,6 +13,7 @@ export type PosePracticeGuideCopy = {
   why: string;
   setup: string[];
   align: string[];
+  exit?: string[];
 };
 
 export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
@@ -25,7 +26,10 @@ export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
     align: [
       "Lift the kneecaps without gripping the thighs, and let the tailbone drop so the lower back is not jammed.",
       "Roll the shoulders back and down. Arms hang beside the body; the crown reaches up.",
-      "Breathe through the nose, slow and even. Stay for the hold, then soften the knees before you walk away.",
+      "Breathe through the nose, slow and even.",
+    ],
+    exit: [
+      "Soften the knees, then walk away when you are ready.",
     ],
   },
   uttanasana: {

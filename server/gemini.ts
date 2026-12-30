@@ -560,9 +560,14 @@ export function localPoseGuideAsk(req: GeminiPoseGuideRequest): GeminiPoseGuideR
     lines.push(`Suggested hold: ${asana.hold}.`);
   }
   if (/prop|block|strap|bolster|blanket|wall|chair|tight|hamstring|stiff|easier|beginner|modify|modif/.test(q)) {
-    lines.push(`Modification (${req.level} path): ${variation.description}`);
-    lines.push(`General adjustment: ${asana.modifications}`);
-    if (props.length) lines.push(`Helpful props: ${props.join(", ")}.`);
+    lines.push(`For this ${req.level} path: ${variation.description}`);
+    if (
+      asana.modifications.trim() &&
+      asana.modifications.trim() !== variation.description.trim()
+    ) {
+      lines.push(`Another way to make it kinder: ${asana.modifications}`);
+    }
+    if (props.length) lines.push(`Optional prop: ${props.join(", ")}.`);
   }
   if (/knee|wrist|back|neck|shoulder|pain|safe|avoid|caution|injury|joint|swap|altern/.test(q)) {
     lines.push(
@@ -575,7 +580,10 @@ export function localPoseGuideAsk(req: GeminiPoseGuideRequest): GeminiPoseGuideR
   if (lines.length === 0) {
     lines.push(`${asana.english} (${asana.sanskrit}) — ${asana.summary}`);
     lines.push(`Key setup: ${asana.steps.slice(0, 2).map((s) => s.text).join(" ")}`);
-    lines.push(`Breath: ${asana.breathing} Modification: ${asana.modifications}`);
+    lines.push(`Breath: ${asana.breathing}`);
+    if (asana.modifications.trim()) {
+      lines.push(`If you need an easier shape: ${asana.modifications}`);
+    }
   }
 
   return {

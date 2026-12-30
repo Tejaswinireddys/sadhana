@@ -365,10 +365,16 @@ test("pose illustrations read stored imageAlt; decorative images stay empty", ()
 test("Thunderbolt watch-outs do not repeat the same knee caution", () => {
   const vajra = ASANAS.find((a) => a.slug === "vajrasana");
   assert.ok(vajra);
-  const { watchOuts } = buildPoseExplanation(vajra);
-  const normalized = watchOuts.map((w) => w.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+  const listed = vajra.avoidIf.map((row) => row.condition);
+  const normalized = listed.map((w) => w.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
   const injury = normalized.filter((w) => w.includes("knee injury") && w.includes("block"));
-  assert.equal(injury.length, 1, `duplicate knee-injury lines: ${watchOuts.join(" | ")}`);
+  assert.equal(injury.length, 1, `duplicate knee-injury lines: ${listed.join(" | ")}`);
+  const { watchOuts } = buildPoseExplanation(vajra);
+  assert.equal(
+    watchOuts.filter((line) => /knee injury/i.test(line)).length,
+    0,
+    `Care & caution already lists the knee injury: ${watchOuts.join(" | ")}`,
+  );
 });
 
 test("stretch zones name real body regions, not Primary tissues", () => {

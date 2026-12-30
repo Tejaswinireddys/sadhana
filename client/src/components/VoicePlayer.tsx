@@ -196,7 +196,8 @@ export function VoicePlayer({
         <audio
           ref={audioRef}
           src={src}
-          preload="none"
+          preload="metadata"
+          className="sr-only"
           data-testid={`audio-el-${slug}`}
           data-media-owner={mediaOwner}
           onPlay={() => claimPageMedia(mediaOwner)}

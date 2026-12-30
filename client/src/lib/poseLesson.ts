@@ -373,7 +373,7 @@ export function variationSetupCue(asana: Asana, level: VariationLevel): string |
   const description = v?.description?.trim();
   if (!description) return null;
   const props = (v?.props ?? []).filter((p) => p && p !== "none");
-  const propLine = props.length ? ` Props: ${props.join(", ")}.` : "";
+  const propLine = props.length ? ` Optional prop: ${props.join(", ")}.` : "";
   return `${description}${propLine}`;
 }
 
@@ -573,9 +573,7 @@ function buildDynamicSegments(opts: {
     phase: "preparation",
     stepNumber: 1,
     durationSec: 10,
-    cue: setup
-      ? `${steps[0]?.text ?? "Set up your starting position."} ${setup}`.trim()
-      : steps[0]?.text ?? "Set up your starting position.",
+    cue: steps[0]?.text ?? setup ?? "Set up your starting position.",
     caption: `${asana.english} · set up`,
     breathCue: "Settle your breath before you move.",
     side: "both",
@@ -686,10 +684,11 @@ function buildStaticSideSegments(opts: {
     phase: "preparation",
     stepNumber: 1,
     durationSec: 10,
-    // The variation's own setup leads, because it is what the practitioner is
-    // about to do; the adapted first step follows it.
+    // The variation's own setup is the starting instruction. Appending the
+    // catalog first step made Mountain say hip-width by a wall and then
+    // "feet together or hip-width" in the same breath.
     cue: setup
-      ? `${setup} ${say(entrySteps[0]?.text ?? "")}`.trim()
+      ? setup
       : say(entrySteps[0]?.text ?? `Set up for ${asana.english}.`),
     caption: `${asana.english} · ${level} · set up${sideSuffix(side)}`,
     breathCue: `Start in ${startingPositionFor(asana)} and settle your breath.`,
@@ -768,10 +767,10 @@ export function variationVisualMismatchFor(
       description,
     );
   if (!changesTheShape) return null;
-  const picture = isLiveActionPoseMedia(asana.slug) ? "base still" : "base illustration";
-  return `The ${picture} shows ${asana.english} in its standard shape, not the ${level} variation described here${
-    props.length ? ` (${props.join(", ")})` : ""
-  }. The stage trainer guide adjusts for your selected ${level} modification — follow the setup cues.`;
+  const picture = isLiveActionPoseMedia(asana.slug) ? "picture" : "illustration";
+  return `The ${picture} shows ${asana.english} in its usual shape, not the ${level} variation${
+    props.length ? ` with ${props.join(", ")}` : ""
+  }. Follow the setup cues for this level — the picture is a reference, not a different pose.`;
 }
 
 export function buildPoseLesson(opts: {

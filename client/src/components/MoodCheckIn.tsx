@@ -41,7 +41,7 @@ export function MoodCheckIn({
           <DialogTitle className="font-serif text-xl">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className="flex flex-wrap justify-center gap-2 py-2">
+        <div className="grid grid-cols-3 gap-2 py-2 sm:grid-cols-5">
           {MOODS.map((m) => {
             const Icon = MOOD_ICONS[m as Mood];
             return (

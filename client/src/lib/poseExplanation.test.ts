@@ -6,15 +6,26 @@ import { asanaBySlug } from "../data/content.ts";
 import { buildPoseExplanation } from "./poseExplanation.ts";
 
 describe("pose explanation watch-outs", () => {
-  it("lists Thunderbolt's modification once", () => {
+  it("keeps Thunderbolt's modification on the modifications line, not repeated as a watch-out", () => {
     const asana = asanaBySlug("vajrasana");
     assert.ok(asana);
     const expl = buildPoseExplanation(asana, "Beginner");
     const blanket = /folded blanket behind the knees/i;
-    const hits = expl.watchOuts.filter((line) => blanket.test(line));
-    assert.equal(hits.length, 1, `duplicated modification: ${expl.watchOuts.join(" | ")}`);
-    assert.match(hits[0]!, /^Option:/);
     assert.match(expl.modification, blanket);
+    assert.equal(
+      expl.watchOuts.filter((line) => blanket.test(line)).length,
+      0,
+      `modification leaked into watch-outs: ${expl.watchOuts.join(" | ")}`,
+    );
+  });
+
+  it("lists every Mountain Pose region in Feel it, including the shoulders", () => {
+    const asana = asanaBySlug("tadasana");
+    assert.ok(asana);
+    const feel = buildPoseExplanation(asana).feelIt.join(" | ");
+    assert.match(feel, /Feet/);
+    assert.match(feel, /Spine/);
+    assert.match(feel, /Shoulders/);
   });
 
   it("changes form cues when difficulty path changes", () => {

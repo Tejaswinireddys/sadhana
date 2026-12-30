@@ -420,10 +420,8 @@ export async function generateLocalNarratedPoseVideo(
       if (voiceSeconds) await trimVideoToSeconds(mp4Path, voiceSeconds);
     }
 
-    // Grab poster from slide 1 (or slide 0 if only 1 slide)
-    const posterSource = existsSync(join(tmpDir, "slide-1.png"))
-      ? join(tmpDir, "slide-1.png")
-      : join(tmpDir, "slide-0.png");
+    // Poster must match the first frame of playback (the intro title card).
+    const posterSource = join(tmpDir, "slide-0.png");
     await sharp(posterSource).jpeg({ quality: 86 }).toFile(posterPath);
 
     writeFileSync(vttPath, buildTimedVttForAsana(asana, slides), "utf-8");

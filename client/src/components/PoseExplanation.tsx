@@ -28,6 +28,7 @@ import {
   segmentStartAt,
 } from "@/lib/poseLesson";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
+import { fetchVttCues, type VttCue } from "@/lib/vttCaptions";
 import { unlockAudio } from "@/lib/audioUnlock";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
 import { studioPoseDemos } from "@/data/studioPoseDemos";
@@ -176,6 +177,7 @@ export function PoseExplanation({
   const [timeSec, setTimeSec] = useState(0);
   const [restartToken, setRestartToken] = useState(0);
   const [mediaState, setMediaState] = useState<LessonStageMediaState>("idle");
+  const [captionCues, setCaptionCues] = useState<VttCue[]>([]);
   /** Bumped whenever the teaching block must be brought back into view. */
   const [keepInView, setKeepInView] = useState(0);
 
@@ -201,6 +203,21 @@ export function PoseExplanation({
   }, [keepInView]);
 
   const lesson = useMemo(() => buildPoseLesson({ slug, level: resolvedLevel }), [slug, resolvedLevel]);
+
+  useEffect(() => {
+    const src = poseMedia?.video?.captions;
+    if (!src || !isFullSequencePose(slug)) {
+      setCaptionCues([]);
+      return;
+    }
+    let cancelled = false;
+    void fetchVttCues(src).then((cues) => {
+      if (!cancelled) setCaptionCues(cues);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [poseMedia?.video?.captions, slug]);
 
   const difficulty =
     resolvedLevel === "beginner" ? "Beginner" : resolvedLevel === "advanced" ? "Advanced" : "Intermediate";
@@ -305,17 +322,34 @@ export function PoseExplanation({
   const remaining = Math.max(0, lesson.totalSec - timeSec);
 
   const seek = (to: number) => {
-    const clamped = Math.max(0, Math.min(lesson.totalSec, to));
+    let clamped = Math.max(0, Math.min(lesson.totalSec, to));
+    const step = segmentAt(lesson, clamped);
+    if (step && captionCues.length > 0) {
+      const covering = captionCues.find((cue) => clamped >= cue.start && clamped < cue.end);
+      const nextInStep = captionCues.find(
+        (cue) => cue.start >= clamped && cue.start < step.startSec + step.durationSec,
+      );
+      // A step can begin while the previous spoken line is still on screen.
+      // Jump to the line that belongs to this step so captions move with > / <.
+      if (covering && nextInStep && covering.start < step.startSec - 0.05) {
+        clamped = Math.min(lesson.totalSec, nextInStep.start);
+      } else if (!covering && nextInStep) {
+        clamped = Math.min(lesson.totalSec, nextInStep.start);
+      }
+    }
     setTimeSec(clamped);
     setCompleted(false);
     setRestartToken((n) => n + 1);
     const a = audioRef.current;
     if (a) {
       try {
-        if (a.duration && Number.isFinite(a.duration) && lesson.totalSec > 0) {
-          a.currentTime = Math.min(a.duration, (clamped / lesson.totalSec) * a.duration);
+        // Seek to the lesson clock, not a stretched ratio — the 60s preview
+        // and its voiceover were authored together, so step 2 must land on
+        // the step 2 line rather than leaving the intro caption on screen.
+        if (a.duration && Number.isFinite(a.duration)) {
+          a.currentTime = Math.min(a.duration, clamped);
         } else {
-          a.currentTime = 0;
+          a.currentTime = clamped;
         }
       } catch {
         /* seek abort */
@@ -344,6 +378,7 @@ export function PoseExplanation({
   };
 
   const training = started && !completed;
+  const portraitLesson = isFullSequencePose(asana.slug);
   const hasStudioDemo = studioPoseDemos.has(asana.slug);
   const activeStepNumber = current?.stepNumber ?? null;
   const firstSide = useMemo(
@@ -449,18 +484,17 @@ export function PoseExplanation({
       onMediaStateChange={setMediaState}
       className={cn(
         "w-full",
-        // While teaching, the picture shares a short screen with the
-        // cue and the controls, so it yields height to them. That cap
-        // stays the same in the hero slot. Idle hero is shorter so the
-        // detail page can keep the written pose underneath.
-        training
-          // Landscape phones are short: beginner cues (and the static-reference
-          // badge) need room under the picture or the controls drop below the
-          // fold — keep the stage under ~11rem in landscape.
-          ? "aspect-[3/4] max-h-[min(34vh,18rem)] landscape:max-h-[min(28vh,11rem)] sm:aspect-video"
-          : hero
-            ? "h-40 w-full sm:aspect-video sm:h-auto sm:max-h-[min(40vh,20rem)]"
-            : "aspect-[3/4] max-h-[min(46vh,26rem)] sm:aspect-video",
+        portraitLesson
+          ? training
+            ? "mx-auto aspect-[9/16] h-[min(72vh,36rem)] w-full max-w-sm [@media(max-height:500px)]:h-[min(70vh,18rem)]"
+            : hero
+              ? "mx-auto aspect-[9/16] h-[min(62vh,32rem)] w-full max-w-sm"
+              : "mx-auto aspect-[9/16] h-[min(70vh,36rem)] w-full max-w-sm"
+          : training
+            ? "aspect-[3/4] max-h-[min(34vh,18rem)] landscape:max-h-[min(28vh,11rem)] sm:aspect-video"
+            : hero
+              ? "h-40 w-full sm:aspect-video sm:h-auto sm:max-h-[min(40vh,20rem)]"
+              : "aspect-[3/4] max-h-[min(46vh,26rem)] sm:aspect-video",
       )}
       data-testid={`demo-hero-${asana.slug}`}
     />
@@ -507,6 +541,9 @@ export function PoseExplanation({
             <Badge variant="outline" data-testid="lesson-duration-label">
               {lesson.durationLabel}
             </Badge>
+            <Badge variant="outline" data-testid="lesson-guided-length">
+              Guided lesson {formatLessonClock(lesson.totalSec)}
+            </Badge>
             {lesson.props.length ? (
               <Badge variant="secondary" data-testid="lesson-props">
                 {lesson.props.join(", ")}
@@ -524,6 +561,7 @@ export function PoseExplanation({
           className={cn(
             "grid min-w-0 grid-cols-1 gap-4",
             !training && showRail && "lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-start",
+            training && portraitLesson && "lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] lg:items-start",
             hero && !training && "gap-1.5",
           )}
         >
@@ -542,7 +580,7 @@ export function PoseExplanation({
           >
             {!training && idleMedia ? idleMedia(stage) : stage}
 
-            {training && current ? (
+            {training && current && !portraitLesson ? (
               <div className="space-y-2 [@media(max-height:650px)]:space-y-1 [@media(max-height:650px)]:order-1" data-testid="lesson-live-cue">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span data-testid="lesson-phase">
@@ -573,7 +611,7 @@ export function PoseExplanation({
               the live cue and the buttons scroll as one block and cannot end
               up on opposite sides of the fold.
             */}
-            {training ? controls : null}
+            {training && !portraitLesson ? controls : null}
 
             {lesson.demo.kind !== "movement" && !hasAiTrainerLesson(asana.slug) ? (
               <p
@@ -586,7 +624,7 @@ export function PoseExplanation({
                 {hasStudioDemo
                   ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
                   : isFullSequencePose(asana.slug)
-                    ? `This lesson plays an AI-generated 60-second preview of ${asana.english} with its voiceover and captions. It is not a reviewed movement demonstration.`
+                    ? `This lesson plays an AI-generated preview of ${asana.english} — about one minute of picture, voice, and captions. It is a practice aid, not a filmed class with a reviewed teacher.`
                     : isLiveActionPoseMedia(asana.slug)
                       ? `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows an AI-generated still reference beside the written cues. It does not show the movement into or out of the pose.`
                       : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
@@ -608,6 +646,32 @@ export function PoseExplanation({
 
           {!training && showRail ? (
             <PoseTeachRail slug={asana.slug} level={resolvedLevel} />
+          ) : null}
+
+          {training && portraitLesson && current ? (
+            <div className="flex min-w-0 flex-col gap-3 lg:pt-2">
+              <div className="space-y-2" data-testid="lesson-live-cue">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span data-testid="lesson-phase">
+                    {phaseLabelFor(current.phase)}
+                    {activeStepNumber ? ` · Step ${activeStepNumber} of ${lesson.steps.length}` : ""}
+                    {current.side !== "both" ? ` · ${current.side} side` : ""}
+                  </span>
+                  <span className="tabular-nums" data-testid="lesson-remaining">
+                    {formatLessonClock(remaining)} left
+                  </span>
+                </div>
+                <p className="text-base font-medium leading-relaxed" data-testid="lesson-cue">
+                  {current.cue}
+                </p>
+                {current.breathCue ? (
+                  <p className="text-sm text-muted-foreground" data-testid="lesson-breath">
+                    {current.breathCue}
+                  </p>
+                ) : null}
+              </div>
+              {controls}
+            </div>
           ) : null}
         </div>
 
@@ -669,12 +733,14 @@ export function PoseExplanation({
         </ol>
         )}
 
-        <audio
-          ref={audioRef}
-          src={voiceEnabled ? src : undefined}
-          preload={voiceEnabled ? "auto" : "none"}
-          data-testid={`demo-audio-${asana.slug}`}
-        />
+        {started ? (
+          <audio
+            ref={audioRef}
+            src={voiceEnabled ? src : undefined}
+            preload={voiceEnabled ? "auto" : "none"}
+            data-testid={`demo-audio-${asana.slug}`}
+          />
+        ) : null}
       </div>
     </section>
   );

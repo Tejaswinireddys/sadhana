@@ -1,0 +1,97 @@
+import { test, expect } from "@playwright/test";
+import { LEGAL_VERSION } from "../client/src/lib/legal";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((version) => {
+    localStorage.setItem(
+      "sadhana.legalAck",
+      JSON.stringify({ version, acceptedAt: new Date().toISOString() }),
+    );
+    localStorage.setItem("sadhana.welcome.seen", "1");
+    localStorage.setItem("sadhana.onboarding.done", "1");
+  }, LEGAL_VERSION);
+});
+
+test.describe("pose page QA fixes", () => {
+  test("Mountain lesson uses a tall portrait frame and synced captions", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/asanas/tadasana");
+    await page.getByTestId("path-chip-beginner").click();
+    await expect(page.getByTestId("pose-page-ai-preview-tadasana")).toHaveCount(1);
+    await page.getByTestId("button-watch-demo-tadasana").click();
+    const stage = page.getByTestId("demo-hero-tadasana");
+    await expect(stage).toBeVisible();
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThan(box!.width);
+    expect(box!.height).toBeGreaterThan(400);
+
+    await expect(page.getByTestId("pose-lesson-caption")).toContainText(/Set up/i);
+    await page.getByTestId("button-pause-demo-tadasana").click();
+    const firstCaption = await page.getByTestId("pose-lesson-spoken-caption").innerText();
+    await page.getByTestId("lesson-next").click();
+    await expect(page.getByTestId("lesson-phase")).toContainText(/Step 2/);
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).not.toHaveText(firstCaption);
+    await expect(page.getByTestId("pose-lesson-spoken-caption")).toContainText(/Stand tall|hip-width|feet/i);
+    const phase = await page.getByTestId("pose-lesson-caption").boundingBox();
+    const spoken = await page.getByTestId("pose-lesson-spoken-caption").boundingBox();
+    expect(phase && spoken).toBeTruthy();
+    expect(phase!.y + phase!.height).toBeLessThanOrEqual(spoken!.y + 1);
+  });
+
+  test("listen-again card has a play control and one lesson audio element", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    await expect(page.getByTestId("pose-listen-again")).toBeVisible();
+    await expect(page.getByTestId("button-voice-toggle-tadasana")).toBeVisible();
+    await expect(page.getByTestId("scrubber-voice-tadasana")).toBeVisible();
+    await expect(page.getByTestId("demo-audio-tadasana")).toHaveCount(0);
+    await page.getByTestId("button-watch-demo-tadasana").click();
+    await expect(page.getByTestId("demo-audio-tadasana")).toHaveCount(1);
+  });
+
+  test("LEVEL pill follows the chip and survives reload", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    await page.getByTestId("path-chip-advanced").click();
+    await expect(page.getByTestId("pose-level-pill")).toHaveText(/Advanced/i);
+    await page.reload();
+    await expect(page.getByTestId("path-chip-advanced")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("pose-level-pill")).toHaveText(/Advanced/i);
+  });
+
+  test("a hidden pose cannot be added to today without unhiding", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    await page.getByTestId("button-hide-pose").click();
+    await page.getByTestId("button-add-today").click();
+    await expect(page.getByText(/hidden/i).first()).toBeVisible();
+    await expect(page.getByTestId("button-add-today")).toContainText(/Add to today's practice/);
+  });
+
+  test("related-pose navigation starts at the top of the next page", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    await page.getByTestId("related-poses").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByTestId("related-pose-vrksasana").click();
+    await expect(page.getByTestId("text-asana-english")).toHaveText("Tree Pose");
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeLessThan(8);
+  });
+
+  test("preview mute control is available", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    const play = page.getByTestId("pose-preview-play-tadasana");
+    await expect(play).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("pose-preview-mute-tadasana")).toBeVisible();
+  });
+});
+
+test.describe("pose lesson at 375px", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("portrait lesson stays full width", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    await page.getByTestId("button-watch-demo-tadasana").click();
+    const stage = await page.getByTestId("demo-hero-tadasana").boundingBox();
+    expect(stage).not.toBeNull();
+    expect(stage!.width).toBeGreaterThan(280);
+    expect(stage!.height).toBeGreaterThan(stage!.width);
+  });
+});
