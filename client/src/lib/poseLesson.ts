@@ -680,11 +680,12 @@ export function variationVisualMismatchFor(
 ): string | null {
   const guide = poseLevelGuide(asana.slug, level);
   if (guide) {
-    if (!guide.pictureDiffers) return null;
+    const always = POSE_LEVEL_GUIDES[asana.slug]?.pictureNote;
+    if (!guide.pictureDiffers) return always ?? null;
     const what = isLiveActionPoseMedia(asana.slug)
       ? "The video, voice and captions show"
       : "The picture and voice show";
-    return `${what} the standard version, not the ${level} variation. At this level, ${guide.pictureDiffers}. Follow the written steps.`;
+    return `${what} the standard version, not the ${level} variation. At this level, ${guide.pictureDiffers}. Follow the written steps.${always ? ` ${always}` : ""}`;
   }
   const v = variationFor(asana, level);
   const description = v?.description?.trim();

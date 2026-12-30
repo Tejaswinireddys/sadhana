@@ -48,9 +48,70 @@ export type PoseTeachingGuide = {
   levels: Record<VariationLevel, PoseLevelGuide>;
   /** How to come out, written for the first side. */
   exit: string;
+  /** One detail the picture shows differently from the words at every level. */
+  pictureNote?: string;
 };
 
 export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
+  tadasana: {
+    exit: "Bring your palms together at your chest, lower your arms to your sides, and keep your weight even through both feet as you move out of Mountain Pose.",
+    levels: {
+      beginner: {
+        setup: [
+          "Stand with your feet hip-width apart and your weight even across both feet.",
+          "Stand with your back close to a wall if you want something to line up against.",
+        ],
+        enter: [
+          "Engage your thighs gently, lengthen your tailbone down, and roll your shoulders back.",
+          "Turn your palms forward and lift the crown of your head.",
+        ],
+        hold: "Breathe slowly, growing taller as you inhale and softening your jaw as you exhale.",
+        align: [
+          "Your knees stay soft, not locked.",
+          "Feel the ball and heel of each foot press down evenly.",
+        ],
+        modify: ["Take your feet wider, or rest your back on the wall, if you feel unsteady."],
+        optional: ["wall"],
+        pictureDiffers: null,
+      },
+      intermediate: {
+        setup: [
+          "Stand with your big toes touching, your heels slightly apart, and your weight even across both feet.",
+          "Spread your toes before you settle.",
+        ],
+        enter: [
+          "Engage your thighs, lengthen your tailbone down, and roll your shoulders back.",
+          "Turn your palms forward and lift the crown of your head.",
+        ],
+        hold: "Breathe slowly, growing taller as you inhale and softening your jaw as you exhale.",
+        align: [
+          "Lift your kneecaps without pushing your knees back.",
+          "Keep your lower ribs in line with your hips.",
+        ],
+        modify: ["Step your feet hip-width apart if you sway."],
+        optional: ["wall"],
+        pictureDiffers: "your feet are together instead of hip-width apart",
+      },
+      advanced: {
+        setup: [
+          "Stand with your big toes touching, your heels slightly apart, and your weight even across both feet.",
+          "Keep a wall within reach before you try this with your eyes closed.",
+        ],
+        enter: [
+          "Engage your thighs, lengthen your tailbone down, and roll your shoulders back.",
+          "Turn your palms forward, lift the crown of your head, and close your eyes once you feel steady.",
+        ],
+        hold: "Breathe slowly and notice the small shifts of weight in your feet, letting each one settle.",
+        align: [
+          "Keep your arms beside your body. Lifting them overhead is Upward Salute, a different pose.",
+          "Your face and jaw stay relaxed.",
+        ],
+        modify: ["Open your eyes, or step your feet hip-width apart, as soon as you feel unsteady."],
+        optional: ["wall"],
+        pictureDiffers: "your feet are together and the hold is longer",
+      },
+    },
+  },
   uttanasana: {
     exit: "Soften both knees first, bring your hands to your hips, press evenly through your feet, and rise to standing with your head coming up last.",
     levels: {
@@ -70,7 +131,7 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
         ],
         modify: [
           "Raise the blocks, or slide your hands higher up your shins, if you feel a pull behind the knees.",
-          "A folded blanket or wedge under the heels eases the calves.",
+          "A folded blanket under the heels eases the calves.",
         ],
         optional: ["blanket", "block"],
         pictureDiffers: "your knees bend more and your hands rest on your shins or on blocks",
@@ -410,6 +471,8 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
   },
 
   "salamba-balasana": {
+    pictureNote:
+      "In the video the forehead rests on the bolster. The voice and steps turn one cheek to the side. Choose whichever is comfortable.",
     exit: "Lift your head gently, bring your palms under your shoulders, and press up slowly to a kneeling seat.",
     levels: {
       beginner: {
@@ -668,12 +731,18 @@ export function authoredLessonSteps(slug: string, level: VariationLevel): string
 
 /**
  * The level the guided player teaches. A composed session has no level of its
- * own, so an authored pose is taught in the standard version, which is the one
- * the picture and the recorded voice show.
+ * own, so an authored pose is taught at the level the picture and the recorded
+ * voice show (hip-width feet in Mountain Pose, the middle level elsewhere).
  */
 export function guidedPoseLevel(
   slug: string,
   chosen: VariationLevel | null | undefined,
 ): VariationLevel | null {
-  return chosen ?? (POSE_LEVEL_GUIDES[slug] ? "intermediate" : null);
+  if (chosen) return chosen;
+  const levels = POSE_LEVEL_GUIDES[slug]?.levels;
+  if (!levels) return null;
+  const shown = (["intermediate", "beginner", "advanced"] as const).find(
+    (level) => levels[level].pictureDiffers === null,
+  );
+  return shown ?? "intermediate";
 }

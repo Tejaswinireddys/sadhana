@@ -10,6 +10,7 @@ import { LEGAL_VERSION } from "../client/src/lib/legal";
  * that the level survives a reload, and that both sides are taught.
  */
 const DONE = [
+  { slug: "tadasana", video: true, sided: false },
   { slug: "uttanasana", video: true, sided: false },
   { slug: "savasana", video: true, sided: false },
   { slug: "urdhva-hastasana", video: true, sided: false },

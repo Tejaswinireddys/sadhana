@@ -157,7 +157,7 @@ export const STRETCH_ZONES: Record<string, StretchZone[]> = {
     { region: "Core", sensation: "Engaging quietly to hold balance", intensity: "medium", primary: false },
   ],
   "virabhadrasana-ii": [
-    { region: "Front thigh & glute", sensation: "Strong burn as the knee bends deep", intensity: "strong", primary: true },
+    { region: "Front thigh & glute", sensation: "Working steadily to hold the knee bend", intensity: "strong", primary: true },
     { region: "Inner thighs & groin", sensation: "Broad opening across the wide stance", intensity: "medium", primary: true },
     { region: "Shoulders", sensation: "Endurance as the arms reach long", intensity: "medium", primary: false },
   ],
@@ -222,7 +222,7 @@ export const STRETCH_ZONES: Record<string, StretchZone[]> = {
     { region: "Neck & back", sensation: "Releasing as the head hangs heavy", intensity: "low", primary: false },
   ],
   paschimottanasana: [
-    { region: "Hamstrings", sensation: "Deep lengthening over the straight legs", intensity: "strong", primary: true },
+    { region: "Hamstrings", sensation: "Lengthening along the backs of the thighs", intensity: "strong", primary: true },
     { region: "Lower back", sensation: "Long stretch up the spine", intensity: "medium", primary: true },
     { region: "Calves", sensation: "Pull through the backs of the legs", intensity: "medium", primary: false },
   ],
@@ -354,8 +354,8 @@ export const STRETCH_ZONES: Record<string, StretchZone[]> = {
   ],
   "prasarita-padottanasana": [
     { region: "Hamstrings", sensation: "Long pull down the backs of the wide legs", intensity: "strong", primary: true },
-    { region: "Spine & back", sensation: "Lengthening as the crown releases down", intensity: "medium", primary: true },
-    { region: "Neck & shoulders", sensation: "Releasing as the head hangs free", intensity: "low", primary: false },
+    { region: "Spine & back", sensation: "Lengthening as you fold from the hips", intensity: "medium", primary: true },
+    { region: "Neck & shoulders", sensation: "Staying long and easy as you fold", intensity: "low", primary: false },
   ],
   kumbhakasana: [
     { region: "Core & abdominals", sensation: "Strong bracing to hold the straight line", intensity: "strong", primary: true },

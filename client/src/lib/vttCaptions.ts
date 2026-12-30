@@ -62,6 +62,8 @@ export function cueAt(cues: readonly VttCue[], timeSec: number): string | null {
  * Same as cueAt, but a short gap keeps the line that just finished.
  * Step changes land on a cue start, so the held line cannot belong to the
  * previous step once the clock has moved.
+ * The first line also shows during the fraction of a second before it starts,
+ * so the caption row is never empty at 0:00.
  */
 export function cueAtHoldingGaps(cues: readonly VttCue[], timeSec: number): string | null {
   const direct = cueAt(cues, timeSec);
@@ -72,6 +74,7 @@ export function cueAtHoldingGaps(cues: readonly VttCue[], timeSec: number): stri
     if (cue.start <= t) previous = cue;
     else break;
   }
+  if (!previous && cues[0] && cues[0].start < 1) return cues[0].text;
   return previous?.text ?? null;
 }
 

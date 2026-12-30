@@ -349,7 +349,7 @@ export default function Practice() {
         />
         <div className="animate-fade-in flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center">
           {/* The pose just practised; this was always a figure lying in Savasana. */}
-          <div className="h-40 w-24 overflow-hidden rounded-2xl bg-accent/30">
+          <div className="h-40 w-[5.625rem] overflow-hidden rounded-2xl bg-accent/30">
             <PoseImage
               slug={todays[Math.min(index, Math.max(0, todays.length - 1))]?.slug ?? "savasana"}
               aspect="aspect-[9/16]"

@@ -24,6 +24,7 @@ import { useProgressiveList } from "@/hooks/useProgressiveList";
 import type { FavoriteAsana, UserProfile } from "@shared/schema";
 import { Heart, Smile, SlidersHorizontal, ChevronDown, Clapperboard } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { libraryHoldLabel, libraryHoldSeconds } from "@/lib/libraryHold";
 import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { FadeIn } from "@/components/motion";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -128,8 +129,8 @@ export default function Asanas() {
     return ASANAS.filter((a) => {
       if (category !== "All" && !matchesCategoryFilter(a, category)) return false;
       if (level !== "All" && a.difficulty !== level) return false;
-      if (time === "Under 30s hold" && a.holdSeconds >= 30) return false;
-      if (time === "1 min+" && a.holdSeconds < 60) return false;
+      if (time === "Under 30s hold" && libraryHoldSeconds(a) >= 30) return false;
+      if (time === "1 min+" && libraryHoldSeconds(a) < 60) return false;
       if (prop === "No props" && !usesNoProps(a)) return false;
       if (prop === "Needs block" && !usesProp(a, "block")) return false;
       if (prop === "Needs strap" && !usesProp(a, "strap")) return false;
@@ -441,7 +442,7 @@ export default function Asanas() {
                 key={a.slug}
                 className={cn(
                   "group relative h-full overflow-hidden shadow-soft transition-shadow hover:shadow-soft-lg hover-elevate",
-                  !aboveFold && "[content-visibility:auto] [contain-intrinsic-size:auto_340px]",
+                  !aboveFold && "[content-visibility:auto] [contain-intrinsic-size:auto_540px]",
                 )}
                 data-testid={`card-asana-${a.slug}`}
               >
@@ -479,6 +480,7 @@ export default function Asanas() {
                           slug={a.slug}
                           alt={a.imageAlt}
                           priority={aboveFold}
+                          large
                           testId={`asana-thumb-${a.slug}`}
                         />
                         {studioPoseDemos.has(a.slug) && (
@@ -517,7 +519,7 @@ export default function Asanas() {
                         )}
                         <div className="flex items-center justify-between text-sm text-muted-foreground">
                           <span>{a.category}</span>
-                          <span>Hold {a.hold}</span>
+                          <span data-testid={`asana-hold-${a.slug}`}>{libraryHoldLabel(a)}</span>
                         </div>
                       </CardContent>
                     </div>

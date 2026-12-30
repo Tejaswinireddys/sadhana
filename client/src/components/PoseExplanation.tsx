@@ -613,7 +613,7 @@ export function PoseExplanation({
                 {hasStudioDemo
                   ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
                   : isFullSequencePose(asana.slug)
-                    ? `This lesson plays an AI-generated preview of ${asana.english}, about one minute of picture, voice, and captions. Use it as a practice aid. It is not a filmed class with a reviewed teacher.`
+                    ? `This lesson plays an AI-generated preview of ${asana.english} with a synthetic voice and captions. The picture rests while you hold. Use it as a practice aid. No teacher filmed or reviewed it.`
                     : isLiveActionPoseMedia(asana.slug)
                       ? `This lesson uses an AI-generated picture and step-by-step cues. There is no movement video of ${asana.english} yet, so follow the words for how to move in and out.`
                       : `This lesson uses a picture and step-by-step cues. There is no movement video of ${asana.english} yet, so follow the words for how to move in and out.`}
@@ -666,7 +666,7 @@ export function PoseExplanation({
               <div className="order-1 sm:order-2">{controls}</div>
               {lesson.demo.kind !== "movement" && !hasAiTrainerLesson(asana.slug) ? (
                 <p className="order-3 hidden rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground sm:block" data-testid="lesson-media-disclosure-after">
-                  This lesson plays an AI-generated preview of {asana.english}, about one minute of picture, voice, and captions. Use it as a practice aid. It is not a filmed class with a reviewed teacher.
+                  This lesson plays an AI-generated preview of {asana.english} with a synthetic voice and captions. The picture rests while you hold. Use it as a practice aid. No teacher filmed or reviewed it.
                 </p>
               ) : null}
               {lesson.variationVisualMismatch ? (

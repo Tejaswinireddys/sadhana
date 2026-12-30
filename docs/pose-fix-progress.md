@@ -62,6 +62,20 @@ unit tests pick it up from the guide file on their own.
 - **Wording has not been reviewed by a qualified teacher**, and benefits have
   not been reviewed clinically (`docs/benefit-claim-review.md`).
 
+### Re-test of batch 1
+
+An outside re-test of the eleven poses found more. Fixed in the pull request
+after #121: Mountain Pose now has its own steps for each level instead of the
+catalog fallback; the library card shows the hold the page opens with, for all
+207 poses; missing pronunciations; the crash in tabs left open across a deploy;
+Back from the player; cropped or tiny library and end-screen pictures; and
+wording that contradicted the picture (`e2e/pose-retest-fixes.spec.ts`).
+
+Still open because it needs new pictures or video: Warrior II's fingertips at
+the edge of its footage, the window and framing changing between poses, the
+three poses that are still drawings, Supported Child's Pose resting the forehead
+where the steps say to turn the head, and the slide walkthroughs.
+
 ## Up next
 
 Related poses shown on the finished pages come first, in this order:

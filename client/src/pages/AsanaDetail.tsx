@@ -40,8 +40,7 @@ import { NARRATION_SECONDS } from "@/data/narrationDurations";
 import { buildPoseLesson, formatLessonClock } from "@/lib/poseLesson";
 import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
-import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
-import { readPoseLevel, writePoseLevel } from "@/lib/poseLevelPrefs";
+import { openingPoseLevel, writePoseLevel } from "@/lib/poseLevelPrefs";
 import { readBodyLimits, setPosePreference } from "@/lib/bodyFilters";
 import { QUICK_SESSIONS, quickSessionMeta } from "@/data/quickSessions";
 import { catalogSessionLabel, catalogSessionMinutes } from "@/lib/pathwayTiming";
@@ -188,7 +187,11 @@ function relatedPoses(asana: Asana, limit = 8): Asana[] {
     const drawings = ranked.filter((pose) => !isLiveActionPoseMedia(pose.slug));
     return [...photos, ...drawings].slice(0, limit);
   }
-  return ranked.slice(0, limit);
+  // And the other way round, so the two styles do not alternate in one row.
+  return [
+    ...ranked.filter((pose) => !isLiveActionPoseMedia(pose.slug)),
+    ...ranked.filter((pose) => isLiveActionPoseMedia(pose.slug)),
+  ].slice(0, limit);
 }
 
 export default function AsanaDetail() {
@@ -199,8 +202,7 @@ export default function AsanaDetail() {
   const { add, todays, loadSession } = usePractice();
   const { toast } = useToast();
   const [level, setLevel] = useState<Level>(() => {
-    const stored = asana ? readPoseLevel(asana.slug) : null;
-    return stored ?? defaultPoseLevel(readString(KEYS.experienceLevel), asana?.difficulty);
+    return asana ? openingPoseLevel(asana) : "beginner";
   });
   const [posePref, setPosePref] = useState<"like" | "hide" | "none">(() => {
     if (!asana) return "none";
@@ -215,8 +217,7 @@ export default function AsanaDetail() {
 
   useEffect(() => {
     if (!asana) return;
-    const stored = readPoseLevel(asana.slug);
-    setLevel(stored ?? defaultPoseLevel(readString(KEYS.experienceLevel), asana.difficulty));
+    setLevel(openingPoseLevel(asana));
     const saved = readBodyLimits();
     if (saved.hidden.includes(asana.slug)) setPosePref("hide");
     else if (saved.liked.includes(asana.slug)) setPosePref("like");
@@ -271,8 +272,9 @@ export default function AsanaDetail() {
     ? formatLessonClock(lessonForLevel.totalSec)
     : catalogSessionLabel([{ slug: asana.slug, holdSeconds: holdSec, sides }]);
   const narrationSeconds = NARRATION_SECONDS[asana.slug];
-  const narrationClock =
-    typeof narrationSeconds === "number" ? formatLessonClock(narrationSeconds) : null;
+  const lessonOutlastsVoice =
+    typeof narrationSeconds === "number" &&
+    (lessonForLevel?.totalSec ?? 0) > narrationSeconds + 1;
   const propLines = poseEquipmentLines(asana, level);
 
   const addToday = () => {
@@ -441,12 +443,14 @@ export default function AsanaDetail() {
           </div>
           {(() => {
             if (!shouldShowPronunciation(asana.english, asana.sanskrit)) return null;
-            const pron = pronunciationFor(asana.slug, asana.sanskrit);
+            const pron = pronunciationFor(asana.slug);
+            if (!pron) return null;
             return (
               <p className="text-sm text-muted-foreground" data-testid="text-asana-pronunciation">
                 <span className="not-italic">Pronounce:</span>{" "}
                 <span className="font-medium text-foreground">{pron.approx}</span>
-                <span className="mx-1.5 text-border">·</span>
+                {" "}
+                <span className="mx-1 text-muted-foreground">·</span>{" "}
                 <span className="not-italic">{pron.transliteration}</span>
                 <span className="mt-0.5 block text-xs">{pron.tip}</span>
               </p>
@@ -481,14 +485,15 @@ export default function AsanaDetail() {
         >
           <h2 className="text-sm font-medium">
             Listen again — narration
-            {narrationClock ? ` · ${narrationClock}` : ""}
           </h2>
           <p className="text-xs text-muted-foreground">
-            This is the spoken track only. The guided lesson is longer because it also holds the pose.
+            This is the spoken track only.
+            {lessonOutlastsVoice ? " The guided lesson is longer because it also holds the pose." : ""}
           </p>
           <VoicePlayer
             src={manifestAudioUrl(asana.slug, poseMedia)}
             slug={asana.slug}
+            expectedSeconds={narrationSeconds}
             compact
           />
         </section>
@@ -707,6 +712,22 @@ export default function AsanaDetail() {
                 );
               })}
             </ScrollRow>
+          </CardContent>
+        </Card>
+      )}
+      {usages.length === 0 && (
+        <Card className="shadow-soft" data-testid="card-practice-it-in">
+          <CardContent className="space-y-2 p-3">
+            <h2 className="flex items-center gap-2 font-serif text-base">
+              <Play className="h-4 w-4 text-secondary" aria-hidden />
+              Practice it in
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {asana.english} is not part of a ready-made session yet. You can add it to one of your own.
+            </p>
+            <Button variant="outline" className="min-h-11" asChild>
+              <Link href="/builder" data-testid="usage-build-your-own">Build a session</Link>
+            </Button>
           </CardContent>
         </Card>
       )}

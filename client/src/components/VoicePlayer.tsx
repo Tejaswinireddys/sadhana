@@ -31,12 +31,18 @@ export function VoicePlayer({
   slug,
   label,
   compact = false,
+  expectedSeconds = 0,
 }: {
   src: string;
   slug: string;
   label?: string;
   /** Tighter padding for pages that already show the pose above the player. */
   compact?: boolean;
+  /**
+   * Known length, shown until the file reports its own. The page used to print
+   * it in the heading as well, rounded up, one second off the player's clock.
+   */
+  expectedSeconds?: number;
 }) {
   const { data: prefs } = useQuery<Preferences>({ queryKey: ["/api/preferences"] });
   // Treat undefined/loading prefs as voice-enabled (default true) so a click is
@@ -162,7 +168,7 @@ export function VoicePlayer({
             className="flex-1"
             aria-label="Seek narration"
           />
-          <span className="w-9 text-xs tabular-nums text-muted-foreground">{fmt(duration)}</span>
+          <span className="w-9 text-xs tabular-nums text-muted-foreground">{fmt(duration || expectedSeconds)}</span>
         </div>
 
         <Button

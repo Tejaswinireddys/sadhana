@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Switch, Route, Router, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import {
@@ -17,7 +17,15 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 import { LegalConsentBanner } from "@/components/LegalConsentBanner";
 import { KEYS, readString, writeString } from "@/lib/localPrefs";
-import { rememberScroll, restoreScroll, scrollToTop } from "@/lib/scrollRestoration";
+import {
+  backOpensAtTop,
+  holdScroll,
+  rememberedScroll,
+  rememberScroll,
+  scrollToTop,
+  takeBackNavigation,
+  takeLeavingScroll,
+} from "@/lib/scrollRestoration";
 import { welcomeRedirectTarget } from "@/lib/welcomeGate";
 import { markWelcomeSeen } from "@/lib/welcomeSeen";
 import { AdConsentBanner } from "@/components/ads/AdConsentBanner";
@@ -25,10 +33,11 @@ import { useAuth } from "@/lib/auth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContentAccessGate } from "@/components/ContentAccessGate";
 import { PageFade } from "@/components/motion";
+import { lazyPage } from "@/lib/lazyPage";
 
 /** Home stays route-split; exit-from-guided warms the chunk + skips PageFade. */
-const Home = lazy(() => import("@/pages/Home"));
-const Landing = lazy(() => import("@/pages/Landing"));
+const Home = lazyPage(() => import("@/pages/Home"));
+const Landing = lazyPage(() => import("@/pages/Landing"));
 
 const MARKETING_PATHS = new Set([
   "/welcome",
@@ -39,10 +48,6 @@ const MARKETING_PATHS = new Set([
   "/terms",
   "/health-disclaimer",
 ]);
-
-function lazyPage<T extends ComponentType<any>>(loader: () => Promise<{ default: T }>) {
-  return lazy(loader);
-}
 
 const NotFound = lazyPage(() => import("@/pages/not-found"));
 const Asanas = lazyPage(() => import("@/pages/Asanas"));
@@ -205,24 +210,14 @@ function AppRouter() {
 function AppShell() {
   const [location] = useLocation();
   const path = location.split("?")[0] || "/";
-  const popping = useRef(false);
   const previousPath = useRef(path);
 
   useEffect(() => {
-    const onPop = () => {
-      popping.current = true;
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
-  useEffect(() => {
-    rememberScroll(previousPath.current);
+    const from = previousPath.current;
+    rememberScroll(from, takeLeavingScroll());
     previousPath.current = path;
-    if (popping.current) {
-      popping.current = false;
-      if (!restoreScroll(path)) scrollToTop();
-      return;
+    if (takeBackNavigation()) {
+      return holdScroll(backOpensAtTop(from, path) ? 0 : rememberedScroll(path) ?? 0);
     }
     scrollToTop();
   }, [path]);
