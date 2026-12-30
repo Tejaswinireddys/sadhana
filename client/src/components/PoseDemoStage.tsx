@@ -390,6 +390,7 @@ export function PoseDemoStage({
           className={cn(
             "relative h-full w-full",
             isFullSequencePose(slug) && "aspect-[9/16] h-full w-auto max-w-full",
+            isFullSequencePose(slug) && variant === "practice" && "sm:h-[min(40vh,340px)]",
           )}
         >
         {useVideo && showSources && (

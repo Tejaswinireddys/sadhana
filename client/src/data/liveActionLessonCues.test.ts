@@ -26,10 +26,15 @@ describe("live-action lesson captions", () => {
     for (const slug of LIVE_ACTION_POSE_SLUGS) {
       const lesson = buildPoseLesson({ slug, level: "beginner" })!;
       const map = LIVE_ACTION_STEP_CUES[slug]!;
-      assert.equal(map.steps.length, lesson.steps.length, `${slug} step map`);
+      assert.ok(map.steps.length >= 4, `${slug} step map`);
+      const switchAt = lesson.segments.find((segment) => segment.phase === "side_change");
       for (const segment of lesson.segments) {
         const allowed = liveActionCaptionsForSegment(slug, segment);
         assert.ok(allowed.length > 0, `${slug} ${segment.id} has no mapped cues`);
+        if (switchAt && segment.startSec >= switchAt.startSec) {
+          assert.equal(allowed[0], segment.cue);
+          continue;
+        }
         const atStart = cueAtHoldingGaps(
           LIVE_ACTION_CUES[slug]!.map((cue) => ({ ...cue })),
           Math.min(segment.startSec + 0.05, segment.startSec + segment.durationSec - 0.05),

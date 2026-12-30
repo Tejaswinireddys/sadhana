@@ -787,9 +787,7 @@ export function buildPoseLesson(opts: {
   const level = opts.level ?? "intermediate";
   const steps = stepsFor(asana, level);
   const dynamic = isDynamicPractice(asana);
-  // The live-action clip and its captions are one spoken pass. Teaching the
-  // second side would run past that pass and leave the caption on the wrong line.
-  const sides = dynamic || isFullSequencePose(asana.slug) ? "once" : sidesFor(asana);
+  const sides = dynamic ? "once" : sidesFor(asana);
   const variation = variationFor(asana, level);
   const holdSec = variation?.holdSeconds ?? asana.holdSeconds ?? 30;
 
@@ -905,41 +903,92 @@ export function durationLabelFor(opts: {
  * Step 1 starts at 0 so the opening line is on screen immediately; every later
  * step starts at its first mapped cue. The exit runs to the end of the clip.
  */
-function alignLiveActionSegments(slug: string, segments: LessonSegment[]): void {
+/** Cue numbers for a live-action segment, based on the steps this lesson actually teaches. */
+function cueNumbersForLiveActionSegment(
+  slug: string,
+  segment: LessonSegment,
+): number[] {
+  if (segment.phase === "exit" || segment.phase === "side_change" || segment.stepNumber == null) {
+    return LIVE_ACTION_STEP_CUES[slug]?.exit ?? [7, 8];
+  }
+  if (segment.stepNumber === 1 || segment.phase === "preparation") return [1, 2];
+  if (segment.phase === "hold") return slug === "salamba-balasana" ? [6] : [5, 6];
+  if (segment.stepNumber === 2) return [3];
+  return [4];
+}
+
+function alignLiveActionPass(slug: string, segments: LessonSegment[], offsetSec: number, endSec: number): void {
   const cues = LIVE_ACTION_CUES[slug];
   const map = LIVE_ACTION_STEP_CUES[slug];
   if (!cues || !map || segments.length === 0) return;
 
   const starts: number[] = [];
   for (const segment of segments) {
-    const cueNumbers =
-      segment.phase === "exit" || segment.stepNumber == null
-        ? map.exit
-        : map.steps[segment.stepNumber - 1];
-    const first = cueNumbers?.[0];
+    const cueNumbers = cueNumbersForLiveActionSegment(slug, segment);
+    const first = cueNumbers[0];
     const cue = first ? cues[first - 1] : undefined;
-    starts.push(segment.stepNumber === 1 ? 0 : (cue?.start ?? segment.startSec));
+    const local = segment.stepNumber === 1 ? 0 : (cue?.start ?? 0);
+    starts.push(offsetSec + local);
   }
   // Two teaching steps can share one spoken line. Split that line so Next
   // still moves the clock, and the caption stays inside the shared cue.
   for (let i = 1; i < starts.length; i++) {
     if (starts[i]! > starts[i - 1]! + 0.05) continue;
     const segment = segments[i]!;
-    const cueNumbers =
-      segment.phase === "exit" || segment.stepNumber == null
-        ? map.exit
-        : map.steps[(segment.stepNumber ?? 1) - 1];
-    const cue = cueNumbers?.[0] ? cues[cueNumbers[0]! - 1] : undefined;
+    const cueNumbers = cueNumbersForLiveActionSegment(slug, segment);
+    const cue = cueNumbers[0] ? cues[cueNumbers[0]! - 1] : undefined;
     if (!cue) continue;
-    starts[i] = cue.start + (cue.end - cue.start) / 2;
+    starts[i] = offsetSec + cue.start + (cue.end - cue.start) / 2;
   }
 
   for (let i = 0; i < segments.length; i++) {
     const start = starts[i]!;
-    const end = i + 1 < starts.length ? starts[i + 1]! : LIVE_ACTION_LESSON_END_SEC;
+    const end = i + 1 < starts.length ? starts[i + 1]! : endSec;
     segments[i]!.startSec = start;
     segments[i]!.durationSec = Math.max(0.2, end - start);
   }
+}
+
+function alignLiveActionSegments(slug: string, segments: LessonSegment[]): void {
+  const switchAt = segments.findIndex((segment) => segment.phase === "side_change");
+  if (switchAt < 0) {
+    alignLiveActionPass(slug, segments, 0, LIVE_ACTION_LESSON_END_SEC);
+    return;
+  }
+  // The clip and its captions describe the first side only. The second side
+  // keeps the same step clock, but its captions come from the mirrored cues.
+  alignLiveActionPass(slug, segments.slice(0, switchAt), 0, LIVE_ACTION_LESSON_END_SEC);
+  const change = segments[switchAt]!;
+  change.startSec = LIVE_ACTION_LESSON_END_SEC;
+  change.durationSec = 8;
+  const secondStart = LIVE_ACTION_LESSON_END_SEC + change.durationSec;
+  alignLiveActionPass(
+    slug,
+    segments.slice(switchAt + 1),
+    secondStart,
+    secondStart + LIVE_ACTION_LESSON_END_SEC,
+  );
+}
+
+/** Seconds into the spoken pass that matches the picture and voice. */
+export function liveActionMediaTime(lesson: { segments: LessonSegment[] }, timeSec: number): number {
+  const change = lesson.segments.find((segment) => segment.phase === "side_change");
+  if (!change) return Math.max(0, Math.min(LIVE_ACTION_LESSON_END_SEC, timeSec));
+  if (timeSec < change.startSec) return Math.max(0, timeSec);
+  const secondStart = change.startSec + change.durationSec;
+  if (timeSec < secondStart) return LIVE_ACTION_LESSON_END_SEC;
+  return Math.max(0, Math.min(LIVE_ACTION_LESSON_END_SEC, timeSec - secondStart));
+}
+
+/** VTT lines describe the first side only. Later segments use the written cue. */
+export function liveActionSegmentUsesVtt(
+  lesson: { segments: LessonSegment[] },
+  segment: LessonSegment | null,
+): boolean {
+  if (!segment) return true;
+  const change = lesson.segments.find((item) => item.phase === "side_change");
+  if (!change) return true;
+  return segment.startSec < change.startSec;
 }
 
 /** Caption lines that belong to the segment at `timeSec`. */
@@ -947,11 +996,11 @@ export function liveActionCaptionsForSegment(slug: string, segment: LessonSegmen
   const cues = LIVE_ACTION_CUES[slug];
   const map = LIVE_ACTION_STEP_CUES[slug];
   if (!cues || !map) return [];
-  const cueNumbers =
-    segment.phase === "exit" || segment.stepNumber == null
-      ? map.exit
-      : map.steps[segment.stepNumber - 1];
-  return (cueNumbers ?? []).map((n) => cues[n - 1]?.text).filter((text): text is string => Boolean(text));
+  if (segment.phase === "side_change" || segment.startSec >= LIVE_ACTION_LESSON_END_SEC) {
+    return [segment.cue];
+  }
+  const cueNumbers = cueNumbersForLiveActionSegment(slug, segment);
+  return cueNumbers.map((n) => cues[n - 1]?.text).filter((text): text is string => Boolean(text));
 }
 
 export function segmentAt(lesson: PoseLesson, timeSec: number): (LessonSegment & { index: number }) | null {

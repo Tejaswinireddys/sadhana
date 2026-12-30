@@ -26,6 +26,8 @@ import {
   previousStepStart,
   segmentAt,
   segmentStartAt,
+  liveActionMediaTime,
+  liveActionSegmentUsesVtt,
 } from "@/lib/poseLesson";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import { unlockAudio } from "@/lib/audioUnlock";
@@ -298,6 +300,22 @@ export function PoseExplanation({
     void a.play().catch(() => undefined);
   }, [started, playing, completed, stalled, voiceEnabled, current?.id]);
 
+  // The spoken pass is one minute. After a side switch the same pass plays
+  // again, so the voice has to jump back to the matching second.
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a || !lesson || !started || !isFullSequencePose(slug)) return;
+    const target = liveActionMediaTime(lesson, timeSec);
+    if (!Number.isFinite(a.duration) || a.duration <= 0) return;
+    if (Math.abs(a.currentTime - target) > 0.4) {
+      try {
+        a.currentTime = Math.min(a.duration, target);
+      } catch {
+        /* seek abort */
+      }
+    }
+  }, [timeSec, lesson, started, slug]);
+
   if (!asana || !expl || !lesson) return null;
 
   const src = manifestAudioUrl(asana.slug, poseMedia);
@@ -315,10 +333,11 @@ export function PoseExplanation({
         // Seek to the lesson clock, not a stretched ratio — the 60s preview
         // and its voiceover were authored together, so step 2 must land on
         // the step 2 line rather than leaving the intro caption on screen.
+        const mediaTime = liveActionMediaTime(lesson, clamped);
         if (a.duration && Number.isFinite(a.duration)) {
-          a.currentTime = Math.min(a.duration, clamped);
+          a.currentTime = Math.min(a.duration, mediaTime);
         } else {
-          a.currentTime = clamped;
+          a.currentTime = mediaTime;
         }
       } catch {
         /* seek abort */
@@ -430,7 +449,10 @@ export function PoseExplanation({
       english={asana.english}
       level={resolvedLevel}
       playing={training && playing}
-      clipTimeSec={training ? timeSec : 0}
+      clipTimeSec={training ? liveActionMediaTime(lesson, timeSec) : 0}
+      spokenOverride={
+        training && current && !liveActionSegmentUsesVtt(lesson, current) ? current.cue : null
+      }
       restartToken={restartToken}
       focus={training ? current?.focus ?? null : null}
       caption={
@@ -455,7 +477,7 @@ export function PoseExplanation({
         "w-full",
         portraitLesson
           ? training
-            ? "mx-auto aspect-[9/16] h-[min(32vh,15rem)] w-full max-w-sm sm:h-[min(72vh,36rem)] [@media(max-height:500px)]:h-[min(28vh,12rem)]"
+            ? "mx-auto h-auto w-full max-w-sm [&_video]:mx-auto [&_video]:h-[42vh] [&_video]:w-auto [&_video]:max-w-full sm:[&_video]:h-[min(58vh,32rem)] [@media(max-height:700px)]:[&_video]:h-[40vh]"
             : hero
               ? "mx-auto aspect-[9/16] h-[min(62vh,32rem)] w-full max-w-sm"
               : "mx-auto aspect-[9/16] h-[min(70vh,36rem)] w-full max-w-sm"
@@ -484,8 +506,8 @@ export function PoseExplanation({
         />
       </div>
 
-      <div className={cn("space-y-4 p-4 sm:p-6", hero && "space-y-1.5 p-2 sm:p-4")}>
-        <div className="flex flex-col gap-1.5">
+      <div className={cn("space-y-4 p-4 sm:p-6", hero && "space-y-1.5 p-2 sm:p-4", training && portraitLesson && "space-y-2 p-2 sm:p-4")}>
+        <div className={cn("flex flex-col gap-1.5", training && portraitLesson && "max-sm:hidden")}>
           {hero ? (
             <span className="sr-only">
               Pose lesson{!voiceEnabled ? ", voice off" : ""}
@@ -587,14 +609,14 @@ export function PoseExplanation({
                 className={cn(
                   "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",
                   hero ? "p-1.5 leading-tight" : "p-2.5",
-                  training && "max-sm:hidden",
+                  training && portraitLesson && "hidden",
                 )}
                 data-testid="lesson-media-disclosure"
               >
                 {hasStudioDemo
                   ? "The timed lesson uses an illustration and step-by-step cues. The video preview plays separately."
                   : isFullSequencePose(asana.slug)
-                    ? `This lesson plays an AI-generated preview of ${asana.english} — about one minute of picture, voice, and captions. It is a practice aid, not a filmed class with a reviewed teacher.`
+                    ? `This lesson plays an AI-generated preview of ${asana.english}, about one minute of picture, voice, and captions. Use it as a practice aid. It is not a filmed class with a reviewed teacher.`
                     : isLiveActionPoseMedia(asana.slug)
                       ? `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows an AI-generated still reference beside the written cues. It does not show the movement into or out of the pose.`
                       : `No reviewed movement demonstration exists for ${asana.english} yet, so this lesson shows a still reference beside the written cues. It does not show the movement into or out of the pose.`}
@@ -606,7 +628,7 @@ export function PoseExplanation({
                 className={cn(
                   "order-2 rounded-lg bg-muted/50 text-xs text-muted-foreground",
                   hero ? "p-1.5 leading-tight" : "p-2.5",
-                  training && "max-sm:hidden",
+                  training && portraitLesson && "hidden",
                 )}
                 data-testid="lesson-variation-mismatch"
               >
@@ -620,8 +642,8 @@ export function PoseExplanation({
           ) : null}
 
           {training && portraitLesson && current ? (
-            <div className="flex min-w-0 flex-col gap-3 lg:pt-2">
-              <div className="space-y-2" data-testid="lesson-live-cue">
+            <div className="flex min-w-0 flex-col gap-2 lg:gap-3 lg:pt-2">
+              <div className="order-2 space-y-2 sm:order-1" data-testid="lesson-live-cue">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span data-testid="lesson-phase">
                     {phaseLabelFor(current.phase)}
@@ -636,12 +658,22 @@ export function PoseExplanation({
                   {current.cue}
                 </p>
                 {current.breathCue ? (
-                  <p className="text-sm text-muted-foreground" data-testid="lesson-breath">
+                  <p className="hidden text-sm text-muted-foreground sm:block" data-testid="lesson-breath">
                     {current.breathCue}
                   </p>
                 ) : null}
               </div>
-              {controls}
+              <div className="order-1 sm:order-2">{controls}</div>
+              {lesson.demo.kind !== "movement" && !hasAiTrainerLesson(asana.slug) ? (
+                <p className="order-3 hidden rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground sm:block" data-testid="lesson-media-disclosure-after">
+                  This lesson plays an AI-generated preview of {asana.english}, about one minute of picture, voice, and captions. Use it as a practice aid. It is not a filmed class with a reviewed teacher.
+                </p>
+              ) : null}
+              {lesson.variationVisualMismatch ? (
+                <p className="order-3 hidden rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground sm:block">
+                  {lesson.variationVisualMismatch}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
