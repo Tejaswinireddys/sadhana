@@ -45,7 +45,7 @@ export const POSE_IMAGE_ALT: Record<string, string> = {
   matsyasana: "Lying on the back, chest lifted, crown of the head toward the floor, legs long, arms alongside",
   mandukasana: "On all fours with knees wide and shins parallel, inner thighs open, forearms or hands on the floor",
   "ananda-balasana": "Lying on the back, knees drawn in, hands holding the outer feet, soles toward the ceiling",
-  "prasarita-padottanasana": "Standing with feet wide, torso folded between the legs, head hanging, hands on the floor",
+  "prasarita-padottanasana": "Standing wide-legged on the mat with feet roughly parallel, torso hinged forward from the hips with a long spine, head relaxed downward, and hands planted on the mat under the shoulders",
   kumbhakasana: "On hands and toes in one long line from heels to crown, arms straight, body parallel to the floor",
   vasisthasana: "Balancing on one hand and the outer edge of one foot, body stacked sideways, top arm reaching up",
   "utkata-konasana": "Standing with feet wide, toes out, knees bent, thighs open, arms bent with elbows at shoulder height",

@@ -113,7 +113,7 @@ export const NARRATION_SECONDS: Record<string, number> = {
   "pelvic-clock": 54.504,
   "pincha-mayurasana": 68.233,
   "prasarita-c": 59.04,
-  "prasarita-padottanasana": 67.56,
+  "prasarita-padottanasana": 58.41,
   "prenatal-butterfly": 53.208,
   "prenatal-cat-cow": 55.896,
   "prenatal-chest-opener": 57,

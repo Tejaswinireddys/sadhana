@@ -28,6 +28,7 @@ export const LIVE_ACTION_POSE_SLUGS = [
   "salamba-balasana",
   "paschimottanasana",
   "janu-sirsasana",
+  "prasarita-padottanasana",
 ] as const;
 
 export type LiveActionPoseSlug = (typeof LIVE_ACTION_POSE_SLUGS)[number];

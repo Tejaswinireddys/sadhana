@@ -166,6 +166,7 @@ const LIVE_ACTION_POSE_SLUGS = new Set([
   "salamba-balasana",
   "paschimottanasana",
   "janu-sirsasana",
+  "prasarita-padottanasana",
 ]);
 
 function expectedSizeFor(

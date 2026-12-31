@@ -132,6 +132,21 @@ export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
       "Sit tall for one quiet breath, then switch legs to practice the other side.",
     ],
   },
+  "prasarita-padottanasana": {
+    why: "Wide-Legged Forward Fold gently lengthens the hamstrings, inner thighs, and spine while giving the mind a calm reset. Practice it between standing poses or whenever your legs and hips feel tight.",
+    setup: [
+      "Step your feet wide apart along the mat with the outer edges roughly parallel and a soft bend in your knees.",
+      "Rest your hands on your hips, inhale, lift your chest, and lengthen tall through your spine.",
+    ],
+    align: [
+      "Exhale and hinge forward from your hips with a long back, bringing your hands to the mat or blocks under your shoulders.",
+      "Root evenly through both feet, keep a gentle micro-bend in your knees if your hamstrings feel tight, and let your shoulders and neck stay relaxed.",
+    ],
+    exit: [
+      "Bring your hands back to your hips, engage your core, and rise slowly with a long flat back.",
+      "Stand tall for one quiet breath before stepping your feet back together.",
+    ],
+  },
   paschimottanasana: {
     why: "Seated Forward Bend is a quiet fold for the end of a practice or after a long day at a desk. Use it to feel a gentle stretch along the backs of the legs and a long, easy spine.",
     setup: [
