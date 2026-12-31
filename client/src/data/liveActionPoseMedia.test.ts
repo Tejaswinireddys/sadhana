@@ -78,6 +78,7 @@ describe("live-action pose media", () => {
       "balasana",
       "salamba-balasana",
       "paschimottanasana",
+      "janu-sirsasana",
     ]);
     assert.equal(LIVE_ACTION_PREVIEW_LABEL, "AI-generated preview");
     assert.equal(isLiveActionPoseMedia("tadasana"), true);

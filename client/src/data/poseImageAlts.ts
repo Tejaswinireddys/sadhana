@@ -39,7 +39,7 @@ export const POSE_IMAGE_ALT: Record<string, string> = {
   garudasana: "Standing on one wrapped leg, the other hooked around the calf, arms crossed and wrapped at the elbows",
   gomukhasana: "Sitting with knees stacked, one foot beside each hip, one arm reaching up, the other down behind the back",
   bharadvajasana: "Sitting with both legs folded to one side, torso twisting the other way, one hand behind for support",
-  "janu-sirsasana": "Sitting with one leg extended, the other bent with the sole to the inner thigh, torso folding over the long leg",
+  "janu-sirsasana": "Sitting on the mat with the right leg extended forward and the left sole pressed to the inner right thigh, torso hinged forward from the hips with a long spine and hands resting gently on the lower shin",
   dhanurasana: "Lying on the belly, knees bent, hands holding both ankles, chest and thighs lifting off the floor",
   salabhasana: "Lying on the belly, chest, arms, and legs lifted off the floor, gaze down, body long",
   matsyasana: "Lying on the back, chest lifted, crown of the head toward the floor, legs long, arms alongside",

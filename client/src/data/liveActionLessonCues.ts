@@ -83,6 +83,16 @@ export const LIVE_ACTION_CUES: Record<string, LiveActionCue[]> = {
     { start: 45.2, end: 51.152, text: "To exit safely, press into your palms and walk your hands back toward your knees." },
     { start: 51.452, end: 57.212, text: "Roll your spine upright slowly, lifting your head last for one quiet breath." },
   ],
+  "janu-sirsasana": [
+    { start: 0.3, end: 7.812, text: "Head-to-Knee Pose, or Janu Sirsasana, stretches one hamstring at a time while calming the nervous system." },
+    { start: 8.6, end: 16.328, text: "Sit tall with your right leg extended forward, and bend your left knee to place your sole against your inner right thigh." },
+    { start: 16.8, end: 22.416, text: "Square your chest toward your extended leg, inhale, and lengthen your spine." },
+    { start: 22.6, end: 29.752, text: "Exhale and hinge slowly from your hips over your extended leg, resting your hands lightly on your shin." },
+    { start: 30.2, end: 36.032, text: "Hold with a long spine, breathing slowly as your back softens on each exhale." },
+    { start: 37.6, end: 43.696, text: "Keep a soft bend in your knee if your hamstring feels tight, or sit on a folded blanket." },
+    { start: 45.2, end: 51.272, text: "To come out, inhale and rise slowly back up from your hips, leading with your chest." },
+    { start: 52.2, end: 57.984, text: "Sit tall for one quiet breath, then switch legs to practice the other side." },
+  ],
   "paschimottanasana": [
     { start: 0.3, end: 9.3, text: "Seated Forward Bend, or Paschimottanasana, gently stretches the backs of the legs and calms the mind after long hours of sitting." },
     { start: 10.0, end: 17.128, text: "Sit tall on a folded cushion, legs extended forward, and loop a strap around the soles of your feet." },
@@ -272,6 +282,31 @@ export const LIVE_ACTION_STEP_CUES: Record<string, { steps: number[][]; exit: nu
       ],
       [
         4
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "exit": [
+      7,
+      8
+    ]
+  },
+  "janu-sirsasana": {
+    "steps": [
+      [
+        1,
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
       ],
       [
         5,
