@@ -24,7 +24,6 @@ import { studioPoseDemos } from "@/data/studioPoseDemos";
 import { aiTrainerLessonFor } from "@/data/aiTrainerLessons";
 import { ScrollRow } from "@/components/ScrollRow";
 import {
-  ASANAS,
   asanaBySlug,
   type Asana,
   type Difficulty,
@@ -35,17 +34,19 @@ import { difficultyBadgeClass } from "@/lib/difficultyBadge";
 import { CONTENT_REVIEW } from "@/data/contentProvenance";
 import { manifestAudioUrl, usePoseMedia } from "@/lib/poseMediaApi";
 import { withPoseMediaVersion } from "@shared/poseMediaVersion";
-import { isFullSequencePose, isLiveActionPoseMedia } from "@/data/liveActionPoseMedia";
+import { isFullSequencePose } from "@/data/liveActionPoseMedia";
 import { NARRATION_SECONDS } from "@/data/narrationDurations";
-import { buildPoseLesson, formatLessonClock } from "@/lib/poseLesson";
-import { pronunciationFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
+import { buildPoseLesson } from "@/lib/poseLesson";
+import { pronunciationFor, pronunciationTipFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
+import { stretchZonesForLevel } from "@/lib/stretchZones";
+import { relatedPosesFor } from "@/lib/relatedPoses";
 import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
 import { readPoseLevel, writePoseLevel } from "@/lib/poseLevelPrefs";
 import { readBodyLimits, setPosePreference } from "@/lib/bodyFilters";
 import { QUICK_SESSIONS, quickSessionMeta } from "@/data/quickSessions";
 import { catalogSessionLabel, catalogSessionMinutes } from "@/lib/pathwayTiming";
-import { formatHoldLabel } from "@/lib/formatDuration";
+import { formatClock, formatHoldLabel } from "@/lib/formatDuration";
 import { usePractice } from "@/context/PracticeContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
@@ -175,22 +176,6 @@ const SEVERITY_META: Record<
 
 const SEVERITY_ORDER: Severity[] = ["avoid", "modify", "caution"];
 
-/** Same category, same difficulty first, never the pose itself. */
-function relatedPoses(asana: Asana, limit = 8): Asana[] {
-  const others = ASANAS.filter((a) => a.slug !== asana.slug && a.category === asana.category);
-  const sameDifficulty = others.filter((a) => a.difficulty === asana.difficulty);
-  const rest = others.filter((a) => a.difficulty !== asana.difficulty);
-  const ranked = [...sameDifficulty, ...rest];
-  // A photographic pose looks unfinished beside flat drawings. Prefer related
-  // poses that also have a photo, and only then fill with illustrations.
-  if (isLiveActionPoseMedia(asana.slug)) {
-    const photos = ranked.filter((pose) => isLiveActionPoseMedia(pose.slug));
-    const drawings = ranked.filter((pose) => !isLiveActionPoseMedia(pose.slug));
-    return [...photos, ...drawings].slice(0, limit);
-  }
-  return ranked.slice(0, limit);
-}
-
 export default function AsanaDetail() {
   const { slug } = useParams();
   const [, navigate] = useLocation();
@@ -252,13 +237,14 @@ export default function AsanaDetail() {
   const inToday = !!todays.find((x) => x.slug === asana.slug);
   const variation = asana.variations[level];
   const usages = usagesForAsana(asana.slug);
-  const related = relatedPoses(asana);
+  const related = relatedPosesFor(asana);
+  const stretchZones = stretchZonesForLevel(asana.slug, level, asana.stretchZones);
   const difficulty: Difficulty =
     level === "beginner" ? "Beginner" : level === "advanced" ? "Advanced" : "Intermediate";
   const teaching = buildPoseExplanation(asana, difficulty);
   const practiceGuide = buildPosePracticeGuide(asana, level);
   const primaryRegion =
-    asana.stretchZones.find((z) => z.primary)?.region ?? asana.stretchZones[0]?.region;
+    stretchZones.find((z) => z.primary)?.region ?? stretchZones[0]?.region;
   const focus = primaryRegion ? `${primaryRegion} · ${asana.category}` : asana.category;
   // Hold only — never the guided wall-clock. Practice Now still runs get-ready
   // + narration before this hold, so the fact strip must not imply "20 sec total".
@@ -268,11 +254,11 @@ export default function AsanaDetail() {
   const holdLabel = formatHoldLabel(holdSec, sides);
   const lessonForLevel = buildPoseLesson({ slug: asana.slug, level });
   const guidedPracticeLabel = lessonForLevel
-    ? formatLessonClock(lessonForLevel.totalSec)
+    ? formatClock(lessonForLevel.totalSec)
     : catalogSessionLabel([{ slug: asana.slug, holdSeconds: holdSec, sides }]);
   const narrationSeconds = NARRATION_SECONDS[asana.slug];
   const narrationClock =
-    typeof narrationSeconds === "number" ? formatLessonClock(narrationSeconds) : null;
+    typeof narrationSeconds === "number" ? formatClock(narrationSeconds) : null;
   const propLines = poseEquipmentLines(asana, level);
 
   const addToday = () => {
@@ -442,13 +428,14 @@ export default function AsanaDetail() {
           {(() => {
             if (!shouldShowPronunciation(asana.english, asana.sanskrit)) return null;
             const pron = pronunciationFor(asana.slug, asana.sanskrit);
+            const tip = pronunciationTipFor(pron);
             return (
               <p className="text-sm text-muted-foreground" data-testid="text-asana-pronunciation">
                 <span className="not-italic">Pronounce:</span>{" "}
                 <span className="font-medium text-foreground">{pron.approx}</span>
                 <span className="mx-1.5 text-border">·</span>
                 <span className="not-italic">{pron.transliteration}</span>
-                <span className="mt-0.5 block text-xs">{pron.tip}</span>
+                {tip ? <span className="mt-0.5 block text-xs">{tip}</span> : null}
               </p>
             );
           })()}
@@ -711,7 +698,7 @@ export default function AsanaDetail() {
         </Card>
       )}
 
-      {asana.stretchZones.length > 0 && (
+      {stretchZones.length > 0 && (
         <Card className="border-secondary/30 shadow-soft" data-testid="card-stretch-zones">
           <CardContent className="space-y-2 p-3">
             <h2 className="flex items-center gap-2 font-serif text-base">
@@ -719,7 +706,7 @@ export default function AsanaDetail() {
               You'll feel this in…
             </h2>
             <ul className="divide-y divide-border/60">
-              {asana.stretchZones.map((z, i) => {
+              {stretchZones.map((z, i) => {
                 const filled = INTENSITY_DOTS[z.intensity];
                 const dotColor = z.primary ? "bg-primary" : "bg-secondary";
                 return (

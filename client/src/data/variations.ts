@@ -23,7 +23,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
       beginner: {
         description: "Stand with feet hip-width apart and your back near a wall to feel alignment.",
         props: ["wall", "none"],
-        cues: ["Feet hip-width for a wider base", "Press all four corners of the feet down", "Heels and shoulder blades lightly touch the wall"],
+        cues: ["Feet hip-width for a wider base", "Press all four corners of the feet down", "Shoulder blades settle down the back"],
         holdSeconds: 30,
       },
       intermediate: {
@@ -2917,9 +2917,9 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     ],
     variations: {
       beginner: {
-        description: "High stack of pillows; turn the head to one side.",
+        description: "High stack of pillows; rest the forehead straight down.",
         props: ["pillow", "bolster"],
-        cues: ["One cheek rests, neck easy", "Hips heavy", "Breathe into the back ribs"],
+        cues: ["Forehead rests down, neck easy", "Hips heavy", "Breathe into the back ribs"],
         holdSeconds: 90,
       },
       intermediate: {

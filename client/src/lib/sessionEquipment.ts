@@ -36,7 +36,8 @@ export type EquipmentId =
   | "chair"
   | "wall"
   | "towel"
-  | "table";
+  | "table"
+  | "wedge";
 
 export type EquipmentItem = {
   id: EquipmentId;
@@ -56,6 +57,7 @@ const VOCABULARY: Array<EquipmentItem & { pattern: RegExp }> = [
   { id: "wall", label: "a clear wall", noun: "wall", pattern: /\bwall\b/gi },
   { id: "towel", label: "a towel", noun: "towel", pattern: /\btowels?\b/gi },
   { id: "table", label: "a table", noun: "table", pattern: /\btables?\b/gi },
+  { id: "wedge", label: "a wedge", noun: "wedge", pattern: /\bwedges?\b/gi },
 ];
 
 export const EQUIPMENT_BY_ID: Record<EquipmentId, EquipmentItem> = Object.fromEntries(

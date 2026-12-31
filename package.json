@@ -29,6 +29,7 @@
     "gen:poses": "tsx script/export-poses.ts",
     "check:poses": "tsx script/export-poses.ts --check",
     "qa:poses": "tsx script/qaPoseMedia.ts",
+    "qa:pose-catalog": "tsx script/poseCatalogQa.ts",
     "upload:mux": "tsx script/upload-mux.ts",
     "seed:classes": "tsx script/seed-classes.ts",
     "class:add": "tsx script/class-add.ts",

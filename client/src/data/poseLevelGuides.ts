@@ -72,7 +72,7 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
           "Raise the blocks, or slide your hands higher up your shins, if you feel a pull behind the knees.",
           "A folded blanket or wedge under the heels eases the calves.",
         ],
-        optional: ["blanket", "block"],
+        optional: ["blanket", "block", "wedge"],
         pictureDiffers: "your knees bend more and your hands rest on your shins or on blocks",
       },
       intermediate: {
@@ -232,7 +232,7 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
   },
 
   vrksasana: {
-    exit: "Bring your hands to your hips first, turn your right knee forward to center, set your right foot down beside the left, and stand tall in Mountain Pose.",
+    exit: "Release your hand from the wall first if you used one, turn your right knee forward to center, set your right foot down beside the left, and stand tall in Mountain Pose.",
     levels: {
       beginner: {
         setup: [
@@ -358,7 +358,7 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
         ],
         enter: [
           "Take your knees as wide as feels kind, exhale, and fold forward over the bolster.",
-          "Rest your torso on the bolster and support your forehead, or turn one cheek to the side.",
+          "Rest your torso on the bolster and rest your forehead straight down on the support.",
         ],
         hold: "Let the support take your weight and breathe slowly into your back ribs.",
         align: [
@@ -419,12 +419,12 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
         ],
         enter: [
           "Exhale and fold slowly forward until your belly and chest rest on the support.",
-          "Turn your head to rest one cheek on the support, and let your arms lie beside it.",
+          "Rest your forehead straight down on the support, and let your arms lie beside it.",
         ],
         hold: "Let the support take your weight, softening your jaw and shoulders with each breath.",
         align: [
           "Your hips stay heavy, even if they do not reach your heels.",
-          "Turn to the other cheek halfway through.",
+          "Keep your forehead resting down so the neck stays long.",
         ],
         modify: ["Add another pillow whenever any part of your torso is hanging."],
         required: [["pillow", "bolster"]],
@@ -437,12 +437,12 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
         ],
         enter: [
           "Exhale and fold slowly forward, letting your belly and chest rest on the support.",
-          "Turn your head to rest one cheek on the support, and let your arms lie along the mat.",
+          "Rest your forehead straight down on the support, and let your arms lie along the mat.",
         ],
         hold: "Give your weight to the support, softening your jaw and shoulders with each breath.",
         align: [
           "Feel your back ribs widen as you inhale.",
-          "Turn to the other cheek halfway through.",
+          "Keep your forehead resting down so the neck stays long.",
         ],
         modify: ["Put a folded blanket under your ankles, or another on top for extra height."],
         required: [["bolster", "pillow"]],
@@ -456,12 +456,12 @@ export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
         ],
         enter: [
           "Exhale and fold slowly forward, letting your belly and chest rest on the support.",
-          "Turn your head to rest one cheek on the support, and let your arms lie along the mat.",
+          "Rest your forehead straight down on the support, and let your arms lie along the mat.",
         ],
         hold: "Stay completely passive and rest your attention on the slow movement of your breath.",
         align: [
           "Notice any place that still grips, and let it go on an exhale.",
-          "Turn to the other cheek halfway through.",
+          "Keep your forehead resting down so the neck stays long.",
         ],
         modify: ["Put a folded blanket under your ankles, and come up sooner if your knees ask you to."],
         required: [["bolster", "pillow"]],

@@ -140,7 +140,7 @@ const RAW_ASANAS: RawAsana[] = [
     breathing: "Breathe slow and even through the nose, lengthening the spine on each inhale.",
     benefits: ["Improves posture and body awareness", "Strengthens thighs, knees, and ankles", "Calms the mind and steadies the breath"],
     contraindications: ["Low blood pressure (rise slowly)", "Dizziness or vertigo"],
-    modifications: "Stand with feet hip-width apart for more stability, or against a wall to feel alignment.",
+    modifications: "Stand with feet hip-width apart for more stability.",
     steps: [
       {
         text: "Stand at the top of your mat, feet together or hip-width apart, weight even across both feet.",
@@ -2337,10 +2337,10 @@ const RAW_ASANAS: RawAsana[] = [
     breathing: "Slow breaths into the back body. Feel the ribs expand against the bolster.",
     benefits: ["Deeply calming for anxiety before bed", "Releases the back and hips", "A propped rest when the floor feels too hard"],
     contraindications: ["Knee injury (sit on a chair and fold forward onto a table)", "Late pregnancy (widen the knees a lot)"],
-    modifications: "Turn the head to one side, or stack more blankets under the torso for height.",
+    modifications: "Stack more blankets under the torso for height, or rest the forehead on a folded blanket.",
     steps: [
       { text: "Kneel and place a bolster or stack of pillows lengthwise between the knees." },
-      { text: "Fold forward and rest the torso and cheek on the support." },
+      { text: "Fold forward and rest the torso and forehead on the support." },
       { text: "Arms can wrap the bolster or rest alongside it." },
       { text: "Soften the jaw and let the breath move the back ribs." },
       { text: "Press into the hands to rise slowly when ready." },

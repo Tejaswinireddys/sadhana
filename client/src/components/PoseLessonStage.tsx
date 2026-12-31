@@ -223,7 +223,7 @@ export function PoseLessonStage({
           ) : (
             <span className="flex-1" />
           )}
-          {training ? (
+          {training && (spokenCaption || liveMedia?.captions) ? (
             <button
               type="button"
               className="shrink-0 rounded-full bg-background px-2 py-1 text-[10px] font-medium text-foreground shadow-sm ring-1 ring-border"
@@ -286,6 +286,15 @@ export function PoseLessonStage({
           ) : null}
           {hasLiveActionVideo && liveMedia?.mp4 ? (
             <source src={liveMedia.mp4} type="video/mp4" />
+          ) : null}
+          {hasLiveActionVideo && liveMedia?.captions ? (
+            <track
+              kind="captions"
+              src={liveMedia.captions}
+              srcLang="en"
+              label="English"
+              default
+            />
           ) : null}
         </video>
         {showPreviewNotice ? (

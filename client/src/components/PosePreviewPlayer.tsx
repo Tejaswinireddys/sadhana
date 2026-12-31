@@ -163,6 +163,9 @@ export function PosePreviewPlayer({
         }}
         onError={() => setFailed(true)}
       >
+        {captionsSrc ? (
+          <track kind="captions" src={captionsSrc} srcLang="en" label="English" default />
+        ) : null}
       </video>
 
       <span
@@ -240,7 +243,7 @@ export function PosePreviewPlayer({
         >
           {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </Button>
-        {captionsSrc ? (
+        {cues.length > 0 ? (
           <Button
             type="button"
             size="sm"

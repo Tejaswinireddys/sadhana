@@ -204,3 +204,43 @@ export function resolveStretchZones(
   if (authored && !isGenericStretchZones(authored)) return authored;
   return deriveStretchZones(asana);
 }
+
+type LevelName = "beginner" | "intermediate" | "advanced";
+
+/**
+ * Beginner shapes do not match the full-pose sensation. Warrior II beginner
+ * bends the knee only partway; Seated Forward Bend beginner keeps the knees
+ * bent; Wide-Legged beginner stops halfway with the head up.
+ */
+const LEVEL_STRETCH_ZONES: Record<string, Partial<Record<LevelName, StretchZone[]>>> = {
+  "virabhadrasana-ii": {
+    beginner: [
+      { region: "Front thigh & glute", sensation: "Steady work as the knee bends partway", intensity: "medium", primary: true },
+      { region: "Inner thighs & groin", sensation: "Opening across the shorter stance", intensity: "medium", primary: true },
+      { region: "Shoulders", sensation: "Ease as the arms reach to the sides", intensity: "low", primary: false },
+    ],
+  },
+  paschimottanasana: {
+    beginner: [
+      { region: "Hamstrings", sensation: "Gentle length with the knees bent and a strap in hand", intensity: "medium", primary: true },
+      { region: "Lower back", sensation: "Long stretch up the spine", intensity: "medium", primary: true },
+      { region: "Calves", sensation: "Soft pull through the backs of the legs", intensity: "low", primary: false },
+    ],
+  },
+  "prasarita-padottanasana": {
+    beginner: [
+      { region: "Hamstrings", sensation: "Long pull down the backs of the wide legs", intensity: "medium", primary: true },
+      { region: "Spine & back", sensation: "Lengthening in the half fold with a flat back", intensity: "medium", primary: true },
+      { region: "Neck & shoulders", sensation: "Easy while the gaze stays on the floor", intensity: "low", primary: false },
+    ],
+  },
+};
+
+/** Stretch-zone copy for the selected level, falling back to the catalog zones. */
+export function stretchZonesForLevel(
+  slug: string,
+  level: LevelName,
+  zones: StretchZone[],
+): StretchZone[] {
+  return LEVEL_STRETCH_ZONES[slug]?.[level] ?? zones;
+}

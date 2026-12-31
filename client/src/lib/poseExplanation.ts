@@ -1,6 +1,7 @@
 import type { Asana, Category, Difficulty } from "@/data/content";
 import { poseLevelGuide } from "@/data/poseLevelGuides";
 import { stepsForVariation } from "@/lib/poseLesson";
+import { stretchZonesForLevel } from "@/lib/stretchZones";
 
 /**
  * Structured teaching content for the pose-explanation experience.
@@ -335,7 +336,7 @@ export function buildPoseExplanation(
   ]).slice(0, 5);
 
   const feelIt = uniq(
-    asana.stretchZones.map((z) => `${z.region} — ${z.sensation}`),
+    stretchZonesForLevel(asana.slug, key, asana.stretchZones).map((z) => `${z.region} — ${z.sensation}`),
   ).slice(0, 6);
 
   return {
@@ -343,7 +344,10 @@ export function buildPoseExplanation(
       formCues.length > 0
         ? formCues
         : coachingCuesFor(asana, resolved),
-    breathCue: asana.breathing,
+    breathCue:
+      asana.slug === "vrksasana" && key === "beginner"
+        ? "Breathe slowly and evenly; fix your gaze on one still point to hold balance."
+        : asana.breathing,
     alignmentTips:
       alignmentTips.length > 0
         ? alignmentTips
