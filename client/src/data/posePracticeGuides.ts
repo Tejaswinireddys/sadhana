@@ -111,7 +111,7 @@ export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
       "Widen the knees if the hips or belly need room.",
     ],
     align: [
-      "Fold forward and rest the torso and one cheek on the support. Turn the head halfway through if the neck prefers.",
+      "Fold forward and rest the torso and forehead straight down on the support.",
       "Arms can wrap the bolster or rest alongside it. Soften the jaw.",
       "Breathe slowly into the back ribs and let the support take the weight.",
     ],

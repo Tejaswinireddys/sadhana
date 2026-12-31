@@ -32,7 +32,7 @@ import {
 } from "@/data/poseDemoAvailability";
 import type { FocusZone } from "@/lib/poseMoments";
 import { NARRATION_STEP_MARKS } from "@/data/narrationWindows.generated";
-import { formatDuration } from "@/lib/formatDuration";
+import { formatClock, formatDuration } from "@/lib/formatDuration";
 import { POSE_LEVEL_GUIDES, authoredLessonSteps, poseLevelGuide } from "@/data/poseLevelGuides";
 
 export type { VariationLevel };
@@ -801,8 +801,7 @@ export function buildPoseLesson(opts: {
 }
 
 export function formatLessonClock(totalSec: number): string {
-  const s = Math.max(0, Math.round(totalSec));
-  return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+  return formatClock(totalSec);
 }
 
 /**

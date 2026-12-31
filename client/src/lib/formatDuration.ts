@@ -38,7 +38,13 @@ export function formatHoldLabel(seconds: number, sides?: "once" | "each"): strin
   return `Hold ${formatHold(seconds, sides)}`;
 }
 
-/** Live countdown only. */
+/**
+ * Clock notation for a media length or a live countdown.
+ *
+ * Rounds to the nearest second. Flooring a 57.8s narration as 0:57 while the
+ * heading rounded it to 0:58 made the Listen again card disagree with the
+ * player by one second on the same file.
+ */
 export function formatClock(totalSeconds: number): string {
   const v = Math.max(0, Math.round(totalSeconds));
   return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;

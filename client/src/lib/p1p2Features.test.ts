@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ANALYTICS_EVENTS, track, readAnalyticsCounts, writeAnalyticsPrefs } from "./analytics";
-import { pronunciationFor, shouldShowPronunciation } from "./sanskritPronunciation";
+import {
+  hasAuthoredPronunciation,
+  pronunciationFor,
+  pronunciationTipFor,
+  shouldShowPronunciation,
+} from "./sanskritPronunciation";
 import { DEFAULT_HABIT_PLAN, isHabitDay, inQuietHours } from "./habitPlan";
 import { PLANS } from "./plans";
 import { CONTENT_SCHEMA_VERSION } from "../data/contentProvenance";
@@ -32,6 +37,27 @@ describe("sanskrit pronunciation", () => {
   it("falls back for unknown slugs", () => {
     const p = pronunciationFor("unknown-pose", "Unknown");
     assert.equal(p.transliteration, "Unknown");
+    assert.equal(pronunciationTipFor(p), "Say each syllable evenly.");
+  });
+
+  it("authors phonetics for the finished catalog poses", () => {
+    for (const slug of [
+      "uttanasana",
+      "urdhva-hastasana",
+      "salamba-balasana",
+      "paschimottanasana",
+      "janu-sirsasana",
+      "prasarita-padottanasana",
+      "balasana",
+    ]) {
+      assert.equal(hasAuthoredPronunciation(slug), true, slug);
+      const p = pronunciationFor(slug);
+      assert.notEqual(p.approx, p.transliteration.toLowerCase(), slug);
+      assert.match(p.transliteration, /[āīūśṣṛ]/, slug);
+    }
+    const fold = pronunciationFor("uttanasana", "Uttanasana");
+    assert.equal(fold.approx, "oot-tahn-AHS-uh-nuh");
+    assert.equal(fold.transliteration, "uttānāsana");
   });
 
   it("hides pronunciation when sanskrit matches english after normalize", () => {

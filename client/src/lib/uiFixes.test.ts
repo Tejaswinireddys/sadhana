@@ -27,6 +27,13 @@ describe("formatDuration — one convention everywhere", () => {
     assert.equal(formatClock(65), "1:05");
     assert.equal(formatClock(5), "0:05");
   });
+
+  it("rounds a narration length the same way in the heading and the player", () => {
+    // Mountain Pose narration is 57.8s: floor showed 0:57, round showed 0:58.
+    assert.equal(formatClock(57.835), "0:58");
+    assert.equal(formatClock(59.742), "1:00");
+    assert.equal(formatClock(67.56), "1:08");
+  });
 });
 
 describe("searchPoses — typeahead", () => {

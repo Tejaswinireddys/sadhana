@@ -156,7 +156,7 @@ export const PROFILES: Profile[] = [
     accent: "primary",
     minutesPerSession: 10,
     daysPerWeek: 4,
-    recommendedAsanas: ["tadasana", "urdhva-hastasana", "uttanasana", "ardha-matsyendrasana", "parsva-balasana", "balasana"],
+    recommendedAsanas: ["tadasana", "urdhva-hastasana", "uttanasana", "prasarita-padottanasana", "ardha-matsyendrasana", "parsva-balasana", "balasana"],
     recommendedBreathing: ["ujjayi", "four-seven-eight"],
     recommendedAffirmationsTag: "focus",
     why: "Sitting all day shortens hip flexors and rounds the upper back. Standing forward folds, gentle twists, and posture-resetting shapes counteract desk strain in minutes, while slow breathing breaks the stress loop of back-to-back meetings.",

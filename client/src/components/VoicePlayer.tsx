@@ -15,15 +15,14 @@ import { useToast } from "@/hooks/use-toast";
 import type { Preferences } from "@shared/schema";
 import { Volume2, Pause } from "lucide-react";
 import { claimPageMedia, onPageMediaClaim } from "@/lib/pageMedia";
+import { formatClock } from "@/lib/formatDuration";
 import { cn } from "@/lib/utils";
 
 const RATES = [0.75, 1, 1.25, 1.5] as const;
 
 function fmt(t: number): string {
   if (!isFinite(t) || t < 0) t = 0;
-  const m = Math.floor(t / 60);
-  const s = Math.floor(t % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  return formatClock(t);
 }
 
 export function VoicePlayer({
