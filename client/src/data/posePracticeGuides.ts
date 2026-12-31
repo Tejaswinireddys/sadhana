@@ -116,6 +116,37 @@ export const POSE_PRACTICE_GUIDES: Record<string, PosePracticeGuideCopy> = {
       "Breathe slowly into the back ribs and let the support take the weight.",
     ],
   },
+  "janu-sirsasana": {
+    why: "Head-to-Knee Pose is a quiet seated fold that gently stretches one hamstring and back side at a time. Practice it after standing work or whenever one side feels tighter than the other.",
+    setup: [
+      "Sit tall on the mat (or a folded blanket) with your right leg extended forward and your right foot gently flexed.",
+      "Bend your left knee out to the side and rest the sole of your left foot against your inner right thigh.",
+    ],
+    align: [
+      "Square your chest toward your extended right leg, inhale, and lengthen your spine.",
+      "Exhale and hinge forward from your hips with a long, flat back, resting your hands lightly on your lower shin.",
+      "Keep a soft bend in the extended knee if your hamstring feels tight, and breathe slowly as your back softens.",
+    ],
+    exit: [
+      "Inhale and rise slowly back up from your hips, leading with your chest.",
+      "Sit tall for one quiet breath, then switch legs to practice the other side.",
+    ],
+  },
+  "prasarita-padottanasana": {
+    why: "Wide-Legged Forward Fold gently lengthens the hamstrings, inner thighs, and spine while giving the mind a calm reset. Practice it between standing poses or whenever your legs and hips feel tight.",
+    setup: [
+      "Step your feet wide apart along the mat with the outer edges roughly parallel and a soft bend in your knees.",
+      "Rest your hands on your hips, inhale, lift your chest, and lengthen tall through your spine.",
+    ],
+    align: [
+      "Exhale and hinge forward from your hips with a long back, bringing your hands to the mat or blocks under your shoulders.",
+      "Root evenly through both feet, keep a gentle micro-bend in your knees if your hamstrings feel tight, and let your shoulders and neck stay relaxed.",
+    ],
+    exit: [
+      "Bring your hands back to your hips, engage your core, and rise slowly with a long flat back.",
+      "Stand tall for one quiet breath before stepping your feet back together.",
+    ],
+  },
   paschimottanasana: {
     why: "Seated Forward Bend is a quiet fold for the end of a practice or after a long day at a desk. Use it to feel a gentle stretch along the backs of the legs and a long, easy spine.",
     setup: [

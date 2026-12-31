@@ -18,8 +18,8 @@ const DONE = [
   { slug: "balasana", video: true, sided: false },
   { slug: "salamba-balasana", video: true, sided: false },
   { slug: "paschimottanasana", video: true, sided: false },
-  { slug: "janu-sirsasana", video: false, sided: true },
-  { slug: "prasarita-padottanasana", video: false, sided: false },
+  { slug: "janu-sirsasana", video: true, sided: true },
+  { slug: "prasarita-padottanasana", video: true, sided: false },
 ] as const;
 
 test.use({ viewport: { width: 375, height: 812 } });
