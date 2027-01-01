@@ -282,6 +282,13 @@ describe("variation consistency", () => {
       buildPoseLesson({ slug: "marjaryasana-bitilasana", level: "beginner" })!.props,
       ["blanket"],
     );
+    assert.deepEqual(buildPoseLesson({ slug: "uttanasana", level: "beginner" })!.props, [
+      "blanket",
+      "block",
+      "wedge",
+    ]);
+    assert.deepEqual(buildPoseLesson({ slug: "tadasana", level: "beginner" })!.props, ["wall"]);
+    assert.deepEqual(buildPoseLesson({ slug: "tadasana", level: "intermediate" })!.props, []);
   });
 
   it("discloses that the picture is not the selected variation", () => {

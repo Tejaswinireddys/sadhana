@@ -87,11 +87,15 @@ describe("pose practice guide", () => {
     assert.doesNotMatch(setup, /feet together or hip-width/i);
     const enter = beginner.phases.find((phase) => phase.id === "enter")!.lines.join(" ");
     assert.doesNotMatch(enter, /feet together or hip-width/i);
+    assert.doesNotMatch(enter, /hip-width/i);
     assert.doesNotMatch(align, /walk away/i);
+    assert.doesNotMatch(align, /hip-width|wall/i);
     assert.match(exit, /soften (the|your) knees|walk away|neutral|move out/i);
     const blob = beginner.phases.flatMap((phase) => phase.lines).join(" | ").toLowerCase();
     const wallHits = blob.split("wall").length - 1;
-    assert.ok(wallHits <= 4, `wall repeated too often: ${blob}`);
+    assert.ok(wallHits <= 2, `wall repeated too often: ${blob}`);
+    const hipHits = blob.split("hip-width").length - 1;
+    assert.ok(hipHits <= 1, `hip-width repeated too often: ${blob}`);
   });
 
   it("lowers the arms to leave Upward Salute instead of standing up from standing", () => {

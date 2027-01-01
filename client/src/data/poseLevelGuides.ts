@@ -51,6 +51,64 @@ export type PoseTeachingGuide = {
 };
 
 export const POSE_LEVEL_GUIDES: Record<string, PoseTeachingGuide> = {
+  tadasana: {
+    exit: "Soften your knees, roll your shoulders down your back, and keep your weight even through both feet as you move out of Mountain Pose.",
+    levels: {
+      beginner: {
+        setup: [
+          "Stand tall with your feet hip-width apart and your weight even across both soles.",
+          "Stand with your back near a wall if you would like feedback on your alignment.",
+        ],
+        enter: [
+          "Engage your thighs gently, lift the kneecaps, and lengthen your tailbone down.",
+          "Roll your shoulders back and down, and let your arms rest beside your body with the palms facing forward.",
+        ],
+        hold: "Let the crown of your head reach upward, soften your face, and breathe steadily.",
+        align: [
+          "Keep your knees soft rather than locked.",
+          "Press evenly through both feet.",
+        ],
+        modify: ["Widen your stance a little if you feel unsteady."],
+        optional: ["wall"],
+        pictureDiffers: "a wall can sit behind you for alignment feedback",
+      },
+      intermediate: {
+        setup: [
+          "Stand tall with your big toes touching, heels slightly apart, and your arms relaxed at your sides.",
+          "Find stillness without leaning on anything.",
+        ],
+        enter: [
+          "Lift the kneecaps without gripping the thighs, and lengthen the tailbone down.",
+          "Let the shoulder blades settle down your back.",
+        ],
+        hold: "Reach up through the crown of your head and breathe slowly, staying quiet and steady.",
+        align: [
+          "Keep the inner thighs drawing gently toward each other.",
+          "Soften the jaw while the spine stays long.",
+        ],
+        modify: ["Take the feet hip-width apart if balance feels shaky."],
+        pictureDiffers: "your feet stand together rather than hip-width apart",
+      },
+      advanced: {
+        setup: [
+          "Stand tall with your feet under your hips and your arms resting at your sides.",
+          "Close your eyes only once you feel steady.",
+        ],
+        enter: [
+          "Feel the small sway of the body and let it settle without chasing it.",
+          "Keep the ribs easy and the palms facing the thighs.",
+        ],
+        hold: "Stay quiet and upright, breathing slowly, with the eyes softly closed.",
+        align: [
+          "Let the weight sit evenly through both feet.",
+          "Keep the gaze soft behind closed lids.",
+        ],
+        modify: ["Open your eyes, or take the feet a little wider, if the sway grows large."],
+        pictureDiffers: null,
+      },
+    },
+  },
+
   uttanasana: {
     exit: "Soften both knees first, bring your hands to your hips, press evenly through your feet, and rise to standing with your head coming up last.",
     levels: {
