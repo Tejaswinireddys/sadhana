@@ -83,6 +83,38 @@ test.describe("pose page QA fixes", () => {
     await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeLessThan(8);
   });
 
+  test("Standing Forward Fold beginner chips list every prop the steps use", async ({ page }) => {
+    await page.goto("/asanas/uttanasana");
+    await page.getByTestId("path-chip-beginner").click();
+    await expect(page.getByTestId("lesson-props")).toContainText("blanket");
+    await expect(page.getByTestId("lesson-props")).toContainText("block");
+    await expect(page.getByTestId("lesson-props")).toContainText("wedge");
+    await expect(page.getByTestId("pose-props-line")).toContainText(/blanket/i);
+    await expect(page.getByTestId("pose-props-line")).toContainText(/wedge/i);
+  });
+
+  test("Mountain Pose beginner keeps the wall optional and does not repeat hip-width", async ({ page }) => {
+    await page.goto("/asanas/tadasana");
+    await page.getByTestId("path-chip-beginner").click();
+    await expect(page.getByTestId("pose-props-line")).toContainText(/optional prop: a clear wall/i);
+    await expect(page.getByTestId("pose-props-line")).not.toContainText(/no props needed/i);
+    await expect(page.getByTestId("lesson-props")).toContainText("wall");
+    const howTo = page.getByTestId("pose-how-to-complete");
+    await expect(howTo).toContainText(/hip-width/i);
+    const howToText = (await howTo.innerText()).toLowerCase();
+    expect(howToText.split("hip-width").length - 1).toBe(1);
+    expect(howToText.split("wall").length - 1).toBeLessThanOrEqual(2);
+  });
+
+  test("Seated Forward Bend beginner tagline does not say straight legs", async ({ page }) => {
+    await page.goto("/asanas/paschimottanasana");
+    await page.getByTestId("path-chip-beginner").click();
+    await expect(page.getByTestId("text-asana-summary")).toContainText(/bent knees/i);
+    await expect(page.getByTestId("text-asana-summary")).not.toContainText(/straight legs/i);
+    await page.getByTestId("path-chip-advanced").click();
+    await expect(page.getByTestId("text-asana-summary")).toContainText(/straight legs/i);
+  });
+
   test("preview mute control is available", async ({ page }) => {
     await page.goto("/asanas/tadasana");
     await expect(page.getByTestId("pose-preview-player-tadasana")).toBeVisible();

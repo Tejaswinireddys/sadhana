@@ -21,21 +21,21 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     ],
     variations: {
       beginner: {
-        description: "Stand with feet hip-width apart and your back near a wall to feel alignment.",
+        description: "Stand with feet hip-width apart. A wall nearby is optional if you want to feel alignment.",
         props: ["wall", "none"],
-        cues: ["Feet hip-width for a wider base", "Press all four corners of the feet down", "Shoulder blades settle down the back"],
+        cues: ["Weight settles evenly through both soles", "The stance feels wide enough to stay steady", "Shoulders rest heavy, away from the ears"],
         holdSeconds: 30,
       },
       intermediate: {
         description: "Feet together, arms relaxed at the sides, finding stillness without support.",
         props: ["none"],
-        cues: ["Big toes touching, heels slightly apart", "Lift the kneecaps and lengthen the tailbone", "Crown reaches up, shoulders soften down"],
+        cues: ["The inner feet feel quietly connected", "The standing line feels tall and easy", "The crown stays light as the breath moves"],
         holdSeconds: 45,
       },
       advanced: {
         description: "Eyes closed, arms resting at the sides, refining stillness through subtle breath and small weight shifts. Lifting the arms overhead is Upward Salute, a different pose.",
         props: ["none"],
-        cues: ["Close the eyes and feel the body sway and settle", "Keep the arms beside the body, ribs knitting in", "Balance the weight evenly through both feet"],
+        cues: ["Small sways come and go without chasing them", "Ribs stay easy while the arms hang", "Balance feels quieter with the eyes closed"],
         holdSeconds: 60,
       },
     },
@@ -428,7 +428,7 @@ export const EXTRAS: Record<string, AsanaExtras> = {
     variations: {
       beginner: {
         description: "Bend the knees generously and rest the hands on blocks or shins; a folded blanket under the heels eases the calves.",
-        props: ["block", "none"],
+        props: ["blanket", "block", "wedge"],
         cues: ["Soften the knees as much as needed", "Belly close to the thighs", "Let the head and neck hang heavy"],
         holdSeconds: 30,
       },

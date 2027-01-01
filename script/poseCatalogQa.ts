@@ -1,10 +1,11 @@
 /**
  * Build-time QA for the finished pose catalog.
  *
- * Flags caption, pronunciation, level-copy, usage, and prop-chip gaps that
- * showed up on the first eleven pose pages. The eleven finished slugs fail
- * the process; the rest of the catalog is reported so a wider pass can land
- * later without blocking this check.
+ * Flags caption, pronunciation, level-copy, usage, prop-chip, "No props
+ * needed" clashes, and level-blind taglines that showed up on the first
+ * eleven pose pages. The eleven finished slugs fail the process; the rest
+ * of the catalog is reported so a wider pass can land later without
+ * blocking this check.
  */
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
@@ -19,9 +20,12 @@ import {
   shouldShowPronunciation,
 } from "../client/src/lib/sanskritPronunciation.ts";
 import { stretchZonesForLevel } from "../client/src/lib/stretchZones.ts";
-import { poseEquipment } from "../client/src/lib/sessionEquipment.ts";
-import { buildPosePracticeGuide } from "../client/src/lib/posePracticeGuide.ts";
+import { poseEquipmentIds } from "../client/src/lib/sessionEquipment.ts";
+import { buildPosePracticeGuide, poseEquipmentLines } from "../client/src/lib/posePracticeGuide.ts";
 import { buildPoseExplanation } from "../client/src/lib/poseExplanation.ts";
+import { buildPoseLesson } from "../client/src/lib/poseLesson.ts";
+import { poseSummaryForLevel } from "../client/src/lib/poseSummary.ts";
+import type { VariationLevel } from "../client/src/data/poseDemoAvailability.ts";
 
 export const FINISHED_POSE_SLUGS = [
   "tadasana",
@@ -65,27 +69,45 @@ function nonEmpty(file: string): boolean {
   }
 }
 
-function teachingText(slug: string): string {
+const LEVELS: VariationLevel[] = ["beginner", "intermediate", "advanced"];
+const LEVEL_LABEL = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+} as const;
+
+function teachingText(slug: string, level: VariationLevel = "beginner"): string {
   const asana = asanaBySlug(slug);
   if (!asana) return "";
-  const guide = buildPosePracticeGuide(asana, "beginner");
-  const expl = buildPoseExplanation(asana, "Beginner");
+  const guide = buildPosePracticeGuide(asana, level);
+  const expl = buildPoseExplanation(asana, LEVEL_LABEL[level]);
+  const lesson = buildPoseLesson({ slug, level });
   return [
-    ...guide.phases.flatMap((phase) => phase.lines),
+    ...guide.phases.filter((phase) => phase.id !== "exit").flatMap((phase) => phase.lines),
     ...expl.formCues,
-    asana.variations.beginner.description,
-    ...asana.variations.beginner.cues,
+    asana.variations[level].description,
+    ...asana.variations[level].cues,
+    ...(lesson?.steps.map((step) => step.text) ?? []),
   ].join("\n");
 }
 
-function listedProps(slug: string): Set<string> {
+function mentionedProps(text: string): Set<string> {
+  const mentioned = new Set<string>();
+  for (const prop of PROP_PATTERNS) {
+    if (prop.pattern.test(text)) mentioned.add(prop.id);
+  }
+  return mentioned;
+}
+
+function skipNamedPose(prop: string, text: string): boolean {
+  return prop === "wall" && /Chair Pose|Wall Splits/i.test(text);
+}
+
+/** Props the header badge and Cues chips actually print for this level. */
+function displayedChipProps(slug: string, level: VariationLevel): Set<string> {
   const asana = asanaBySlug(slug)!;
-  const listed = poseEquipment(asana, "beginner");
-  return new Set([
-    ...listed.required.flatMap((choice) => choice.options),
-    ...listed.optional,
-    ...asana.variations.beginner.props.filter((prop) => prop !== "none"),
-  ]);
+  const lesson = buildPoseLesson({ slug, level });
+  return new Set([...(lesson?.props ?? []), ...poseEquipmentIds(asana, level)]);
 }
 
 export function inspectPose(root: string, slug: string): PoseQaIssue[] {
@@ -114,7 +136,7 @@ export function inspectPose(root: string, slug: string): PoseQaIssue[] {
 
   const beginnerZones = stretchZonesForLevel(slug, "beginner", asana.stretchZones);
   const beginnerFeel = beginnerZones.map((zone) => zone.sensation).join(" ");
-  const beginnerSteps = teachingText(slug);
+  const beginnerStepsForFeel = teachingText(slug);
   if (slug === "virabhadrasana-ii" && /knee bends deep|parallel to the floor/i.test(beginnerFeel)) {
     issues.push({
       slug,
@@ -122,7 +144,7 @@ export function inspectPose(root: string, slug: string): PoseQaIssue[] {
       detail: `Beginner "You'll feel this in" still says "${beginnerFeel}"`,
     });
   }
-  if (slug === "paschimottanasana" && /straight legs/i.test(beginnerFeel) && /knees bent|bent knees/i.test(beginnerSteps)) {
+  if (slug === "paschimottanasana" && /straight legs/i.test(beginnerFeel) && /knees bent|bent knees/i.test(beginnerStepsForFeel)) {
     issues.push({
       slug,
       check: "feel-this",
@@ -132,7 +154,7 @@ export function inspectPose(root: string, slug: string): PoseQaIssue[] {
   if (
     slug === "prasarita-padottanasana" &&
     /crown releases down|head hangs free/i.test(beginnerFeel) &&
-    /halfway|half fold|look at the floor/i.test(beginnerSteps)
+    /halfway|half fold|look at the floor/i.test(beginnerStepsForFeel)
   ) {
     issues.push({
       slug,
@@ -145,25 +167,53 @@ export function inspectPose(root: string, slug: string): PoseQaIssue[] {
     issues.push({ slug, check: "practice-it-in", detail: "no mood session, flow, or profile maps this pose" });
   }
 
-  const mentioned = new Set<string>();
-  const text = teachingText(slug);
-  for (const prop of PROP_PATTERNS) {
-    if (prop.pattern.test(text)) mentioned.add(prop.id);
+  const beginnerSteps = teachingText(slug, "beginner");
+  const tagline = poseSummaryForLevel(slug, "beginner", asana.summary);
+  if (/straight legs/i.test(tagline) && /knees bent|bent knees|bend(?:ing)? (?:your |the )?knees/i.test(beginnerSteps)) {
+    issues.push({
+      slug,
+      check: "tagline",
+      detail: `Beginner tagline says straight legs while the steps keep the knees bent: "${tagline}"`,
+    });
   }
-  const listed = listedProps(slug);
-  for (const prop of mentioned) {
-    if (prop === "wall" && /Chair Pose|Wall Splits/i.test(text)) continue;
-    if (!listed.has(prop)) {
-      issues.push({
-        slug,
-        check: "props",
-        detail: `${prop} is named in beginner steps or cues but missing from the prop chips`,
-      });
+  if (
+    /deep bend|parallel to the floor/i.test(tagline) &&
+    /partway|smaller range|shorten/i.test(beginnerSteps)
+  ) {
+    issues.push({
+      slug,
+      check: "tagline",
+      detail: `Beginner tagline describes a deep bend while the steps stay partway: "${tagline}"`,
+    });
+  }
+
+  for (const level of LEVELS) {
+    const text = teachingText(slug, level);
+    const mentioned = mentionedProps(text);
+    const chips = displayedChipProps(slug, level);
+    const chipLines = poseEquipmentLines(asana, level);
+    const noProps = chipLines.some((line) => /no props needed/i.test(line));
+    for (const prop of mentioned) {
+      if (skipNamedPose(prop, text)) continue;
+      if (!chips.has(prop)) {
+        issues.push({
+          slug,
+          check: "props",
+          detail: `${prop} is named in ${level} steps or cues but missing from the prop chips`,
+        });
+      }
+      if (noProps) {
+        issues.push({
+          slug,
+          check: "no-props",
+          detail: `${level} chips say "No props needed" while steps or cues mention a ${prop}`,
+        });
+      }
     }
   }
 
   if (POSE_LEVEL_GUIDES[slug]) {
-    const cheek = /one cheek|switch cheeks|other cheek/i.test(text);
+    const cheek = /one cheek|switch cheeks|other cheek/i.test(teachingText(slug));
     if (slug === "salamba-balasana" && cheek) {
       issues.push({
         slug,

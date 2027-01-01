@@ -34,6 +34,7 @@ import type { FocusZone } from "@/lib/poseMoments";
 import { NARRATION_STEP_MARKS } from "@/data/narrationWindows.generated";
 import { formatClock, formatDuration } from "@/lib/formatDuration";
 import { POSE_LEVEL_GUIDES, authoredLessonSteps, poseLevelGuide } from "@/data/poseLevelGuides";
+import { poseEquipmentIds } from "@/lib/sessionEquipment";
 
 export type { VariationLevel };
 
@@ -793,7 +794,14 @@ export function buildPoseLesson(opts: {
       holdSec,
       sides,
     }),
-    props: variation?.props?.length ? variation.props.filter((p) => p !== "none") : [],
+    // Authored levels list props from the same equipment source as the Cues
+    // tab. Variation.props drifted: Standing Forward Fold beginner listed only
+    // a block while the steps and cues also used a blanket and a wedge.
+    props: poseLevelGuide(asana.slug, level)
+      ? poseEquipmentIds(asana, level)
+      : variation?.props?.length
+        ? variation.props.filter((p) => p !== "none")
+        : [],
     demo: poseDemoAvailability(asana.slug, level),
     variationVisualMismatch: variationVisualMismatchFor(asana, level),
     steps: steps.map((s, i) => ({ number: i + 1, text: s.text })),

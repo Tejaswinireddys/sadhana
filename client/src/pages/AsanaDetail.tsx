@@ -40,6 +40,7 @@ import { buildPoseLesson } from "@/lib/poseLesson";
 import { pronunciationFor, pronunciationTipFor, shouldShowPronunciation } from "@/lib/sanskritPronunciation";
 import { usagesForAsana } from "@/data/asanaUsage";
 import { stretchZonesForLevel } from "@/lib/stretchZones";
+import { poseSummaryForLevel } from "@/lib/poseSummary";
 import { relatedPosesFor } from "@/lib/relatedPoses";
 import { KEYS, defaultPoseLevel, readString } from "@/lib/localPrefs";
 import { readPoseLevel, writePoseLevel } from "@/lib/poseLevelPrefs";
@@ -440,7 +441,9 @@ export default function AsanaDetail() {
             );
           })()}
         </div>
-        <p className="text-sm leading-snug text-foreground/90">{asana.summary}</p>
+        <p className="text-sm leading-snug text-foreground/90" data-testid="text-asana-summary">
+          {poseSummaryForLevel(asana.slug, level, asana.summary)}
+        </p>
         <div className="hidden gap-2 lg:flex">
           <Button
             size="lg"

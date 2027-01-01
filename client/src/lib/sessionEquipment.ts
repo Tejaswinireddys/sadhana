@@ -199,6 +199,17 @@ export function poseEquipment(asana: Asana, level?: VariationLevel | null): Pose
   };
 }
 
+/** Every prop id the level lists, required options first, then optional. */
+export function poseEquipmentIds(asana: Asana, level?: VariationLevel | null): EquipmentId[] {
+  const listed = poseEquipment(asana, level);
+  const ids: EquipmentId[] = [];
+  for (const choice of listed.required) {
+    for (const id of choice.options) if (!ids.includes(id)) ids.push(id);
+  }
+  for (const id of listed.optional) if (!ids.includes(id)) ids.push(id);
+  return ids;
+}
+
 function dedupeChoices(choices: EquipmentChoice[]): EquipmentChoice[] {
   const seen = new Set<string>();
   const out: EquipmentChoice[] = [];
