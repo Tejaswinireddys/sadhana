@@ -89,7 +89,7 @@ export const POSE_IMAGE_ALT: Record<string, string> = {
   "karna-pidasana": "On the back with legs overhead, knees bent beside the ears, toes toward the floor, arms along the floor",
   "pincha-mayurasana": "Balancing on the forearms, body inverted, legs stacked toward the ceiling, head hovering off the floor",
   shashankasana: "Kneeling with hips on the heels, torso folded, forehead to the knees, arms reaching back along the sides",
-  "urdhva-hastasana": "Standing tall, feet together, both arms reaching straight overhead, palms facing, gaze slightly up",
+  "urdhva-hastasana": "Standing tall, feet hip-width apart, both arms reaching straight overhead, palms facing inward, eyes gently closed",
   "ashtanga-namaskara": "On the floor with knees, chest, and chin down, hips lifted, palms under the shoulders, toes tucked",
   "parivrtta-utkatasana": "Standing with knees bent, hips back, torso twisting to one side, hands together, elbow outside the thigh",
   "supta-virasana": "Reclining from a kneeling seat, hips between the heels, back on the floor, arms open, chest lifted",
